@@ -15,6 +15,25 @@ import numpy as np
 EDGE_MARGIN_M = 0.04  # 1-cell border margin around each obstacle ROI
 
 
+def save_map_npz(
+    path,
+    heights: np.ndarray,
+    resolution: float,
+    map_centre,
+    frame: str,
+    camera_z: float,
+) -> None:
+    """Save elevation grid and TF/map metadata (.npz) for terrain_tools/evaluate.py."""
+    np.savez(
+        path,
+        elevation=np.asarray(heights, dtype=np.float32),
+        resolution=np.float64(resolution),
+        map_centre=np.asarray(map_centre, dtype=np.float64).reshape(2),
+        frame=np.str_(frame),
+        camera_height=np.float64(camera_z),
+    )
+
+
 class GridMap:
     """2.5D elevation grid with world (x, y) <-> cell index conversion."""
 
@@ -57,7 +76,7 @@ class GridMap:
         np.savez(path, **arrays)
 
     @classmethod
-    def load(cls, path, default_res=0.04, default_origin=(-2.0, -0.8)):
+    def load(cls, path, default_res=0.04, default_origin=(-2.0, -0.8), mount_height=1.64):
         p = Path(path)
         if p.suffix == ".npy":
             z = np.load(p)
@@ -81,7 +100,8 @@ class GridMap:
             z = z[::-1, :]
             mc = np.array([-mc[1], mc[0]], dtype=float)
             if cam_h is not None and frame == "odom":
-                z = z + cam_h
+                floor_z = cam_h - float(mount_height)
+                z = z - floor_z
             h, w = z.shape
             origin = np.array([mc[0] - 0.5 * w * res, mc[1] - 0.5 * h * res], dtype=float)
         else:

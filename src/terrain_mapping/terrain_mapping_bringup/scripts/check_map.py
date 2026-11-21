@@ -16,22 +16,28 @@ import argparse
 import json
 import math
 import os
+import sys
 import time
+from pathlib import Path
 
+import cv2
 import numpy as np
-try:
-    import cv2
-    import rclpy
-    from grid_map_msgs.msg import GridMap
-    from rclpy.duration import Duration
-    from rclpy.node import Node
-    from rclpy.parameter import Parameter
-    from rclpy.qos import qos_profile_sensor_data
-    from sensor_msgs.msg import Imu
-    from tf2_ros import Buffer, TransformListener
-except ImportError:
-    cv2 = rclpy = None
-    GridMap = Node = Imu = object
+import rclpy
+from grid_map_msgs.msg import GridMap
+from rclpy.duration import Duration
+from rclpy.node import Node
+from rclpy.parameter import Parameter
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import Imu
+from tf2_ros import Buffer, TransformListener
+
+for _tc in (
+    Path(__file__).resolve().parents[2] / 'terrain_core',
+    Path(os.environ.get('AMENT_WS', '/home/bolty/ament_ws')) / 'src' / 'terrain_mapping' / 'terrain_core',
+):
+    if _tc.is_dir() and str(_tc) not in sys.path:
+        sys.path.insert(0, str(_tc))
+from terrain_tools.synthetic_maps import save_map_npz  # noqa: E402
 
 FLOOR_INLIER_M = 0.05
 FLOOR_FLAT_M = 0.02
@@ -83,31 +89,6 @@ def fit_floor(heights: np.ndarray, resolution: float, camera_z: float):
         lambda r, c: coef[0] * (r - centre[0]) * resolution + coef[1] * (c - centre[1]) * resolution + coef[2],
         heights.shape)
     return coef, plane, design[best] @ coef - z[best]
-
-
-def save_map_npz(
-    path: str,
-    heights: np.ndarray,
-    resolution: float,
-    map_centre,
-    frame: str,
-    camera_z: float,
-) -> None:
-    """Save elevation grid and TF/map metadata (.npz) for terrain_tools/evaluate.py."""
-    sensor_height = float(camera_z)
-    if abs(sensor_height) <= 0.5:
-        fit = fit_floor(heights, float(resolution), sensor_height)
-        if fit is not None:
-            coef, _, _ = fit
-            sensor_height = -float(coef[2])
-    np.savez(
-        path,
-        elevation=np.asarray(heights, dtype=np.float32),
-        resolution=np.float64(resolution),
-        map_centre=np.asarray(map_centre, dtype=np.float64).reshape(2),
-        frame=np.str_(frame),
-        camera_height=np.float64(sensor_height),
-    )
 
 
 def objects_above(above: np.ndarray, resolution: float) -> list:
@@ -279,6 +260,7 @@ def main() -> None:
     if node.map_msg is None:
         raise SystemExit(f'no map received on {args.topic} within {args.timeout:.0f} s')
     heights = grid_layer(node.map_msg, args.layer)
+    camera_z_start = node.poses[0][2] if node.poses else 0.0
     camera_z = node.poses[-1][2] if node.poses else 0.0
     camera_z_max = max(p[2] for p in node.poses) if node.poses else 0.0
     os.makedirs(args.out, exist_ok=True)
@@ -292,7 +274,7 @@ def main() -> None:
         info.resolution,
         [info.pose.position.x, info.pose.position.y],
         node.map_msg.header.frame_id,
-        camera_z,
+        camera_z_start,
     )
     report = {
         'map': analyze(heights, node.map_msg.info.resolution, camera_z, camera_z_max),

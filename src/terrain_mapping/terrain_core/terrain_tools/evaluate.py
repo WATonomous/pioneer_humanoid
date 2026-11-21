@@ -517,11 +517,12 @@ def main(argv=None):
             all_runs[name] = res
             print_report(res, name)
     else:
+        mount_h = float(course["course_metadata"].get("camera_height_m", 1.64))
         for map_path in args.maps:
             p = Path(map_path)
             files = sorted(p.glob("*.npz")) + sorted(p.glob("*.npy")) if p.is_dir() else [p]
             for f in files:
-                gm = GridMap.load(f)
+                gm = GridMap.load(f, mount_height=mount_h)
                 gm.set_origin(gm.origin - np.asarray(args.shift))
                 loaded_maps[f.stem] = gm
                 res = evaluate(gm, course, args.obstacle_thresh)
