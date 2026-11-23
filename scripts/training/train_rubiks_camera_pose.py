@@ -1,4 +1,4 @@
-"""Fit an ego-camera cube pose estimator on synthetic frames and score camera-fed ACT."""
+"""Fit an ego-camera cube pose estimator and benchmark camera-guided retargeting."""
 
 import argparse
 import hashlib
@@ -145,10 +145,6 @@ def evaluate(output: Path, policy_path: str) -> None:
     }
     env = SceneEnv(CUBE, cameras)
 
-    def act_actions():
-        while True:
-            yield from predict_act_chunk(env, policy, pre, post, device)
-
     def camera_actions():
         features = (image_features(ego_frame(env)) - center) / scale
         estimate = (design_matrix(features[None, :], quadratic) @ weights)[0]
@@ -160,34 +156,27 @@ def evaluate(output: Path, policy_path: str) -> None:
         retargeted = RetargetedACT(env, predict_act_chunk(env, policy, pre, post, device))
         reports = {}
         for name, (seeds, pose_scale) in TEST_SUITES.items():
-            reports[name] = {}
-            for controller in ("camera", "act", "exact"):
-                env.reset(0)
-                reference_actions = {
-                    "camera": lambda: camera_actions()[0],
-                    "act": act_actions,
-                    "exact": retargeted.actions_for_start,
-                }[controller]
-                reference = rollout(env, reference_actions())
-                trials = []
-                estimates, truth = [], []
-                for seed in seeds:
-                    offsets = set_start(env, seed, pose_scale)
-                    trial = {"seed": seed, **offsets}
-                    if controller == "camera":
-                        actions, estimate = camera_actions()
-                        estimates.append(estimate)
-                        truth.append(cube_pose(env))
-                        trial["estimated_xy_m"] = estimate[:2].tolist()
-                        trial["estimated_yaw_deg"] = float(np.rad2deg(estimate[2]))
-                    else:
-                        actions = reference_actions()
-                    trials.append({**trial, **rollout(env, actions)})
-                controller_report = summarize(trials, reference)
-                if estimates:
-                    controller_report["pose_errors"] = pose_errors(np.asarray(estimates), np.asarray(truth))
-                reports[name][controller] = controller_report
-                print(f"{name} {controller}: {controller_report['successes']}/{len(trials)}", flush=True)
+            env.reset(0)
+            actions, _ = camera_actions()
+            reference = rollout(env, actions)
+            trials = []
+            estimates, truth = [], []
+            for seed in seeds:
+                offsets = set_start(env, seed, pose_scale)
+                actions, estimate = camera_actions()
+                estimates.append(estimate)
+                truth.append(cube_pose(env))
+                trials.append({
+                    "seed": seed,
+                    **offsets,
+                    "estimated_xy_m": estimate[:2].tolist(),
+                    "estimated_yaw_deg": float(np.rad2deg(estimate[2])),
+                    **rollout(env, actions),
+                })
+            camera_report = summarize(trials, reference)
+            camera_report["pose_errors"] = pose_errors(np.asarray(estimates), np.asarray(truth))
+            reports[name] = {"camera": camera_report}
+            print(f"{name} camera: {camera_report['successes']}/{len(trials)}", flush=True)
     finally:
         env.close()
     report["evaluation"] = reports

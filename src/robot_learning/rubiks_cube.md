@@ -8,21 +8,20 @@ and gripper, with ego and left wrist RGB images.
 Camera-guided retargeting estimates the cube’s starting position and yaw
 from the ego image. It shifts the wrist trajectory from ACT’s reference
 start to the estimated cube pose, solves for joint targets, and reuses ACT’s
-gripper commands. Exact-pose retargeting uses the simulator’s cube pose for
-comparison.
+gripper commands.
 
 ## Held-out simulator results
 
-Each row uses 100 matched starting poses for all three controllers, with
-starting arm joint offsets of up to ±3°. A successful rollout lifts the cube
-at least 5 cm, then places it within 5 mm of its original height without
+Each row uses 100 starting poses with arm joint offsets of up to ±3°.
+A successful rollout lifts the cube at least 5 cm, then places it within
+5 mm of its original height without
 robot contact for about 0.4 seconds. The rollout lasts up to eight seconds
 at 25 Hz and allows any placement location.
 
-| Cube variation | ACT | Camera-guided retargeting | Exact-pose retargeting |
-| --- | ---: | ---: | ---: |
-| ±2 cm per axis, ±10° yaw | 40/100 | 98/100 | 100/100 |
-| ±6 cm per axis, ±30° yaw | 5/100 | 67/100 | 64/100 |
+| Cube variation | Camera-guided ACT |
+| --- | ---: |
+| ±2 cm per axis, ±10° yaw | 98/100 |
+| ±6 cm per axis, ±30° yaw | 67/100 |
 
 The camera estimator was fit on 800 synthetic images (seeds 51000–51799)
 and selected on 100 validation images (53000–53099). Both splits mix the
@@ -33,7 +32,7 @@ in the original range and 1.16 mm in the wider range. These results are
 from simulation.
 
 [Fit report](../../docs/evaluations/rubiks_camera_pose/fit.json) ·
-[Per-trial test report](../../docs/evaluations/rubiks_camera_pose/test.json)
+[Archived per-trial test report](../../docs/evaluations/rubiks_camera_pose/test.json)
 
 ## Train on WATcloud
 
@@ -75,30 +74,12 @@ rubiks_sim_revision=66b5961d07b0c0706441f3f6ce5952d3fc1862f5
 git fetch --no-tags origin "$rubiks_sim_revision"
 ```
 
-On WATcloud, evaluate the fixed reference pose or a seeded set of varied
-starts. Set `rubiks_policy` to the full path to the checkpoint directory.
-
-```bash
-sbatch scripts/training/eval_watcloud_rubiks.slurm "$rubiks_policy"
-POSE_EPISODES=40 POSE_SEED=2026 \
-  sbatch scripts/training/eval_watcloud_rubiks.slurm "$rubiks_policy"
-```
-
-The fixed-pose job writes a rollout video. The varied-pose job writes
-per-trial results under `<TRAIN_STORAGE>/eval/rubiks-<job ID>`. The fixed
-reference is excluded from the varied-pose rate. Job `760337` scored
-15/40 with the 10,000-step ACT checkpoint (95% Wilson interval 24.2% to
-53.0%). On the same starts, replanning after 25 or 50 actions scored
-14/40 and 15/40, respectively. Temporal ensembling scored 4/40
-(coefficient 0.01). The evaluation job accepts `POSE_ACTION_STEPS`,
-`POSE_ENSEMBLE_COEFF`, `POSE_PERTURB`, and `POSE_INCLUDE_BASELINE` for
-these comparisons.
-
-## Reproduce the camera pose benchmark
+## Evaluate camera-guided retargeting
 
 Activate a Python environment with LeRobot 0.4.3, MuJoCo 3.17.0, and
 Transformers 4.57.1. For headless Linux with EGL, set `MUJOCO_GL=egl`.
-From the repository root, use the pinned revision fetched above:
+From the repository root, set `rubiks_policy` to the checkpoint directory
+and use the pinned revision fetched above.
 
 ```bash
 rubiks_source="$(mktemp -d)"
@@ -116,9 +97,15 @@ python scripts/training/train_rubiks_camera_pose.py evaluate \
 
 To refit the estimator, run the same script with
 `fit --output "$rubiks_camera_run"` in place of the copy step. Then run
-`evaluate` to write `test.json` in that directory.
+`evaluate` to write camera-guided reference and per-trial results, along
+with pose estimation errors, to `test.json` in that directory.
 
 ## Earlier experiments
+
+Job `760337` evaluated the 10,000-step ACT checkpoint on 40 varied starts
+before camera-guided retargeting and scored 15/40 (95% Wilson interval
+24.2% to 53.0%). Replanning after 25 or 50 actions scored 14/40 and 15/40
+on those starts. Temporal ensembling at 0.01 scored 4/40.
 
 Exact-pose retargeting was developed against the simulator before adding the
 camera estimator. On a separate 100-pose holdout (29000–29099), it scored
