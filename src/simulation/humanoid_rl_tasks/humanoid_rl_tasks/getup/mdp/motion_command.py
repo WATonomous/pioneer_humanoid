@@ -219,7 +219,11 @@ class MotionCommand(CommandTerm):
         if len(env_ids) == 0:
             return
         env_ids = torch.as_tensor(env_ids, device=self.device, dtype=torch.long)
-        # curriculum: the finished episodes' segments (skip the very first reset, before any episode ran)
+        self._segment_curriculum(env_ids)
+        self._start_tracking(env_ids)
+
+    def _segment_curriculum(self, env_ids: torch.Tensor):
+        """credit the finished tracking episodes' segments (skip envs whose episode never ran: the first reset)"""
         ran = self.frame[env_ids] > self.start_frame[env_ids]
         if ran.any():
             ids = env_ids[ran]
@@ -237,13 +241,18 @@ class MotionCommand(CommandTerm):
                 print(f"[MotionCommand] information level -> {self.level_max} "
                       f"(horizon {self.lv_horizon[self.level_max].item()} steps, goal {self.lv_goal[self.level_max].item()}, "
                       f"drop {self.lv_drop[self.level_max].item():.2f})", flush=True)
+
+    def _start_tracking(self, env_ids: torch.Tensor):
+        """a new segment per env (uniformly), from its curriculum phase, at an information level; the robot onto it"""
+        if len(env_ids) == 0:
+            return
+        if self.cfg.degrade:
             lower = torch.rand(len(env_ids), device=self.device) < self.cfg.lower_level_prob
             self.level[env_ids] = torch.where(
                 lower, (torch.rand(len(env_ids), device=self.device) * (self.level_max + 1)).long(),
                 torch.full_like(env_ids, self.level_max))
-            self.drop_mask[env_ids] = (torch.rand(len(env_ids), self.num_groups, device=self.device)
-                                       < self.lv_drop[self.level[env_ids]][:, None])
-        # new segments, uniformly, starting at their curriculum phase
+        self.drop_mask[env_ids] = (torch.rand(len(env_ids), self.num_groups, device=self.device)
+                                   < self.lv_drop[self.level[env_ids]][:, None])
         seg = torch.randint(0, len(self.lib.seg_start), (len(env_ids),), device=self.device)
         s, e = self.lib.seg_start[seg], self.lib.seg_end[seg]
         f = s + (self.init_phase[seg] * (e - s).float()).long()

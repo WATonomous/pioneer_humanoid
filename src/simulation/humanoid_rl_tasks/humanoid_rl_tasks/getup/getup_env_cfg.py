@@ -168,3 +168,57 @@ class GetupDegradeEnvCfg(GetupTrackEnvCfg):
     def __post_init__(self):
         super().__post_init__()
         self.commands.motion.degrade = True
+
+
+FALL_POOL = os.environ.get("GETUP_FALL_POOL", os.path.join(_REPO, "outputs", "fall_recovery", "fall_pool.npz"))
+
+
+@configclass
+class RecoverRewardsCfg(RewardsCfg):
+    """Stage-1 tracking terms (masked to the tracking episodes) + the get-up task (fall episodes): the paper's
+    goal-reaching terms (Table 3, stage 3) with the goal "stand where you are", and a head-protection term."""
+    move2goal = RewTerm(func=mdp.move2goal, weight=40.0)
+    standatgoal = RewTerm(func=mdp.standatgoal, weight=20.0)
+    upright_flat = RewTerm(func=mdp.upright_flat, weight=-10.0)
+    upright_ang_vel_xy = RewTerm(func=mdp.upright_ang_vel_xy, weight=-0.1)
+    feet_slip = RewTerm(func=mdp.feet_slip, weight=-10.0)
+    head_contact = RewTerm(func=mdp.head_contact, weight=-5.0)
+
+
+@configclass
+class RecoverEventsCfg(EventsCfg):
+    """The paper's Table S2 dynamics randomization (the parts Isaac Lab has as events) and pushes."""
+    torso_mass = EventTerm(
+        func=mdp.randomize_rigid_body_mass, mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot", body_names="torso"), "mass_distribution_params": (-2.0, 4.0),
+                "operation": "add"})
+    leg_mass = EventTerm(
+        func=mdp.randomize_rigid_body_mass, mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot", body_names=["[lr]_thigh", "[lr]_shank_foot", "[lr]_foot"]),
+                "mass_distribution_params": (0.85, 1.15), "operation": "scale"})
+    torso_com = EventTerm(
+        func=mdp.randomize_rigid_body_com, mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot", body_names="torso"),
+                "com_range": {"x": (-0.025, 0.025), "y": (-0.05, 0.05), "z": (-0.05, 0.05)}})
+    gains = EventTerm(
+        func=mdp.randomize_actuator_gains, mode="reset",
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "stiffness_distribution_params": (0.9, 1.1),
+                "damping_distribution_params": (0.9, 1.1), "operation": "scale"})
+    push = EventTerm(
+        func=mdp.push_by_setting_velocity, mode="interval", interval_range_s=(4.0, 8.0),
+        params={"velocity_range": {"x": (-0.5, 0.5), "y": (-0.5, 0.5)}})
+
+
+@configclass
+class GetupRecoverEnvCfg(GetupTrackEnvCfg):
+    """Stage 3: get up from arbitrary falls (mdp.RecoverCommand): 75% fall episodes (the fall pool and low reference
+    frames, easy -> hard classes, the get-up task reward, zero targets and goal: what the robot gets after a real fall),
+    25% reference tracking at the last information level (proprioception only). Resumes from a stage-2 checkpoint."""
+    rewards: RecoverRewardsCfg = RecoverRewardsCfg()
+    events: RecoverEventsCfg = RecoverEventsCfg()
+
+    def __post_init__(self):
+        super().__post_init__()
+        last = mdp.MotionCommandCfg().levels[-1]
+        self.commands.motion = mdp.RecoverCommandCfg(motion_dir=MOTION_DIR, contact_groups=CONTACT_GROUPS,
+                                                     fall_pool=FALL_POOL, levels=(last,), degrade=False)
