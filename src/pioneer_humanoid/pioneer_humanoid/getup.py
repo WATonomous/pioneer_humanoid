@@ -10,7 +10,7 @@ import math
 import os
 
 import isaaclab.sim as sim_utils
-from isaaclab.actuators import ImplicitActuatorCfg
+from isaaclab.actuators import DelayedPDActuatorCfg, ImplicitActuatorCfg
 from isaaclab.assets.articulation import ArticulationCfg
 
 from .leg_only import _spawn_coloured
@@ -27,10 +27,18 @@ TRAIN_GAINS = {
 }
 
 
+# the standing default pose (a slight crouch, soles level, as the walking tasks): the action offset, and the paper's q0
+STAND_POSE = {"Hip_F_.*": 0.25, "Knee_.*": -0.5, "Ankle_P_.*": -0.25}
+
+
 def getup_cfg(effort_scale: float = 2.0, unlock_hip: bool = True, fix_base: bool = False,
-              self_collision: bool = False, gains: str = "stiff") -> ArticulationCfg:
+              self_collision: bool = False, gains: str = "stiff", soft_limit_factor: float = 1.0,
+              delay_steps: tuple[int, int] | None = None, stand_default: bool = False) -> ArticulationCfg:
     """``gains``: "stiff" (full torque at ~3 deg error, for the feasibility checks: sag there means a saturated motor,
-    not a soft servo; fixed at 2x URDF effort at 3 deg whatever effort_scale is) or "train" (TRAIN_GAINS)."""
+    not a soft servo; fixed at 2x URDF effort at 3 deg whatever effort_scale is) or "train" (TRAIN_GAINS).
+    ``delay_steps``: (min, max) physics steps of actuation delay, per env (explicit PD, DelayedPDActuatorCfg; the paper's
+    0-20 ms is (0, 4) at 200 Hz); None: implicit PD, no delay. ``stand_default``: STAND_POSE as the default joint pose
+    (else all zero: straight)."""
     path = getup_urdf(effort_scale, unlock_hip)
     actuators = {}
     for group, (exprs, effort) in GROUPS.items():
@@ -40,8 +48,14 @@ def getup_cfg(effort_scale: float = 2.0, unlock_hip: bool = True, fix_base: bool
         else:
             kp = (e if group in FIXED_SCALE else 2.0 * effort) / math.radians(3.0)
             kd = 0.05 * kp
-        actuators[group] = ImplicitActuatorCfg(joint_names_expr=exprs, effort_limit_sim=e, velocity_limit_sim=VELOCITY_LIMIT,
-                                               stiffness=kp, damping=kd, armature=0.01)
+        if delay_steps is None:
+            actuators[group] = ImplicitActuatorCfg(joint_names_expr=exprs, effort_limit_sim=e, velocity_limit_sim=VELOCITY_LIMIT,
+                                                   stiffness=kp, damping=kd, armature=0.01)
+        else:
+            actuators[group] = DelayedPDActuatorCfg(joint_names_expr=exprs, effort_limit=e, effort_limit_sim=e,
+                                                    velocity_limit=VELOCITY_LIMIT, velocity_limit_sim=VELOCITY_LIMIT,
+                                                    stiffness=kp, damping=kd, armature=0.01,
+                                                    min_delay=delay_steps[0], max_delay=delay_steps[1])
     return ArticulationCfg(
         spawn=sim_utils.UrdfFileCfg(
             func=_spawn_coloured,
@@ -60,7 +74,11 @@ def getup_cfg(effort_scale: float = 2.0, unlock_hip: bool = True, fix_base: bool
             articulation_props=sim_utils.ArticulationRootPropertiesCfg(
                 enabled_self_collisions=self_collision, solver_position_iteration_count=8, solver_velocity_iteration_count=4),
         ),
-        init_state=ArticulationCfg.InitialStateCfg(pos=(0.0, 0.0, 1.2), joint_pos={".*": 0.0}, joint_vel={".*": 0.0}),
-        soft_joint_pos_limit_factor=1.0,
+        init_state=ArticulationCfg.InitialStateCfg(pos=(0.0, 0.0, 1.2),
+                                                   # (patterns may not overlap: zero for every joint STAND_POSE doesn't set)
+                                                   joint_pos=({"(?!Hip_F_|Knee_|Ankle_P_).*": 0.0, **STAND_POSE}
+                                                              if stand_default else {".*": 0.0}),
+                                                   joint_vel={".*": 0.0}),
+        soft_joint_pos_limit_factor=soft_limit_factor,
         actuators=actuators,
     )

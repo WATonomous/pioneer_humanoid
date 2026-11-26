@@ -54,6 +54,10 @@ def _contact_schedule(contact: np.ndarray, pos: np.ndarray) -> tuple[np.ndarray,
 NO_ONSET = 1 << 30
 
 
+def _yaw(q):
+    return torch.atan2(2 * (q[:, 0] * q[:, 3] + q[:, 1] * q[:, 2]), 1 - 2 * (q[:, 2] ** 2 + q[:, 3] ** 2))
+
+
 class MotionLibrary:
     """Every clip in a directory, concatenated, as torch tensors; and its segments."""
 
@@ -131,9 +135,21 @@ class MotionCommand(CommandTerm):
         self.level = torch.zeros(n, dtype=torch.long, device=self.device)
         self.drop_mask = torch.zeros(n, G, dtype=torch.bool, device=self.device)
         self.episodes_at_level = 0
+        # per episode: the goal lookahead (uniform in [lo, hi] x the level's), odometry delay (policy steps) and drift
+        self.goal_steps_env = torch.zeros(n, dtype=torch.long, device=self.device)
+        self.odom_delay = torch.zeros(n, dtype=torch.long, device=self.device)
+        self.odom_drift = torch.zeros(n, 3, device=self.device)
+        hist = cfg.odom_delay_steps[1] + 1
+        self.pose_hist_pos = torch.zeros(hist, n, 3, device=self.device)
+        self.pose_hist_quat = torch.zeros(hist, n, 4, device=self.device)
+        self.pose_hist_quat[..., 0] = 1.0
         self._command = torch.zeros(n, 3, device=self.device)
         self.metrics["init_phase"] = torch.zeros(n, device=self.device)
         self.metrics["level"] = torch.zeros(n, device=self.device)
+        # where the segment curriculum stands: segments learned from the start, segments still stuck at the end (every
+        # LAFAN1 get-up segment holds a fall or a near-fall onto the knees, so there's no easy subset to split out)
+        for k in ("segments_from_start", "segments_stuck"):
+            self.metrics[k] = torch.zeros(n, device=self.device)
         self.metrics["root_pos_error"] = torch.zeros(n, device=self.device)
         self.metrics["joint_pos_error"] = torch.zeros(n, device=self.device)
         print(f"[MotionCommand] {len(self.lib.clip_names)} clips, {self.lib.num_frames} frames, {S} segments of "
@@ -200,10 +216,21 @@ class MotionCommand(CommandTerm):
         p = self.robot.data.body_pos_w
         return torch.stack([p[:, ids].mean(1) for ids in self.group_body_ids], 1)
 
-    def to_base_yaw(self, points_w):
-        """world points (n, ..., 3) -> relative to the robot's base, in its yaw frame"""
-        q = math_utils.yaw_quat(self.robot.data.root_quat_w)
-        rel = points_w - self.robot.data.root_pos_w.view(-1, *([1] * (points_w.dim() - 2)), 3)
+    def odom_pose(self):
+        """the base pose as odometry would report it: delayed (per episode) and drifted (per episode)"""
+        idx = self.odom_delay.clamp(max=self.pose_hist_pos.shape[0] - 1)
+        ar = torch.arange(self.num_envs, device=self.device)
+        return self.pose_hist_pos[idx, ar] + self.odom_drift, self.pose_hist_quat[idx, ar]
+
+    def to_base_yaw(self, points_w, odom: bool = False):
+        """world points (n, ..., 3) -> relative to the robot's base, in its yaw frame (``odom``: the base pose odometry
+        reports, for the policy's observations; rewards use the true one)"""
+        if odom:
+            base_pos, base_quat = self.odom_pose()
+        else:
+            base_pos, base_quat = self.robot.data.root_pos_w, self.robot.data.root_quat_w
+        q = math_utils.yaw_quat(base_quat)
+        rel = points_w - base_pos.view(-1, *([1] * (points_w.dim() - 2)), 3)
         shape = rel.shape
         qq = q.view(-1, *([1] * (points_w.dim() - 2)), 4).expand(*shape[:-1], 4)
         return math_utils.quat_apply_inverse(qq.reshape(-1, 4), rel.reshape(-1, 3)).view(shape)
@@ -212,6 +239,8 @@ class MotionCommand(CommandTerm):
     def _update_metrics(self):
         self.metrics["init_phase"][:] = self.init_phase[self.segment]
         self.metrics["level"][:] = self.level_max
+        self.metrics["segments_from_start"][:] = (self.init_phase <= 0.05).float().mean()
+        self.metrics["segments_stuck"][:] = (self.init_phase >= self.cfg.max_initial_phase - 0.05).float().mean()
         self.metrics["root_pos_error"][:] = (self.robot.data.root_pos_w - self.ref_root_pos).norm(dim=-1)
         self.metrics["joint_pos_error"][:] = (self.robot.data.joint_pos - self.ref_dof_pos).abs().mean(-1)
 
@@ -242,6 +271,26 @@ class MotionCommand(CommandTerm):
                       f"(horizon {self.lv_horizon[self.level_max].item()} steps, goal {self.lv_goal[self.level_max].item()}, "
                       f"drop {self.lv_drop[self.level_max].item():.2f})", flush=True)
 
+    def _new_episode_noise(self, env_ids: torch.Tensor):
+        """per episode: the goal lookahead (uniform in goal_lookahead_range x the level's, in steps), odometry delay and
+        drift (the paper's Table S2: 50-100 ms, a 0.05 m disk in xy, +-0.05 m in z); the pose history restarts"""
+        k = len(env_ids)
+        lo, hi = self.cfg.goal_lookahead_range
+        g = self.lv_goal[self.level[env_ids]].float()
+        self.goal_steps_env[env_ids] = (g * (lo + (hi - lo) * torch.rand(k, device=self.device))).round().long()
+        dlo, dhi = self.cfg.odom_delay_steps
+        self.odom_delay[env_ids] = torch.randint(dlo, dhi + 1, (k,), device=self.device)
+        r = self.cfg.odom_drift_xy * torch.sqrt(torch.rand(k, device=self.device))
+        a = 2 * np.pi * torch.rand(k, device=self.device)
+        self.odom_drift[env_ids] = torch.stack(
+            [r * torch.cos(a), r * torch.sin(a),
+             math_utils.sample_uniform(-self.cfg.odom_drift_z, self.cfg.odom_drift_z, (k,), self.device)], -1)
+
+    def _restart_pose_history(self, env_ids: torch.Tensor):
+        """after the robot is placed: the pose history holds where it is now"""
+        self.pose_hist_pos[:, env_ids] = self.robot.data.root_pos_w[env_ids]
+        self.pose_hist_quat[:, env_ids] = self.robot.data.root_quat_w[env_ids]
+
     def _start_tracking(self, env_ids: torch.Tensor):
         """a new segment per env (uniformly), from its curriculum phase, at an information level; the robot onto it"""
         if len(env_ids) == 0:
@@ -253,6 +302,7 @@ class MotionCommand(CommandTerm):
                 torch.full_like(env_ids, self.level_max))
         self.drop_mask[env_ids] = (torch.rand(len(env_ids), self.num_groups, device=self.device)
                                    < self.lv_drop[self.level[env_ids]][:, None])
+        self._new_episode_noise(env_ids)
         seg = torch.randint(0, len(self.lib.seg_start), (len(env_ids),), device=self.device)
         s, e = self.lib.seg_start[seg], self.lib.seg_end[seg]
         f = s + (self.init_phase[seg] * (e - s).float()).long()
@@ -268,21 +318,26 @@ class MotionCommand(CommandTerm):
         q = torch.minimum(torch.maximum(q, lim[..., 0]), lim[..., 1])
         self.robot.write_root_state_to_sim(root, env_ids=env_ids)
         self.robot.write_joint_state_to_sim(q, self.ref_dof_vel[env_ids], env_ids=env_ids)
+        self.pose_hist_pos[:, env_ids] = root[:, None, :3].transpose(0, 1)
+        self.pose_hist_quat[:, env_ids] = root[:, None, 3:7].transpose(0, 1)
         self._update_goal()
 
     def _update_command(self):
         self.frame = torch.minimum(self.frame + 1, self.lib.seg_end[self.segment])
+        self.pose_hist_pos = torch.roll(self.pose_hist_pos, 1, 0)
+        self.pose_hist_quat = torch.roll(self.pose_hist_quat, 1, 0)
+        self.pose_hist_pos[0] = self.robot.data.root_pos_w
+        self.pose_hist_quat[0] = self.robot.data.root_quat_w
         self._update_goal()
 
     def _update_goal(self):
-        """the reference root the level's goal lookahead ahead: direction (scaled) in the base yaw frame, relative
-        heading; zero ("stay here") at levels without a goal"""
+        """the reference root the episode's goal lookahead ahead: direction d / max(|d|, r) in the base yaw frame (as
+        odometry sees it), relative heading; zero ("stay here") at levels without a goal"""
         g = self.lv_goal[self.level]
-        ahead = torch.minimum(self.frame + g.clamp(min=0), self.lib.seg_end[self.segment])
-        d = self.to_base_yaw((self.lib.root_pos[ahead] + self.anchor)[:, None])[:, 0, :2]
+        ahead = torch.minimum(self.frame + self.goal_steps_env.clamp(min=0), self.lib.seg_end[self.segment])
+        d = self.to_base_yaw((self.lib.root_pos[ahead] + self.anchor)[:, None], odom=True)[:, 0, :2]
         d = d / d.norm(dim=-1, keepdim=True).clamp(min=self.cfg.goal_radius)
-        yaw = lambda q: torch.atan2(2 * (q[:, 0] * q[:, 3] + q[:, 1] * q[:, 2]), 1 - 2 * (q[:, 2] ** 2 + q[:, 3] ** 2))  # noqa: E731
-        dpsi = math_utils.wrap_to_pi(yaw(self.lib.root_quat[ahead]) - yaw(self.robot.data.root_quat_w))
+        dpsi = math_utils.wrap_to_pi(_yaw(self.lib.root_quat[ahead]) - _yaw(self.odom_pose()[1]))
         self._command[:] = torch.cat([d, dpsi[:, None]], -1) * (g >= 0).float()[:, None]
 
 
@@ -304,7 +359,11 @@ class MotionCommandCfg(CommandTermCfg):
     advance_phase: float = 0.3           # advance a level once the mean segment start phase is this early
     min_episodes_per_level: int = 20000
     lower_level_prob: float = 0.2        # episodes at a random easier level (keeps them)
-    goal_radius: float = 0.3
+    goal_radius: float = 0.3              # the paper's r for reference following
+    goal_lookahead_range: tuple = (0.5, 1.5)   # x the level's lookahead: level 0 (1.0 s) -> the paper's 0.5-1.5 s
+    odom_delay_steps: tuple = (3, 5)      # policy steps (50 Hz): the paper's 50-100 ms
+    odom_drift_xy: float = 0.05
+    odom_drift_z: float = 0.05
     initial_phase: float = 0.9
     completion_phase: float = 0.99
     phase_step: float = 0.05

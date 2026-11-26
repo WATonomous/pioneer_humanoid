@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 import torch
 
 import isaaclab.utils.math as math_utils
+from isaaclab.managers import ManagerTermBase
 from isaaclab.sensors import ContactSensor
 
 if TYPE_CHECKING:
@@ -38,7 +39,7 @@ def contact_targets(env, command_name: str = "motion"):
     """(n, 3G) the contact targets relative to the base in its yaw frame, zero where invalid"""
     c = _cmd(env, command_name)
     tgt, ok = c.ref_target
-    return (c.to_base_yaw(tgt) * ok[..., None]).flatten(1)
+    return (c.to_base_yaw(tgt, odom=True) * ok[..., None]).flatten(1)
 
 
 def contact_target_flags(env, command_name: str = "motion"):
@@ -155,15 +156,38 @@ def track_contact_pos_global(env, command_name: str = "motion", sigma: float = 1
     c = _cmd(env, command_name)
     return (torch.exp(-_moving(c) * (c.body_pos() - c.ref_body_pos).square().sum(-1).sum(-1) / sigma**2)) * _track(c)
 
-def action_rate_2nd(env):
-    """|a_t - 2 a_{t-1} + a_{t-2}|^2 (keeps a_{t-2} on the env)"""
-    am = env.action_manager
-    prev2 = getattr(env, "_getup_prev2_action", None)
-    if prev2 is None or prev2.shape != am.action.shape:
-        prev2 = am.prev_action.clone()
-    r = (am.action - 2.0 * am.prev_action + prev2).square().sum(-1)
-    env._getup_prev2_action = am.prev_action.clone()
-    return r
+class action_rate_2nd(ManagerTermBase):
+    """|a_t - 2 a_{t-1} + a_{t-2}|^2, its own action history cleared at an env's reset (as Isaac Lab's prev_action)"""
+
+    def __init__(self, cfg, env):
+        super().__init__(cfg, env)
+        self.a1 = torch.zeros(env.num_envs, env.action_manager.total_action_dim, device=env.device)
+        self.a2 = torch.zeros_like(self.a1)
+
+    def reset(self, env_ids=None):
+        ids = slice(None) if env_ids is None else env_ids
+        self.a1[ids] = 0.0
+        self.a2[ids] = 0.0
+
+    def __call__(self, env):
+        a = env.action_manager.action
+        r = (a - 2.0 * self.a1 + self.a2).square().sum(-1)
+        self.a2[:] = self.a1
+        self.a1[:] = a
+        return r
+
+
+def dof_vel_limits(env, ratio: float = 0.9):
+    """sum_j min(1, [|qd_j| - ratio qd_max_j]+)"""
+    a = env.scene["robot"]
+    return ((a.data.joint_vel.abs() - ratio * a.data.joint_vel_limits).clamp(min=0).clamp(max=1.0)).sum(-1)
+
+
+def contact_acc(env, command_name: str = "motion", cap: float = 1.0e4):
+    """min(cap, sum_b |p_dd_b|): the contact groups' accelerations (each group: the mean of its links')"""
+    c = _cmd(env, command_name)
+    acc = c.robot.data.body_lin_acc_w
+    return torch.stack([acc[:, ids].mean(1).norm(dim=-1) for ids in c.group_body_ids], -1).sum(-1).clamp(max=cap)
 
 
 def dof_pos_limits_capped(env, cap: float = 30.0):
@@ -178,16 +202,32 @@ def _standing_height(c, tol: float = 0.2):
     return (c.stand_error().abs() < tol).float()
 
 
-def move2goal(env, command_name: str = "motion", min_rise: float = 0.1, tol: float = 0.2):
-    """1 while the base rises faster than min_rise (m/s) or is within tol of standing height (the paper's g_z)"""
+def _goal_xy(c):
+    """(goal vector (n, 2) world, horizontal distance (n,)) to where the fall episode's goal is (its env origin)"""
+    v = c.origin_xy - c.robot.data.root_pos_w[:, :2]
+    return v, v.norm(dim=-1)
+
+
+def move2goal(env, command_name: str = "motion", near: float = 0.5, min_speed: float = 0.1, vmax: float = 2.0,
+              min_rise: float = 0.1, tol: float = 0.2):
+    """(1 - g_xy) g_v + g_xy g_z (the paper's): g_xy = 1[d_g < near]; g_v = 1[v toward the goal > min_speed]
+    1[|v_xy| <= vmax]; get-up g_z = 1[v_z sign(dz) > min_rise or |dz| < tol]"""
     c = _cmd(env, command_name)
-    rising = c.robot.data.root_lin_vel_w[:, 2] * torch.sign(c.stand_error()) > min_rise
-    return (rising | (c.stand_error().abs() < tol)).float() * _fall(c)
+    v, d = _goal_xy(c)
+    g_xy = (d < near).float()
+    vel = c.robot.data.root_lin_vel_w[:, :2]
+    toward = (vel * v).sum(-1) / d.clamp(min=1e-6)
+    g_v = ((toward > min_speed) & (vel.norm(dim=-1) <= vmax)).float()
+    dz = c.stand_error()
+    g_z = ((c.robot.data.root_lin_vel_w[:, 2] * torch.sign(dz) > min_rise) | (dz.abs() < tol)).float()
+    return ((1 - g_xy) * g_v + g_xy * g_z) * _fall(c)
 
 
 def standatgoal(env, command_name: str = "motion", sensor_name: str = "contact_forces", tol: float = 0.2,
-                max_drift: float = 1.0, threshold: float = 1.0):
-    """at standing height near where it fell: exp(-(feet off the floor + tilt + distance from the standing pose) / 3)"""
+                near: float = 0.5, threshold: float = 1.0):
+    """g_xy g_h exp(-(d_foot + d_tilt + d_q) / 3) (the paper's; no heading term g_psi: see RecoverCommand): within
+    ``near`` of the goal, base within ``tol`` of standing height; d_foot the fraction of feet without contact, d_tilt
+    1 - g_z^2, d_q the mean |q - q0| (q0: the default, standing pose)"""
     c = _cmd(env, command_name)
     meas = measured_contact(env, command_name, sensor_name, threshold)
     groups = list(c.cfg.contact_groups)
@@ -195,8 +235,8 @@ def standatgoal(env, command_name: str = "motion", sensor_name: str = "contact_f
     d_foot = 1.0 - feet.mean(-1)
     d_tilt = 1.0 - c.robot.data.projected_gravity_b[:, 2].square()
     d_q = (c.robot.data.joint_pos - c.robot.data.default_joint_pos).abs().mean(-1)
-    near = ((c.robot.data.root_pos_w[:, :2] - c.origin_xy).norm(dim=-1) < max_drift).float()
-    return near * _standing_height(c, tol) * torch.exp(-(d_foot + d_tilt + d_q) / 3.0) * _fall(c)
+    g_xy = (_goal_xy(c)[1] < near).float()
+    return g_xy * _standing_height(c, tol) * torch.exp(-(d_foot + d_tilt + d_q) / 3.0) * _fall(c)
 
 
 def upright_flat(env, command_name: str = "motion"):
@@ -210,16 +250,32 @@ def upright_ang_vel_xy(env, command_name: str = "motion"):
     return c.robot.data.root_ang_vel_w[:, :2].square().sum(-1) * _standing_height(c) * _fall(c)
 
 
-def feet_slip(env, command_name: str = "motion", sensor_name: str = "contact_forces", speed: float = 0.5,
-              threshold: float = 1.0):
-    """feet in contact moving faster than ``speed`` (m/s), while at standing height"""
+def _foot_ids(c, sensor):
+    if not hasattr(sensor, "_foot_ids"):
+        sensor._foot_ids = sensor.find_bodies(["l_foot", "r_foot"], preserve_order=True)[0]
+        c._foot_body_ids = c.robot.find_bodies(["l_foot", "r_foot"], preserve_order=True)[0]
+    return sensor._foot_ids
+
+
+def feet_slip(env, command_name: str = "motion", sensor_name: str = "contact_forces", min_contact_s: float = 0.026,
+              speed: float = 0.5):
+    """sum_f 1[t_contact_f > min_contact_s] 1[|v_f| > speed] (the paper's slippage), while at standing height"""
     c = _cmd(env, command_name)
-    meas = measured_contact(env, command_name, sensor_name, threshold)
-    groups = list(c.cfg.contact_groups)
-    v = torch.stack([c.robot.data.body_lin_vel_w[:, ids].norm(dim=-1).mean(-1) for ids in
-                     (c.group_body_ids[groups.index("l_foot")], c.group_body_ids[groups.index("r_foot")])], -1)
-    slip = meas[:, [groups.index("l_foot"), groups.index("r_foot")]] & (v > speed)
-    return slip.float().sum(-1) * _standing_height(c) * _fall(c)
+    sensor: ContactSensor = env.scene.sensors[sensor_name]
+    ids = _foot_ids(c, sensor)
+    t = sensor.data.current_contact_time[:, ids]
+    v = c.robot.data.body_lin_vel_w[:, c._foot_body_ids].norm(dim=-1)
+    return ((t > min_contact_s) & (v > speed)).float().sum(-1) * _standing_height(c) * _fall(c)
+
+
+def stumbling(env, command_name: str = "motion", sensor_name: str = "contact_forces"):
+    """sum_f 1[F_xy^max > 1.1 F_z^max + 1] over the sensor history (the paper's), while at standing height"""
+    c = _cmd(env, command_name)
+    sensor: ContactSensor = env.scene.sensors[sensor_name]
+    f = sensor.data.net_forces_w_history[:, :, _foot_ids(c, sensor)]
+    fxy = f[..., :2].norm(dim=-1).amax(1)
+    fz = f[..., 2].abs().amax(1)
+    return (fxy > 1.1 * fz + 1.0).float().sum(-1) * _standing_height(c) * _fall(c)
 
 
 def head_contact(env, command_name: str = "motion", sensor_name: str = "contact_forces", threshold: float = 10.0):
@@ -230,6 +286,26 @@ def head_contact(env, command_name: str = "motion", sensor_name: str = "contact_
         sensor._head_ids = sensor.find_bodies(["head", "neck_link"])[0]
     f = sensor.data.net_forces_w_history[:, :, sensor._head_ids].norm(dim=-1).amax(1).amax(-1)
     return (f > threshold).float() * _fall(c)
+
+
+# ---- events --------------------------------------------------------------------------------------------------------
+def randomize_joint_zero_bias(env, env_ids, asset_cfg, other_range: tuple = (-0.01, 0.01), ankle_range: tuple = (-0.03, 0.03),
+                              ankle_expr: str = "Ankle_.*", action_name: str = "joint_pos"):
+    """a per-env encoder zero offset (the paper's joint zero-position bias): added to the default joint pose, so both
+    the observed joint positions (relative to it) and the commanded targets (offsets from it) carry it"""
+    import re
+    a = env.scene[asset_cfg.name]
+    ids = torch.arange(env.num_envs, device=env.device) if env_ids is None else env_ids
+    ankle = torch.tensor([bool(re.fullmatch(ankle_expr, n)) for n in a.joint_names], device=env.device)
+    lo = torch.where(ankle, ankle_range[0], other_range[0])
+    hi = torch.where(ankle, ankle_range[1], other_range[1])
+    bias = lo + (hi - lo) * torch.rand(len(ids), len(a.joint_names), device=env.device)
+    a.data.default_joint_pos[ids] += bias
+    # the joint-position action copied the default pose as its offset when the managers were built (before startup
+    # events run): shift it too, so the commanded targets carry the bias as well
+    term = env.action_manager.get_term(action_name) if hasattr(env, "action_manager") else None
+    if term is not None and isinstance(getattr(term, "_offset", None), torch.Tensor):
+        term._offset[ids] += bias[:, term._joint_ids] if not isinstance(term._joint_ids, slice) else bias
 
 
 # ---- terminations -----------------------------------------------------------------------------------------------------

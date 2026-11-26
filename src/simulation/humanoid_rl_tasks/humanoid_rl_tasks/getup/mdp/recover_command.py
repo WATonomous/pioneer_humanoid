@@ -10,7 +10,8 @@
                       (EMA over its episodes). Success: standing (base within stand_tol of stand_height, upright) for
                       stand_hold_s.
 
-Fall episodes give the policy what it gets after a real fall: zero contact targets, zero goal. The critic's reference
+Fall episodes give the policy what it gets after a real fall: zero contact targets, and the paper's goal-reaching
+goal: where it fell, as odometry sees it (zero heading: no target heading for a get-up in place). The critic's reference
 slots carry the height still to rise and the upright target instead (see terms.ref_root_pose_error).
 """
 from __future__ import annotations
@@ -151,6 +152,9 @@ class RecoverCommand(MotionCommand):
         q = torch.minimum(torch.maximum(q, lim[..., 0]), lim[..., 1])
         self.robot.write_root_state_to_sim(root, env_ids=env_ids)
         self.robot.write_joint_state_to_sim(q, torch.zeros_like(q), env_ids=env_ids)
+        self._new_episode_noise(env_ids)
+        self.pose_hist_pos[:, env_ids] = root[None, :, :3]
+        self.pose_hist_quat[:, env_ids] = root[None, :, 3:7]
         # (frame / segment stay as they were: the tracking terms are masked off in fall mode)
         self._update_goal()
 
@@ -162,15 +166,25 @@ class RecoverCommand(MotionCommand):
         self.succeeded |= self.stand_timer >= self.cfg.stand_hold_s
 
     def _update_goal(self):
+        """fall episodes: the paper's goal-reaching goal, the goal (where the episode started) as odometry sees it,
+        d / max(|d|, goal_radius_fall), and no relative heading (a get-up in place has no target heading; the paper's
+        get-up success is the vertical error alone)"""
         super()._update_goal()
-        if hasattr(self, "mode"):
-            self._command[self.mode == FALL] = 0.0
+        if not hasattr(self, "mode"):
+            return
+        fall = self.mode == FALL
+        if fall.any():
+            goal_w = torch.cat([self.origin_xy, self.robot.data.root_pos_w[:, 2:3]], -1)
+            d = self.to_base_yaw(goal_w[:, None], odom=True)[:, 0, :2]
+            d = d / d.norm(dim=-1, keepdim=True).clamp(min=self.cfg.goal_radius_fall)
+            self._command[fall] = torch.cat([d, torch.zeros_like(d[:, :1])], -1)[fall]
 
 
 @configclass
 class RecoverCommandCfg(MotionCommandCfg):
     class_type: type = RecoverCommand
     fall_pool: str = ""
+    goal_radius_fall: float = 0.5         # the paper's r for goal reaching
     track_prob: float = 0.25
     ref_height_bands: tuple = ((0.40, 0.75), (0.20, 0.40), (0.0, 0.20))
     stand_height: float = 0.84

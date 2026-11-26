@@ -39,8 +39,10 @@ class SceneCfg(InteractiveSceneCfg):
         prim_path="/World/ground", terrain_type="plane", collision_group=-1,
         physics_material=sim_utils.RigidBodyMaterialCfg(static_friction=1.0, dynamic_friction=1.0,
                                                         friction_combine_mode="multiply", restitution_combine_mode="multiply"))
-    robot: ArticulationCfg = getup_cfg(effort_scale=2.0, unlock_hip=True, gains="train").replace(prim_path="{ENV_REGEX_NS}/Robot")
-    contact_forces = ContactSensorCfg(prim_path="{ENV_REGEX_NS}/Robot/.*", history_length=3, track_air_time=False)
+    # the paper's: soft joint limits 0.9, 0-20 ms actuation delay (0-4 physics steps), actions around a standing pose
+    robot: ArticulationCfg = getup_cfg(effort_scale=2.0, unlock_hip=True, gains="train", soft_limit_factor=0.9,
+                                       delay_steps=(0, 4), stand_default=True).replace(prim_path="{ENV_REGEX_NS}/Robot")
+    contact_forces = ContactSensorCfg(prim_path="{ENV_REGEX_NS}/Robot/.*", history_length=3, track_air_time=True)
     light = AssetBaseCfg(prim_path="/World/light", spawn=sim_utils.DomeLightCfg(intensity=2500.0))
 
 
@@ -51,7 +53,8 @@ class CommandsCfg:
 
 @configclass
 class ActionsCfg:
-    joint_pos = mdp.JointPositionActionCfg(asset_name="robot", joint_names=[".*"], scale=0.5, use_default_offset=True)
+    # the paper's: offsets scaled by 0.25, added to the default (standing) joint pose
+    joint_pos = mdp.JointPositionActionCfg(asset_name="robot", joint_names=[".*"], scale=0.25, use_default_offset=True)
 
 
 @configclass
@@ -114,21 +117,51 @@ class RewardsCfg:
     joint_torque = RewTerm(func=mdp.joint_torques_l2, weight=-1.0e-5)
     torque_limits = RewTerm(func=mdp.applied_torque_limits, weight=-1.0e-3)
     dof_pos_limits = RewTerm(func=mdp.dof_pos_limits_capped, weight=-10.0)
+    dof_vel_limits = RewTerm(func=mdp.dof_vel_limits, weight=-1.0)
+    # style
+    contact_acc = RewTerm(func=mdp.contact_acc, weight=-0.01)
 
 
 @configclass
 class TerminationsCfg:
     segment_end = DoneTerm(func=mdp.segment_end, time_out=True)
     time_out = DoneTerm(func=mdp.time_out, time_out=True)
-    tracking_lost = DoneTerm(func=mdp.tracking_lost)
+    # probe1 (0.75 m / 1.2 rad) plateaued at a mean segment start phase ~0.72: falls move the reference root at 2-4 m/s,
+    # so a little timing slip is already > 0.75 m off
+    tracking_lost = DoneTerm(func=mdp.tracking_lost, params={"max_pos": 1.0, "max_rot": 1.6})
 
 
 @configclass
 class EventsCfg:
+    """The paper's Table S2 dynamics randomization, sampled once per env at the start, in every stage."""
     friction = EventTerm(
         func=mdp.randomize_rigid_body_material, mode="startup",
         params={"asset_cfg": SceneEntityCfg("robot", body_names=".*"), "static_friction_range": (0.3, 1.2),
                 "dynamic_friction_range": (0.3, 1.2), "restitution_range": (0.0, 0.5), "num_buckets": 64})
+    torso_mass = EventTerm(
+        func=mdp.randomize_rigid_body_mass, mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot", body_names="torso"), "mass_distribution_params": (-2.0, 4.0),
+                "operation": "add"})
+    leg_mass = EventTerm(
+        func=mdp.randomize_rigid_body_mass, mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot", body_names=["[lr]_hip_pitch_link", "[lr]_hip_roll_link", "[lr]_thigh",
+                                                                 "[lr]_shank_foot", "[lr]_ankle_cross", "[lr]_foot"]),
+                "mass_distribution_params": (0.85, 1.15), "operation": "scale"})
+    torso_com = EventTerm(
+        func=mdp.randomize_rigid_body_com, mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot", body_names="torso"),
+                "com_range": {"x": (-0.025, 0.025), "y": (-0.05, 0.05), "z": (-0.05, 0.05)}})
+    joint_zero_bias = EventTerm(
+        func=mdp.randomize_joint_zero_bias, mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot"), "other_range": (-0.01, 0.01), "ankle_range": (-0.03, 0.03)})
+    armature = EventTerm(
+        func=mdp.randomize_joint_parameters, mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "armature_distribution_params": (0.9, 1.1),
+                "operation": "scale"})
+    gains = EventTerm(
+        func=mdp.randomize_actuator_gains, mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "stiffness_distribution_params": (0.9, 1.1),
+                "damping_distribution_params": (0.9, 1.1), "operation": "scale"})
 
 
 @configclass
@@ -182,31 +215,14 @@ class RecoverRewardsCfg(RewardsCfg):
     upright_flat = RewTerm(func=mdp.upright_flat, weight=-10.0)
     upright_ang_vel_xy = RewTerm(func=mdp.upright_ang_vel_xy, weight=-0.1)
     feet_slip = RewTerm(func=mdp.feet_slip, weight=-10.0)
+    stumbling = RewTerm(func=mdp.stumbling, weight=-10.0)
     head_contact = RewTerm(func=mdp.head_contact, weight=-5.0)
 
-
-@configclass
-class RecoverEventsCfg(EventsCfg):
-    """The paper's Table S2 dynamics randomization (the parts Isaac Lab has as events) and pushes."""
-    torso_mass = EventTerm(
-        func=mdp.randomize_rigid_body_mass, mode="startup",
-        params={"asset_cfg": SceneEntityCfg("robot", body_names="torso"), "mass_distribution_params": (-2.0, 4.0),
-                "operation": "add"})
-    leg_mass = EventTerm(
-        func=mdp.randomize_rigid_body_mass, mode="startup",
-        params={"asset_cfg": SceneEntityCfg("robot", body_names=["[lr]_thigh", "[lr]_shank_foot", "[lr]_foot"]),
-                "mass_distribution_params": (0.85, 1.15), "operation": "scale"})
-    torso_com = EventTerm(
-        func=mdp.randomize_rigid_body_com, mode="startup",
-        params={"asset_cfg": SceneEntityCfg("robot", body_names="torso"),
-                "com_range": {"x": (-0.025, 0.025), "y": (-0.05, 0.05), "z": (-0.05, 0.05)}})
-    gains = EventTerm(
-        func=mdp.randomize_actuator_gains, mode="reset",
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "stiffness_distribution_params": (0.9, 1.1),
-                "damping_distribution_params": (0.9, 1.1), "operation": "scale"})
-    push = EventTerm(
-        func=mdp.push_by_setting_velocity, mode="interval", interval_range_s=(4.0, 8.0),
-        params={"velocity_range": {"x": (-0.5, 0.5), "y": (-0.5, 0.5)}})
+    def __post_init__(self):
+        # the paper's stage 3 disables the reference-contact terms (its planner-contact term has no counterpart here)
+        self.track_contact_label.weight = 0.0
+        self.track_contact_pos_base.weight = 0.0
+        self.track_contact_pos_global.weight = 0.0
 
 
 @configclass
@@ -215,7 +231,6 @@ class GetupRecoverEnvCfg(GetupTrackEnvCfg):
     frames, easy -> hard classes, the get-up task reward, zero targets and goal: what the robot gets after a real fall),
     25% reference tracking at the last information level (proprioception only). Resumes from a stage-2 checkpoint."""
     rewards: RecoverRewardsCfg = RecoverRewardsCfg()
-    events: RecoverEventsCfg = RecoverEventsCfg()
 
     def __post_init__(self):
         super().__post_init__()
