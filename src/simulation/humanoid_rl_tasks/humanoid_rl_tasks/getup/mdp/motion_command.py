@@ -347,7 +347,7 @@ class MotionCommandCfg(CommandTermCfg):
     asset_name: str = "robot"
     motion_dir: str = ""
     contact_groups: dict = {}
-    segment_s: float = 10.0
+    segment_s: float = 12.5               # >= the longest get-up: one segment per get-up file
     stride_s: float = 5.0
     # information levels: (contact-target horizon s, goal lookahead s or None = zero goal, probability a current contact
     # target is dropped). Level 0 is the stage-1 setting (the paper's 1.5 s horizon, a goal 1 s ahead). With degrade, a

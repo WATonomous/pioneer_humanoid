@@ -30,7 +30,7 @@ from . import mdp
 
 _REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", ".."))
 MOTION_DIR = os.environ.get("GETUP_MOTION_DIR",
-                            os.path.join(_REPO, "outputs", "fall_recovery", "motions", "lafan1_getup_ref"))
+                            os.path.join(_REPO, "outputs", "fall_recovery", "motions", "lafan1_getups"))
 
 
 @configclass
@@ -177,7 +177,7 @@ class GetupTrackEnvCfg(ManagerBasedRLEnvCfg):
     def __post_init__(self):
         self.decimation = 4
         self.sim.dt = 0.005
-        self.episode_length_s = 10.5                # a segment (10 s) and a little
+        self.episode_length_s = 13.0                # a get-up (up to 12 s) and a little
         self.sim.render_interval = self.decimation
         self.sim.physics_material = self.scene.terrain.physics_material
         self.sim.physx.gpu_max_rigid_patch_count = 10 * 2**15
@@ -190,6 +190,9 @@ class GetupTrackEnvCfg_PLAY(GetupTrackEnvCfg):
         super().__post_init__()
         self.scene.num_envs = 16
         self.observations.policy.enable_corruption = False
+        # every segment starts at a fixed phase and the per-segment curriculum is frozen (probe3 ended at a mean ~0.66)
+        self.commands.motion.initial_phase = float(os.environ.get("GETUP_PLAY_PHASE", "0.66"))
+        self.commands.motion.phase_step = 0.0
 
 
 @configclass
