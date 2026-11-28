@@ -193,6 +193,9 @@ class GetupTrackEnvCfg_PLAY(GetupTrackEnvCfg):
         # every segment starts at a fixed phase and the per-segment curriculum is frozen (probe3 ended at a mean ~0.66)
         self.commands.motion.initial_phase = float(os.environ.get("GETUP_PLAY_PHASE", "0.66"))
         self.commands.motion.phase_step = 0.0
+        seg = os.environ.get("GETUP_PLAY_SEGMENTS", "")      # "all": env i plays get-up i; "3,17,40": those, cycled
+        if seg:
+            self.commands.motion.fixed_segments = (-1,) if seg == "all" else tuple(int(x) for x in seg.split(","))
 
 
 @configclass

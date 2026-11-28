@@ -10,7 +10,7 @@ from isaaclab_rl.rsl_rl import RslRlOnPolicyRunnerCfg, RslRlPpoActorCriticCfg, R
 class GetupTrackPPORunnerCfg(RslRlOnPolicyRunnerCfg):
     num_steps_per_env = 24
     max_iterations = 20000
-    save_interval = 100
+    save_interval = 500
     experiment_name = "pioneer_getup_track"
     obs_groups = {"policy": ["policy"], "critic": ["critic"]}
     policy = RslRlPpoActorCriticCfg(
@@ -27,7 +27,7 @@ class GetupTrackPPORunnerCfg(RslRlOnPolicyRunnerCfg):
         use_clipped_value_loss=True,
         clip_param=0.2,
         entropy_coef=0.006,
-        num_learning_epochs=5,
+        num_learning_epochs=10,       # paper: 5. The update is ~7% of an iteration (sim collection is the rest): reuse each batch twice as much
         num_mini_batches=8,
         learning_rate=1.0e-4,
         schedule="adaptive",
