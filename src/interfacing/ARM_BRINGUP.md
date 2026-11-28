@@ -6,10 +6,11 @@ Already set up? [REAL_ARM_TELEOP_CHECKLIST.md](REAL_ARM_TELEOP_CHECKLIST.md) is 
 command list, through leader-arm teleop.
 
 ## 0. Connect
-1. **Hardware**: battery + E-stop closed (motor power ≠ CAN power). CANable USB → host; CAN_H/CAN_L → arm (120 Ω term).
-> ⚠️ If connecting voltage source XT60 connectors to the motors, ensure you DONT connect the 51.2V battery to the GL40 batteries -- it will immediately fry the motor driver and render it unusable. \
-\
-> ❗ The CAN adapter is a little buggy. When you first plug it in, the LED will be red. You must unplug it and plug it in a second time so that the green light flashes. Then you can run the CAN udev scripts.
+1. **Hardware**: battery + E-stop closed (motor power ≠ CAN power). CANable USB → host; CAN_H/CAN_L → arm (120 Ω term). 
+
+> ‼️ Ensure battery pack is below 52V, otherwise motors can break. Check with a multimeter, or install the DCHOUSE app. If the battery pack is above 52V, drain it with the load drainer ([DL24_BATTERY_DRAINER_INSTRUCTIONS.md](DL24_BATTERY_DRAINER_INSTRUCTIONS.md)).
+
+> 💡 The CAN adapter is a little buggy. When you first plug it in, the LED will be red. You must unplug it and plug it in a second time so that the green light flashes. Then you can run the CAN udev scripts.
 2. **Host setup (once)**: `./src/interfacing/can/scripts/can_udev.sh install` → `/dev/canable`.
    `watod-config.local.sh`: `ACTIVE_MODULES="interfacing"`, `MODE_OF_OPERATION="develop"`.
 3. **Bring up**: `can.launch.py` starts `can_node` + SLCAN (`/dev/canable` → `can0` @ 1 Mbps).
@@ -130,7 +131,8 @@ python3 pioneer_leader_arm_teleop.py --target real --live
 The motor's id must already be set on the drive (CubeMars tool) and follow the
 [id rules](can/README.md#both-arms-on-one-bus). Then, in the repo:
 1. **`can/config/mit_profiles.yaml`**: an entry keyed by the decimal id (`model`, `family`,
-   MIT ranges, and `kt` for an AK). Without it `can_node` refuses MIT commands to that id.
+   MIT ranges, and `kt` for an AK) under the section of the bus it is wired to (`upper` or
+   `lower`). Without it `can_node` has no bus for that id and refuses every command to it.
 2. **`joint_command/config/arm_calibration.yaml`**: the joint under its arm side with its
    `can_id` and a `direction` matching the URDF. A new arm needs its own top-level block
    (`right:`) first: `calibrate_actuators.py --arm-side right` fails if the side is missing. Only
@@ -140,3 +142,8 @@ The motor's id must already be set on the drive (CubeMars tool) and follow the
 4. **New arm only:** add the side to `arms` in `joint_command/config/joint_command.yaml`.
 5. `./watod build`: `joint_command` and `roundtrip.py` read the *installed* configs.
 6. Bring it up from step 0: `candump`, calibrate, visualize, then move.
+
+
+```bash
+tools/roundtrip.sh --limb leg --joints knee.pitch --offset "0,0,0,30,0,0"
+```
