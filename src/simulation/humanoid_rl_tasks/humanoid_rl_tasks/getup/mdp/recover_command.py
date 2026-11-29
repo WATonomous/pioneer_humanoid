@@ -1,7 +1,7 @@
 """Stage 3: get up from arbitrary falls. Each episode is either
 
-  track (track_prob)  a reference segment, as stage 2 ends: proprioception only (the last information level), tracking
-                      rewards, the segment curriculum as before;
+  track (track_prob)  a reference segment at the information level the config sets (the stage-1 one: full contact targets
+                      and goal), tracking rewards, the segment curriculum as before;
   fall                a fallen state, the get-up task reward (stand where you are), no reference:
                         class 0 easy    reference frames with the base at 0.40-0.75 m (crouched, kneeling, half up)
                         class 1 medium  reference frames at 0.20-0.40 m, the fall pool's low_upright / other
@@ -10,8 +10,12 @@
                       (EMA over its episodes). Success: standing (base within stand_tol of stand_height, upright) for
                       stand_hold_s.
 
-Fall episodes give the policy what it gets after a real fall: zero contact targets, and the paper's goal-reaching
-goal: where it fell, as odometry sees it (zero heading: no target heading for a get-up in place). The critic's reference
+Fall episodes give the policy what it gets after a real fall: no reference, and the paper's goal-reaching
+goal: where it fell, as odometry sees it (zero heading: no target heading for a get-up in place). Contact targets
+come from a retrieval planner (retrieve_contacts): the reference frame whose body state (joint angles, gravity direction in
+the base frame, base height) is closest to the robot's now, and that frame's contact targets (relative to its own base).
+Nothing learned and nothing of the reference's time or place reaches the policy: only proprioception picks the frame, so a
+real robot could do it. (Removing contact targets outright was too big a jump from the tracker.) The critic's reference
 slots carry the height still to rise and the upright target instead (see terms.ref_root_pose_error).
 """
 from __future__ import annotations
@@ -55,6 +59,7 @@ class RecoverCommand(MotionCommand):
         ref_frames = [torch.nonzero((z >= lo) & (z < hi)).squeeze(-1) for lo, hi in cfg.ref_height_bands]
         pool = np.load(cfg.fall_pool) if cfg.fall_pool else None
         self.starts = []
+        self.by_label = {}          # recording: start states by fall-pool label (face_up, face_down, side, ...)
         for c in range(len(CLASS_NAMES)):
             f = ref_frames[c]
             rz = self.lib.root_pos[f, 2:3]
@@ -69,18 +74,70 @@ class RecoverCommand(MotionCommand):
                     rq = torch.cat([rq, torch.tensor(pool["root_quat_wxyz"][sel], dtype=torch.float, device=dev)])
                     rj = torch.cat([rj, torch.tensor(pool["joint_pos"][sel][:, idx], dtype=torch.float, device=dev)])
             self.starts.append((rz, rq, rj))
+        if pool is not None:
+            names = list(pool["joint_names"])
+            idx = [names.index(j) for j in self.robot.joint_names]
+            for lab in sorted(set(str(l) for l in pool["label"])):
+                sel = np.array([str(l) == lab for l in pool["label"]])
+                self.by_label[lab] = (torch.tensor(pool["root_pos"][sel, 2:3], dtype=torch.float, device=dev),
+                                      torch.tensor(pool["root_quat_wxyz"][sel], dtype=torch.float, device=dev),
+                                      torch.tensor(pool["joint_pos"][sel][:, idx], dtype=torch.float, device=dev))
+        # retrieval planner: a feature per reference frame (joint angles, gravity in the base frame, base height), the end of
+        # the frame's clip, and the retrieved frame per env
+        self.lib_feat = self._features(self.lib.dof_pos, self.lib.root_quat, self.lib.root_pos[:, 2])
+        fend = torch.zeros(self.lib.num_frames, dtype=torch.long, device=dev)
+        for a, b in zip(self.lib.seg_start.tolist(), self.lib.seg_end.tolist()):
+            fend[a:b + 1] = b
+        self.frame_end = fend
+        self.ret_frame = torch.zeros(n, dtype=torch.long, device=dev)
+        self.ret_dist = torch.zeros(n, device=dev)
         self.metrics["fall_class_max"] = torch.zeros(n, device=dev)
         for c in CLASS_NAMES:
             self.metrics[f"success_{c}"] = torch.zeros(n, device=dev)
         self.metrics["track_share"] = torch.zeros(n, device=dev)
+        self.metrics["retrieve_dist"] = torch.zeros(n, device=dev)
         print("[RecoverCommand] fall starts per class: "
               + ", ".join(f"{c} {len(s[0])}" for c, s in zip(CLASS_NAMES, self.starts)), flush=True)
 
-    # in fall mode nothing of the reference reaches the policy
+    def _features(self, q, quat, z):
+        """what picks the reference frame: joint angles, gravity in the base frame, base height (all proprioceptive)"""
+        g = math_utils.quat_apply_inverse(quat, torch.tensor([0.0, 0.0, -1.0], device=self.device).expand(len(quat), 3))
+        return torch.cat([q, self.cfg.retrieve_w_gravity * g, self.cfg.retrieve_w_height * z[:, None]], -1)
+
+    def _retrieve(self, ids, feat, fresh: bool = False):
+        """nearest reference frame for envs ``ids`` with features ``feat``; unless ``fresh`` (a new episode), keep following
+        the current frame's clip (it advances with the robot: +retrieve_every steps) and switch only if a frame is clearly closer"""
+        d = torch.cdist(feat, self.lib_feat)
+        dmin, jmin = d.min(1)
+        if fresh:
+            self.ret_frame[ids], self.ret_dist[ids] = jmin, dmin
+            return
+        cur = self.ret_frame[ids]
+        cont = torch.minimum(cur + self.cfg.retrieve_every, self.frame_end[cur])
+        dcont = (feat - self.lib_feat[cont]).norm(dim=1)
+        switch = dmin < self.cfg.retrieve_switch * dcont
+        self.ret_frame[ids] = torch.where(switch, jmin, cont)
+        self.ret_dist[ids] = torch.where(switch, dmin, dcont)
+
+    # fall mode: contact targets from the retrieval planner (or none); tracking mode: the reference's own
     @property
     def ref_target(self):
         tgt, ok = super().ref_target
-        return tgt, ok & (self.mode == TRACK)[:, None]
+        fall = self.mode == FALL
+        if not self.cfg.retrieve_contacts:
+            return tgt, ok & ~fall[:, None]
+        f = self.ret_frame
+        now = self.lib.contact[f]
+        soon = self.lib.onset_steps[f] <= self.lv_horizon[self.level][:, None]
+        t_ref = torch.where(now[..., None], self.lib.contact_pos[f], self.lib.onset_pos[f])
+        yaw_ref = math_utils.yaw_quat(self.lib.root_quat[f])[:, None].expand(-1, t_ref.shape[1], -1)
+        rel = math_utils.quat_apply_inverse(yaw_ref.reshape(-1, 4), (t_ref - self.lib.root_pos[f][:, None]).reshape(-1, 3))
+        rel = rel.view_as(t_ref)
+        opos, oq = self.odom_pose()          # the observation takes this back to rel through the same odometry pose
+        yaw_cur = math_utils.yaw_quat(oq)[:, None].expand(-1, t_ref.shape[1], -1)
+        t_cur = opos[:, None] + math_utils.quat_apply(yaw_cur.reshape(-1, 4), rel.reshape(-1, 3)).view_as(t_ref)
+        ok_ret = now | soon
+        return torch.where(fall[:, None, None], t_cur, tgt), torch.where(fall[:, None], ok_ret, ok)
 
     def stand_error(self):
         """target base height minus the current (m)"""
@@ -96,6 +153,8 @@ class RecoverCommand(MotionCommand):
         for i, c in enumerate(CLASS_NAMES):
             self.metrics[f"success_{c}"][:] = self.class_success[i]
         self.metrics["track_share"][:] = (self.mode == TRACK).float().mean()
+        fall = self.mode == FALL
+        self.metrics["retrieve_dist"][:] = self.ret_dist[fall].mean() if fall.any() else 0.0
 
     def _resample_command(self, env_ids: Sequence[int]):
         if len(env_ids) == 0:
@@ -132,6 +191,9 @@ class RecoverCommand(MotionCommand):
             return
         n = len(env_ids)
         cls = (torch.rand(n, device=self.device) * (self.class_max + 1)).long()
+        lab = self.cfg.force_label
+        if lab in CLASS_NAMES:               # recording: one class only
+            cls = torch.full_like(cls, CLASS_NAMES.index(lab))
         self.fall_class[env_ids] = cls
         root = torch.zeros(n, 13, device=self.device)
         q = torch.zeros(n, len(self.robot.joint_names), device=self.device)
@@ -139,7 +201,7 @@ class RecoverCommand(MotionCommand):
             m = cls == c
             if not m.any():
                 continue
-            rz, rq, rj = self.starts[c]
+            rz, rq, rj = self.by_label[lab] if lab in self.by_label else self.starts[c]
             pick = torch.randint(0, len(rz), (int(m.sum()),), device=self.device)
             root[m, 2:3] = rz[pick] + 0.02
             # a random heading on top of the stored orientation (the states are heading-free)
@@ -155,12 +217,20 @@ class RecoverCommand(MotionCommand):
         self._new_episode_noise(env_ids)
         self.pose_hist_pos[:, env_ids] = root[None, :, :3]
         self.pose_hist_quat[:, env_ids] = root[None, :, 3:7]
+        self._retrieve(env_ids, self._features(q, root[:, 3:7], root[:, 2]), fresh=True)
         # (frame / segment stay as they were: the tracking terms are masked off in fall mode)
         self._update_goal()
 
     def _update_command(self):
         super()._update_command()
         self.episode_steps += 1
+        if self.cfg.retrieve_contacts:
+            k = self.cfg.retrieve_every
+            ids = torch.nonzero((self.mode == FALL) & (self.episode_steps % k == (torch.arange(self.num_envs, device=self.device) % k))
+                                ).squeeze(-1)
+            if len(ids):
+                r = self.robot.data
+                self._retrieve(ids, self._features(r.joint_pos[ids], r.root_quat_w[ids], r.root_pos_w[ids, 2]))
         st = self.standing() & (self.mode == FALL)
         self.stand_timer = torch.where(st, self.stand_timer + self._env.step_dt, torch.zeros_like(self.stand_timer))
         self.succeeded |= self.stand_timer >= self.cfg.stand_hold_s
@@ -194,3 +264,9 @@ class RecoverCommandCfg(MotionCommandCfg):
     unlock_success: float = 0.6
     min_class_episodes: int = 5000
     success_ema: float = 0.001          # per episode
+    retrieve_contacts: bool = True      # fall episodes: contact targets from the retrieval planner (else none)
+    retrieve_every: int = 5             # each env re-retrieves every this many policy steps (round robin over envs)
+    retrieve_switch: float = 0.8        # switch frame only if the new best is this much closer than continuing along the clip
+    retrieve_w_gravity: float = 2.0
+    retrieve_w_height: float = 2.0
+    force_label: str = ""               # recording only: "easy" / "medium" / "hard", or a fall-pool label (face_up, ...)

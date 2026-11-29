@@ -229,17 +229,25 @@ class RecoverRewardsCfg(RewardsCfg):
         self.track_contact_label.weight = 0.0
         self.track_contact_pos_base.weight = 0.0
         self.track_contact_pos_global.weight = 0.0
+        # the task reward here (~450 per episode) dwarfs the tracking one (~25): the paper's regularisation weights, which
+        # kept the tracker smooth, became ~1% of the reward and stage 3 went jerky (action_rate 8x, contact_acc 4x). Scale up
+        self.action_rate.weight = -0.5
+        self.action_rate_2nd.weight = -0.25
+        self.contact_acc.weight = -0.05
+        self.joint_torque.weight = -5.0e-5
 
 
 @configclass
 class GetupRecoverEnvCfg(GetupTrackEnvCfg):
     """Stage 3: get up from arbitrary falls (mdp.RecoverCommand): 75% fall episodes (the fall pool and low reference
     frames, easy -> hard classes, the get-up task reward, zero targets and goal: what the robot gets after a real fall),
-    25% reference tracking at the last information level (proprioception only). Resumes from a stage-2 checkpoint."""
+    25% reference tracking with the full stage-1 information (contact targets + goal). Resumes from a stage-1 (or stage-2) checkpoint."""
     rewards: RecoverRewardsCfg = RecoverRewardsCfg()
 
     def __post_init__(self):
         super().__post_init__()
-        last = mdp.MotionCommandCfg().levels[-1]
+        # tracking episodes keep the stage-1 information (contact targets + goal): what the tracker was trained on, so they stay
+        # a stable, solvable part of the mix; fall episodes get nothing (see RecoverCommand.ref_target)
+        full = mdp.MotionCommandCfg().levels[0]
         self.commands.motion = mdp.RecoverCommandCfg(motion_dir=MOTION_DIR, contact_groups=CONTACT_GROUPS,
-                                                     fall_pool=FALL_POOL, levels=(last,), degrade=False)
+                                                     fall_pool=FALL_POOL, levels=(full,), degrade=False)
