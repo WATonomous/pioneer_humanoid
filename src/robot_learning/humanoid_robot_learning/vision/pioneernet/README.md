@@ -21,15 +21,26 @@ and recoloured objects. Not yet tested: other tasks, other policy heads (e.g. Pi
 
 ## Use
 
+The weights (350 MB) are on the Hugging Face Hub at
+[`spiffy106/pioneernet`](https://huggingface.co/spiffy106/pioneernet) (file `pioneernet.pt`; v13 in the table above).
+`load_pioneernet` downloads them on first use and caches them in `~/.cache/huggingface`; no account or login is needed.
+
+```bash
+pip install torch "timm>=1.0" huggingface_hub
+```
+
 ```python
 from humanoid_robot_learning.vision.pioneernet import load_pioneernet
 
-enc = load_pioneernet("pioneernet_v13.pt", device="cuda")   # or "hf:<repo_id>/pioneernet_v13.pt"; frozen, eval mode
+enc = load_pioneernet("hf:spiffy106/pioneernet/pioneernet.pt", device="cuda")   # frozen, eval mode
 cls, grid = enc.encode(rgb, depth)       # rgb (N, 3, H, W) in [0, 1]; depth (N, H, W) metres, 0 = no reading
 # cls (N, 768); grid (N, 768, 16, 20)
 tokens = enc.tokens(enc.preprocess(rgb, depth))   # (N, 5 + 320, 768): class + 4 registers + 16x20 patches
 cls, grid = enc.encode(rgb, None)        # camera without depth: the depth input is blanked
 ```
+
+To use a local copy instead (offline, or a checkpoint you trained), pass its path: `load_pioneernet("pioneernet.pt")`.
+To fetch the file yourself: `hf download spiffy106/pioneernet pioneernet.pt --local-dir .`.
 
 - Input: any size; it is resized to 256x320 (4:3 sensors map onto it without distortion). Depth must be **metric**
   (float metres). The encoder converts it to DeFM's log encoding itself.
@@ -39,7 +50,7 @@ cls, grid = enc.encode(rgb, None)        # camera without depth: the depth input
   largely from depth, and RGB-only use is **not benchmarked**.
 - Requirements: `torch`, `timm` (>= 1.0, for `vit_base_patch16_dinov3.lvd1689m`), `huggingface_hub` for `hf:` paths.
   The DINOv3 architecture is built locally: no gated download is needed to load a checkpoint.
-- The checkpoint (`pioneernet_v13.pt`, 350 MB) is not in git. Its loader checks the state dict loads exactly; the outputs
+- The checkpoint is not in git (see the Hub link above). Its loader checks the state dict loads exactly; the outputs
   were checked bit-identical to the benchmark code that produced the results above.
 
 ## Notes for plugging it into a policy (e.g. Pioneer-1)
