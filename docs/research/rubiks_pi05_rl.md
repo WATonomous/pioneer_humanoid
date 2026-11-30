@@ -2,6 +2,84 @@
 
 The revised camera-guided π₀.₅ controller placed the cube on **99/100 original-range and 95/100 wider-range layouts** on the fresh MuJoCo test split. Camera-guided ACT placed 99/100 and 66/100 on the same layouts. On the archived wider-range split, the revised controller improved from the bandit’s 69/100 to 95/100. [Fresh π₀.₅ results](../evaluations/rubiks_camera_pose/pi05-approach-fresh-test.json) · [Fresh ACT results](../evaluations/rubiks_camera_pose/act-fresh-test.json)
 
+## Lifting, holding still, and setting the cube down
+
+The controller lifts the cube, waits for the elevated stillness criterion, then lowers it near the pickup spot. It uses MuJoCo contact feedback to keep gripping until the table supports the cube. The evaluator checks that the gripper begins opening while the cube is supported and then verifies stable placement for 11 consecutive frames. It measures distance traveled by the wrist and total arm joint travel through verified placement.
+
+The fit sweeps approach and retreat clearances, lift height, and descent time. It prioritizes completing the full sequence on both training ranges, then favors shorter wrist and joint travel.
+
+The selected checkpoint succeeded on 100/100 original-range and 76/100 wider-range archived layouts, and on 98/100 and 77/100 fresh layouts. Across the 162 fresh layouts where both the selected and longer-clearance controllers succeeded, mean wrist travel fell from 38.13 cm to 30.81 cm and total joint travel fell from 6.97 to 5.97 rad. [Fitted lift, hold, and place checkpoint](../../models/rubiks_camera_pose/pi05-hold-and-place.npz)
+
+```bash
+python scripts/training/train_rubiks_pi05_approach.py \
+  --suite train --optimize-motion --output outputs/eval/rubiks-pi05-hold-and-place-train
+rubiks_place=outputs/eval/rubiks-pi05-hold-and-place-train/checkpoint.npz
+python scripts/training/train_rubiks_pi05_approach.py \
+  --suite test --checkpoint "$rubiks_place" --output outputs/eval/rubiks-pi05-hold-and-place-test
+python scripts/training/train_rubiks_pi05_approach.py \
+  --suite fresh-test --checkpoint "$rubiks_place" --output outputs/eval/rubiks-pi05-hold-and-place-fresh-test
+```
+
+### Taller lifts
+
+Use `--lift-height-cm 10` or `--lift-height-cm 15` with `--optimize-motion` to refit for a higher stationary hold. The trainer scales the lift and descent timings with height and sweeps partial camera-derived yaw correction above 10 cm. The selected 15 cm controller used one-quarter of the estimated yaw correction.
+
+| Target height | Archived original | Archived wider | Fresh original | Fresh wider |
+| --- | ---: | ---: | ---: | ---: |
+| 5 cm | 100/100 | 76/100 | 98/100 | 77/100 |
+| 10 cm | 99/100 | 67/100 | 99/100 | 77/100 |
+| 15 cm | 99/100 | 80/100 | 98/100 | 80/100 |
+
+Across both wider-range holdouts, the 10 cm checkpoint was 4.5 percentage points below the 5 cm checkpoint, within the five-point tolerance used to proceed to 15 cm. On successful fresh trials at 15 cm, the median verified hold height was 16.02 cm in the original range and 15.95 cm in the wider range. [10 cm checkpoint](../../models/rubiks_camera_pose/pi05-hold-and-place-10cm.npz) · [15 cm checkpoint](../../models/rubiks_camera_pose/pi05-hold-and-place-15cm.npz)
+
+### Return to the nominal spawn after a 15 cm lift
+
+The cube starts at a randomized tabletop position. The camera guides the pickup, and the arm lifts the cube vertically and holds it still at or above 15 cm. It then carries the cube back to the scene’s original spawn center, X = 0.45 m and Y = 0.29 m. During the transfer and descent it uses MuJoCo cube position and contact feedback. A successful trial opens the gripper while the table supports the cube and verifies that the released cube stays within 5 mm of the nominal center in the table plane for 11 consecutive samples.
+
+| Cube X and Y offsets (per axis) | Cube yaw offset | Verified 15 cm hold | Lift, hold, and return | Median XY error on success |
+| ---: | ---: | ---: | ---: | ---: |
+| ±2 cm | ±10° | 199/200 | 199/200 (99.5%) | 1.3 mm |
+| ±6 cm | ±30° | 179/200 | 172/200 (86%) | 1.5 mm |
+
+These results combine the two standard evaluation suites. The completed controller also succeeded on 85/100 additional wider-range layouts (seeds 73000–73099). When the stillness check completes late in the rollout, the controller shortens the transfer and descent to preserve time for the release and placement checks.
+
+[Watch 12 synchronized wider-range trials](media/randomized-15cm-return-12-demos.mp4).
+
+The return target and tolerance are enabled in the fitted checkpoint. The `--return-to-spawn` flag also enables this task when evaluating an existing lift, hold, and placement checkpoint.
+
+```bash
+python scripts/training/train_rubiks_pi05_approach.py \
+  --suite fresh-test --checkpoint models/rubiks_camera_pose/pi05-return-to-spawn-15cm.npz \
+  --output outputs/eval/rubiks-pi05-return-to-spawn-fresh
+```
+
+## Holding the cube still above the table
+
+The elevated-hold evaluator requires both fingers to stay in contact with the cube at least 5 cm above its resting height for five consecutive samples at 25 Hz. During those samples, cube translation must stay at or below 5 mm/s, and cube rotation and each arm and gripper joint must stay at or below 2°/s. The evaluation records time from first two-finger contact and from first reaching the target height to verified stillness.
+
+The fit starts from the camera-guided grasp checkpoint and varies the closing pause, lift duration, and clearance. It compares a straight lift with a shortened version of the recorded π₀.₅ lift that stops at its peak. It ranks controllers by success rate on the weaker training range, total training successes, then time from grasp to stillness. Both test suites use the saved height and speed thresholds and evaluate the original controller on the same layouts for comparison.
+
+The selected controller uses a four-frame closing pause and raises the wrist 7 cm over eight frames before holding its final pose. It verified stillness on 40/40 original-range and 85/100 wider-range training layouts, with a median of 0.88 seconds from first grasp in each range. [Fitted elevated-hold checkpoint](../../models/rubiks_camera_pose/pi05-elevated-hold.npz)
+
+| MuJoCo holdout | Original range | Wider range |
+| --- | ---: | ---: |
+| Archived comparison | 100/100 | 85/100 |
+| Fresh holdout | 99/100 | 88/100 |
+
+On successful trials, median time to verified stillness was 0.88 seconds from first grasp and 0.40 seconds from first reaching the target height in all four groups.
+
+In the recording-era simulator and LeRobot environment described below, run these commands to refit and evaluate the controller. To train for a different minimum height, pass `--lift-height-cm` to the training command.
+
+```bash
+python scripts/training/train_rubiks_pi05_approach.py \
+  --suite train --optimize-hold --output outputs/eval/rubiks-pi05-elevated-train
+rubiks_elevated=outputs/eval/rubiks-pi05-elevated-train/checkpoint.npz
+python scripts/training/train_rubiks_pi05_approach.py \
+  --suite test --checkpoint "$rubiks_elevated" --output outputs/eval/rubiks-pi05-elevated-test
+python scripts/training/train_rubiks_pi05_approach.py \
+  --suite fresh-test --checkpoint "$rubiks_elevated" --output outputs/eval/rubiks-pi05-elevated-fresh-test
+```
+
 ## Training a steadier grasp approach
 
 On 60 wider-range development layouts, replay with full yaw correction placed 35/60 using the camera pose estimate and 35/60 using the simulator pose. Keeping the reference yaw placed 50/60. A staged approach that also raised the grasp target by 6 mm placed 58/60. These development layouts used seeds 53500–53559.
