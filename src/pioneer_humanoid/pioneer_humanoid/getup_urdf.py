@@ -35,20 +35,18 @@ RANGE_FIXES = {
     "[lr]_elbow": (math.radians(-125.0), 0.0),
 }
 
-# motor groups: joint regexes -> torque limit (Nm) in sim: about what the get-up policy uses (99.9th percentile of the
-# applied torque over 512 envs x 30 s of falls, tools/fall_recovery/measure_torque.py) plus ~25%. upper_arm and wrist sit
-# at their earlier caps (2x URDF, 15 Nm), which the policy reaches. URDF efforts for reference: hip_knee 222, hip_abd 120,
-# hip_rot 60, ankle 60, waist 60, neck 5, shoulder 53, upper_arm 22, wrist 2.
+# motor groups: joint regexes, torque limit (Nm, from measured use: TRAINING_NOTES.md), PD stiffness and damping (the
+# walking tasks' gains)
 GROUPS = {
-    "hip_knee": ([r"Hip_F_.*", r"Knee_.*"], 200.0),
-    "hip_abd": ([r"Hip_A_.*"], 130.0),
-    "hip_rot": ([r"Hip_R_.*"], 120.0),
-    "ankle": ([r"Ankle_P_.*", r"Ankle_R_.*"], 80.0),
-    "waist": ([r"waist_yaw"], 100.0),
-    "neck": ([r"neck_.*"], 8.0),
-    "shoulder": ([r".*_shoulder_pitch", r".*_shoulder_roll"], 60.0),
-    "upper_arm": ([r".*_upper_arm_yaw", r".*_elbow", r".*_forearm_roll"], 44.0),
-    "wrist": ([r".*_wrist_dev", r".*_wrist_flex"], 15.0),
+    "hip_knee": ([r"Hip_F_.*", r"Knee_.*"], 200.0, 200.0, 5.0),
+    "hip_abd": ([r"Hip_A_.*"], 130.0, 150.0, 5.0),
+    "hip_rot": ([r"Hip_R_.*"], 120.0, 150.0, 5.0),
+    "ankle": ([r"Ankle_P_.*", r"Ankle_R_.*"], 80.0, 40.0, 2.0),
+    "waist": ([r"waist_yaw"], 100.0, 100.0, 5.0),
+    "neck": ([r"neck_.*"], 8.0, 10.0, 0.5),
+    "shoulder": ([r".*_shoulder_pitch", r".*_shoulder_roll"], 60.0, 40.0, 2.0),
+    "upper_arm": ([r".*_upper_arm_yaw", r".*_elbow", r".*_forearm_roll"], 44.0, 40.0, 2.0),
+    "wrist": ([r".*_wrist_dev", r".*_wrist_flex"], 15.0, 10.0, 0.5),
 }
 
 # joint speed limit (rad/s) for every joint, replacing the URDF's (Hip_F / Knee 3.67, arms 6, ankles / Hip_A / Hip_R ~20):
@@ -113,7 +111,7 @@ def getup_urdf_text() -> str:
     for name_re, (lo, hi) in RANGE_FIXES.items():
         src = _set_range(src, name_re, lo, hi)
     src = re.sub(r'velocity="[0-9.eE+-]+"', f'velocity="{VELOCITY_LIMIT:g}"', src)
-    for exprs, effort in GROUPS.values():
+    for exprs, effort, _, _ in GROUPS.values():
         for expr in exprs:
             name_re = expr.replace(".*", '[^"]*')          # stay inside the name attribute (the sub runs with DOTALL)
             src = re.sub(rf'(<joint name="{name_re}".*?<limit[^>]*?)effort="[^"]*"', rf'\1effort="{effort:g}"', src, flags=re.S)

@@ -57,7 +57,7 @@ def main():
     print(f"\n[torque] {args.checkpoint}\n[torque] {args.num_envs} envs x {args.seconds:g} s of fall episodes "
           f"({tau.shape[0]} samples per joint)")
     print(f"[torque] {'group':10s} {'cap':>6s} {'p50':>6s} {'p99':>6s} {'p99.9':>6s} {'max':>6s} {'at cap':>7s}  worst joint")
-    for g, (exprs, _) in GROUPS.items():
+    for g, (exprs, *_) in GROUPS.items():
         idx = [i for i, n in enumerate(names) if any(re.fullmatch(e, n) for e in exprs)]
         t = tau[:, idx]
         c = cap[idx].max().item()
