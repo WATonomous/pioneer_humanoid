@@ -27,7 +27,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "src", "pioneer_humanoid"))
-from pioneer_humanoid.getup_urdf import HIP_HEIGHT, getup_urdf_text  # noqa: E402
+from pioneer_humanoid.getup_urdf import getup_urdf_text  # noqa: E402
+from pioneer_humanoid.urdf_utils import HIP_HEIGHT  # noqa: E402
 
 OUT_MODEL = os.path.abspath(os.path.join(HERE, "..", "..", "outputs", "fall_recovery", "retarget"))
 

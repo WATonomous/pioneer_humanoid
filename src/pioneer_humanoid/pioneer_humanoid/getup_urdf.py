@@ -4,9 +4,8 @@ retargeting model (tools/retarget/gmr_pioneer.py), so both see the same joints, 
 The whole-body URDF, with:
   * free joints: legs (12), waist_yaw, neck (2), arms (2 x 7). Fingers baked into a closed fist and fixed.
   * the elbow range fixed (RANGE_FIXES), the hips widened (HIP_UNLOCKED),
-  * torque limits per motor group (GROUPS), joint speeds unlimited (VELOCITY_LIMIT),
-  * re-rooted as pioneer_humanoid.leg_only does it: a ``base`` link at hip height, +X forward (the URDF's base_link has
-    -Y forward; base_link = base * Rz(+90 deg), 0.847917 m below it).
+  * (torque limits per motor group and joint speeds are set in the Isaac config, getup.py, not in the URDF)
+  * re-rooted as the walking tasks are (urdf_utils.reroot): a ``base`` link at hip height, +X forward.
 Conventions (checked by FK): Hip_F + thigh forward, Hip_A + abduct, Knee - flex (0 = straight), shoulder_pitch - arm
 forward, shoulder_roll + abduct (both sides), elbow - flex (0 = straight).
 """
@@ -16,10 +15,11 @@ import math
 import os
 import re
 
+from .urdf_utils import FIST, absolutize_meshes, bake_angle, reroot
+
 _REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 ASSET = os.path.join(_REPO, "assets", "pioneer_whole_body_humanoid")
 OUT = os.path.join(_REPO, "outputs", "fall_recovery", "assets")
-HIP_HEIGHT = 0.847917     # as pioneer_humanoid.leg_only: hip pitch axes above the soles
 
 # rad; (lower, upper)
 HIP_UNLOCKED = {
@@ -36,7 +36,7 @@ RANGE_FIXES = {
 }
 
 # motor groups: joint regexes, torque limit (Nm, from measured use: TRAINING_NOTES.md), PD stiffness and damping (the
-# walking tasks' gains)
+# walking tasks' gains); read by getup.py and tools/fall_recovery/measure_torque.py
 GROUPS = {
     "hip_knee": ([r"Hip_F_.*", r"Knee_.*"], 200.0, 200.0, 5.0),
     "hip_abd": ([r"Hip_A_.*"], 130.0, 150.0, 5.0),
@@ -49,7 +49,7 @@ GROUPS = {
     "wrist": ([r".*_wrist_dev", r".*_wrist_flex"], 15.0, 10.0, 0.5),
 }
 
-# joint speed limit (rad/s) for every joint, replacing the URDF's (Hip_F / Knee 3.67, arms 6, ankles / Hip_A / Hip_R ~20):
+# joint speed limit (rad/s) for every joint, instead of the URDF's (Hip_F / Knee 3.67, arms 6, ankles / Hip_A / Hip_R ~20):
 # effectively unlimited. Retargeted human get-ups reach 5-8 rad/s at p99 on the hips and knees.
 VELOCITY_LIMIT = 100.0
 
@@ -69,30 +69,6 @@ CONTACT_GROUPS = {
 
 FREE = ["Hip_", "Knee_", "Ankle_", "waist_yaw", "neck_", "_shoulder_", "_upper_arm_yaw", "_elbow", "_forearm_roll", "_wrist_"]
 
-# a closed fist (as pioneer_humanoid.whole_body.FIST): knuckles, middle and tip joints curled, the thumb folded across
-FIST = {
-    f"{side}_{finger}{joint}": angle
-    for side in ("l", "r")
-    for finger in ("", "i_", "r_", "l_")
-    for joint, angle in (("mcp", 1.4), ("pip", 1.5), ("dip", 1.2))
-} | {f"{side}_th_{joint}": angle for side in ("l", "r") for joint, angle in (("c", 0.6), ("f", 0.9), ("mcp", 0.8), ("ip", 0.9))}
-
-
-def _bake_angle(src: str, joint: str, angle: float) -> str:
-    """Give `joint`'s origin the rotation `angle` about its axis (as pioneer_humanoid.leg_only._bake_angle)."""
-    block = re.search(rf'<joint name="{joint}" type="[^"]*">.*?</joint>', src, flags=re.S).group(0)
-    x, y, z = (float(v) for v in re.search(r'<axis xyz="([^"]*)"', block).group(1).split())
-    n = math.sqrt(x * x + y * y + z * z)
-    x, y, z = x / n, y / n, z / n
-    c, s_, t = math.cos(angle), math.sin(angle), 1 - math.cos(angle)
-    r = [[t * x * x + c, t * x * y - s_ * z, t * x * z + s_ * y],
-         [t * x * y + s_ * z, t * y * y + c, t * y * z - s_ * x],
-         [t * x * z - s_ * y, t * y * z + s_ * x, t * z * z + c]]
-    rpy = (math.atan2(r[2][1], r[2][2]), math.asin(-max(-1.0, min(1.0, r[2][0]))), math.atan2(r[1][0], r[0][0]))
-    baked = re.sub(r'(<origin xyz="[^"]*")', rf'\1 rpy="{rpy[0]:.6f} {rpy[1]:.6f} {rpy[2]:.6f}"', block, count=1)
-    return src.replace(block, baked)
-
-
 def _set_range(src: str, name_re: str, lo: float, hi: float) -> str:
     return re.sub(rf'(<joint name="{name_re}".*?<limit[^>]*?)lower="[^"]*" upper="[^"]*"',
                   rf'\1lower="{lo:.4f}" upper="{hi:.4f}"', src, flags=re.S)
@@ -100,9 +76,9 @@ def _set_range(src: str, name_re: str, lo: float, hi: float) -> str:
 
 def getup_urdf_text() -> str:
     src = open(os.path.join(ASSET, "pioneer_whole_body_humanoid.urdf")).read()
-    src = re.sub(r'filename="([^"/][^"]*)"', lambda m: f'filename="{os.path.abspath(os.path.join(ASSET, m.group(1)))}"', src)
+    src = absolutize_meshes(src, ASSET)
     for joint, angle in FIST.items():
-        src = _bake_angle(src, joint, angle)
+        src = bake_angle(src, joint, angle)
     free = "|".join(re.escape(f) for f in FREE)
     # every revolute joint whose name has none of the FREE fragments becomes fixed (the fingers)
     src = re.sub(r'(<joint name="(?![^"]*(?:' + free + r'))[^"]*" type=)"(revolute|prismatic|continuous)"', r'\1"fixed"', src)
@@ -110,14 +86,7 @@ def getup_urdf_text() -> str:
         src = _set_range(src, f"{prefix}_[LR]", lo, hi)
     for name_re, (lo, hi) in RANGE_FIXES.items():
         src = _set_range(src, name_re, lo, hi)
-    src = re.sub(r'velocity="[0-9.eE+-]+"', f'velocity="{VELOCITY_LIMIT:g}"', src)
-    for exprs, effort, _, _ in GROUPS.values():
-        for expr in exprs:
-            name_re = expr.replace(".*", '[^"]*')          # stay inside the name attribute (the sub runs with DOTALL)
-            src = re.sub(rf'(<joint name="{name_re}".*?<limit[^>]*?)effort="[^"]*"', rf'\1effort="{effort:g}"', src, flags=re.S)
-    root = ('<link name="base"/>\n  <joint name="base_to_base_link" type="fixed"><parent link="base"/><child link="base_link"/>'
-            f'<origin xyz="0 0 {-HIP_HEIGHT}" rpy="0 0 1.5707963"/></joint>\n  <link name="base_link">')
-    return src.replace('<link name="base_link">', root, 1)
+    return reroot(src)
 
 
 def getup_urdf() -> str:

@@ -5,15 +5,7 @@ from isaaclab.actuators import ImplicitActuatorCfg
 from isaaclab.assets.articulation import ArticulationCfg
 
 from .leg_only import _OUT_DIR, LEG_ONLY_HUMANOID_CFG, _isaac_urdf
-
-# a closed fist: knuckles, middle and tip joints curled, the thumb folded across (all curl positive)
-FIST = {
-    f"{side}_{finger}{joint}": angle
-    for side in ("l", "r")
-    for finger in ("", "i_", "r_", "l_")
-    for joint, angle in (("mcp", 1.4), ("pip", 1.5), ("dip", 1.2))
-} | {f"{side}_th_{joint}": angle for side in ("l", "r") for joint, angle in (("c", 0.6), ("f", 0.9), ("mcp", 0.8), ("ip", 0.9))}
-
+from .urdf_utils import FIST
 
 # Leg links and joints as named in the whole-body URDF (the upper body merges into the root when ``legs_only``).
 WHOLE_BODY_FOOT_BODIES = ["l_foot", "r_foot"]
