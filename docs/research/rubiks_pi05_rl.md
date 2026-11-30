@@ -1,6 +1,6 @@
 # Improving Rubik’s cube placement with π₀.₅
 
-The revised camera-guided π₀.₅ controller placed the cube on **99/100 original-range and 95/100 wider-range layouts** on the fresh MuJoCo test split. Camera-guided ACT placed 99/100 and 66/100 on the same layouts. On the archived wider-range split, the revised controller improved from the bandit’s 69/100 to 95/100. [Fresh π₀.₅ results](../evaluations/rubiks_camera_pose/pi05-approach-fresh-test.json) · [Fresh ACT results](../evaluations/rubiks_camera_pose/act-fresh-test.json)
+The revised camera-guided π₀.₅ controller placed the cube on **99/100 original-range and 95/100 wider-range layouts** on the fresh MuJoCo test split. Camera-guided ACT placed 99/100 and 66/100 on the same layouts. On the archived wider-range split, the revised controller improved from the bandit’s 69/100 to 95/100.
 
 ## Lifting, holding still, and setting the cube down
 
@@ -86,20 +86,20 @@ On 60 wider-range development layouts, replay with full yaw correction placed 35
 
 The revised controller measures the wrist-to-cube transform at the first closing command in the successful nominal π₀.₅ replay. On each layout, it uses the initial ego-camera image and arm joint positions to move above the grasp target, descend with the fingers open, and close after a brief pause. It follows the reference wrist trajectory during the lift and placement, then retreats with the fingers open. Inverse kinematics translates the motion to the estimated cube position. The archived π₀.₅ checkpoint supplied the reference trajectory and stayed frozen. [Training and evaluation script](../../scripts/training/train_rubiks_pi05_approach.py)
 
-The training split compared three approach settings on 40 original-range layouts (53700–53739) and 100 wider-range layouts (53800–53899). All three placed 40/40 original-range layouts. Keeping the reference yaw placed 93/100 wider-range layouts at the original grasp height and 94/100 with a 6 mm raise. Applying half of the estimated yaw correction with the same raise placed 87/100. The 6 mm raise with reference yaw was frozen before evaluation on the archived comparison split and a fresh holdout containing 100 original-range layouts (71000–71099) and 100 wider-range layouts (72000–72099). Both evaluations used the existing reset distributions, eight-second limit, and stable-placement criterion. [Training trial results](../evaluations/rubiks_camera_pose/pi05-approach-train.json)
+The training split compared three approach settings on 40 original-range layouts (53700–53739) and 100 wider-range layouts (53800–53899). All three placed 40/40 original-range layouts. Keeping the reference yaw placed 93/100 wider-range layouts at the original grasp height and 94/100 with a 6 mm raise. Applying half of the estimated yaw correction with the same raise placed 87/100. The 6 mm raise with reference yaw was frozen before evaluation on the archived comparison split and a fresh holdout containing 100 original-range layouts (71000–71099) and 100 wider-range layouts (72000–72099). Both evaluations used the existing reset distributions, eight-second limit, and stable-placement criterion.
 
 | Test split | Revised π₀.₅ original | Revised π₀.₅ wider | Camera-guided ACT original | Camera-guided ACT wider |
 | --- | ---: | ---: | ---: | ---: |
 | Fresh holdout | 99/100 | 95/100 | 99/100 | 66/100 |
 | Archived comparison | 100/100 | 95/100 | 98/100 | 67/100 |
 
-On the fresh wider-range split, the revised controller placed 31 cubes that ACT missed and missed two that ACT placed. Its 95% Wilson interval for wider-range placement success was 88.8%–97.8% on each test split. The results measure camera-guided replay of a recorded π₀.₅ trajectory in MuJoCo. [Archived comparison trial results](../evaluations/rubiks_camera_pose/pi05-approach-test.json) · [Archived ACT trial results](../evaluations/rubiks_camera_pose/test.json)
+On the fresh wider-range split, the revised controller placed 31 cubes that ACT missed and missed two that ACT placed. Its 95% Wilson interval for wider-range placement success was 88.8%–97.8% on each test split. The results measure camera-guided replay of a recorded π₀.₅ trajectory in MuJoCo.
 
 ### Why the controller was fast to tune
 
 The previous bandit lifted the cube in 72 of 100 wider-range trials and placed it in 69. That made the approach and grasp the first phases to investigate. The development comparison with exact simulator pose produced the same placement count as the camera estimate under full yaw correction. Stabilizing the descent and closing sequence let us keep the successful π₀.₅ lift and placement motion.
 
-The fit compared three settings across 140 layouts, for 420 candidate rollouts. Each layout used one ego-camera frame, the existing pose estimator, inverse kinematics, and MuJoCo physics. The π₀.₅ forward passes used to generate the reference trajectory had already run on WATcloud. Replaying those saved actions avoided running the model at every replan and removed the need for gradient updates. The fit and both holdouts ran locally, with graphics used for MuJoCo camera rendering. This compute profile applies to the cached-trajectory controller in the fixed simulation setup. [Bandit failure counts](../evaluations/rubiks_camera_pose/pi05-bandit-test.json) · [Approach training report](../evaluations/rubiks_camera_pose/pi05-approach-train.json)
+The fit compared three settings across 140 layouts, for 420 candidate rollouts. Each layout used one ego-camera frame, the existing pose estimator, inverse kinematics, and MuJoCo physics. The π₀.₅ forward passes used to generate the reference trajectory had already run on WATcloud. Replaying those saved actions avoided running the model at every replan and removed the need for gradient updates. The fit and both holdouts ran locally, with graphics used for MuJoCo camera rendering. This compute profile applies to the cached-trajectory controller in the fixed simulation setup.
 
 ### Reproduce the revised controller
 
@@ -127,7 +127,7 @@ python scripts/training/train_rubiks_camera_pose.py evaluate \
 
 The original range varied the cube’s starting position by ±2 cm per axis and its yaw by ±10°. The wider range used ±6 cm and ±30°. Both included arm joint offsets of up to ±3°. A successful trial lifted the cube at least 5 cm, then released it within 5 mm of its original height and maintained placement without robot contact for 11 consecutive frames. Each trial ran for up to eight seconds at 25 Hz. The archived held-out seeds were 55000–55099 for the original range and 56000–56099 for the wider range.
 
-The earlier Flow-SDE PPO pilot tied its frozen π₀.₅ baseline at 4/20 on development layouts. The later direct holdout ran the 12,000-step checkpoint with live inference every 10 actions, policy noise seed 0, and the archived camera-guided ACT hold count. It placed 38/100 in the original range and 8/100 in the wider range. [Experiment history](../../src/robot_learning/rubiks_cube.md) · [Direct π₀.₅ holdout summary](../evaluations/rubiks_camera_pose/pi05-frozen-test.json)
+The earlier Flow-SDE PPO pilot tied its frozen π₀.₅ baseline at 4/20 on development layouts. The later direct holdout ran the 12,000-step checkpoint with live inference every 10 actions, policy noise seed 0, and the archived camera-guided ACT hold count. It placed 38/100 in the original range and 8/100 in the wider range. [Experiment history](../../src/robot_learning/rubiks_cube.md)
 
 ## How the bandit was trained
 
@@ -144,9 +144,9 @@ The earlier Flow-SDE PPO pilot tied its frozen π₀.₅ baseline at 4/20 on dev
 | Camera-retargeted π₀.₅ with zero correction | 98/100 | 58/100 |
 | Camera-retargeted π₀.₅ with the learned bandit | **98/100** | **69/100** |
 
-Against zero correction, the bandit recovered 16 wider-range placements and lost five, for a net gain of 11. Reloading the fitted checkpoint reproduced all 200 bandit outcomes. The bandit and archived ACT used the same layout seeds and reset offsets. [Paired trial results](../evaluations/rubiks_camera_pose/pi05-bandit-test.json)
+Against zero correction, the bandit recovered 16 wider-range placements and lost five, for a net gain of 11. Reloading the fitted checkpoint reproduced all 200 bandit outcomes. The bandit and archived ACT used the same layout seeds and reset offsets.
 
-The separate live π₀.₅ TD3 pilot (WATcloud job 783010) learned bounded corrections to each new action chunk. It used camera-guided ACT rollouts for a behavior-cloning warm start. The warm start and the best TD3 checkpoint each placed 6/20 on the same development layouts. The 69/100 result applies to the cached-trajectory controller in the recording-era MuJoCo scene. [Live TD3 development summary](../evaluations/rubiks_camera_pose/pi05-td3-development.json)
+The separate live π₀.₅ TD3 pilot (WATcloud job 783010) learned bounded corrections to each new action chunk. It used camera-guided ACT rollouts for a behavior-cloning warm start. The warm start and the best TD3 checkpoint each placed 6/20 on the same development layouts. The 69/100 result applies to the cached-trajectory controller in the recording-era MuJoCo scene.
 
 ## Reproduce the bandit evaluation
 

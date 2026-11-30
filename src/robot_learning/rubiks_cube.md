@@ -31,12 +31,6 @@ lighting, sticker colors, and resting height. Median XY error is 0.75 mm
 in the original range and 1.16 mm in the wider range. These results are
 from simulation.
 
-[Fit report](../../docs/evaluations/rubiks_camera_pose/fit.json) ·
-[Direct π₀.₅ test summary](../../docs/evaluations/rubiks_camera_pose/pi05-frozen-test.json) ·
-[ACT per-trial test report](../../docs/evaluations/rubiks_camera_pose/test.json) ·
-[π₀.₅ bandit per-trial test report](../../docs/evaluations/rubiks_camera_pose/pi05-bandit-test.json) ·
-[Staged grasp per-trial test report](../../docs/evaluations/rubiks_camera_pose/pi05-approach-test.json)
-
 On a fresh holdout, the staged grasp placed 99/100 original-range and 95/100
 wider-range layouts. Camera-guided ACT placed 99/100 and 66/100 on the same
 layouts. The staged approach was selected using separate training layouts
@@ -240,7 +234,7 @@ WATcloud job `783010` produced these paired development outcomes.
 | TD3 after 96 episodes | 1/10 | 0/10 |
 
 The 48-episode TD3 checkpoint tied its behavior-cloning warm start on
-stable placements. [TD3 development summary](../../docs/evaluations/rubiks_camera_pose/pi05-td3-development.json)
+stable placements.
 
 The held-out target is at least 68 stable placements on the 100 wide-range
 layouts. Report the original range separately. This evaluator requires
@@ -281,8 +275,9 @@ The results use the 10,000-step checkpoint from job `760323`, originally
 saved at `<TRAIN_STORAGE>/runs/act-760323/checkpoints/010000/pretrained_model`.
 Use the whole LeRobot `pretrained_model` directory, including the config,
 weights, and pre/postprocessor files. Keep the checkpoint under ignored
-`outputs/` when working locally. The test report records the SHA-256 of
-`model.safetensors`. The frozen camera estimator is checked in at
+`outputs/` when working locally. The SHA-256 of `model.safetensors` is
+`90d30105d93dcba46668b4dd0fd7e85af3acb88eb12b86920c7a13c0e8631c99`.
+The frozen camera estimator is checked in at
 [models/rubiks_camera_pose/ego-pose.npz](../../models/rubiks_camera_pose/ego-pose.npz).
 
 From the repository root, fetch the pinned recording-era MuJoCo revision
