@@ -40,7 +40,7 @@ from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper  # noqa: E402
 from isaaclab_tasks.utils import parse_env_cfg  # noqa: E402
 
 import humanoid_rl_tasks  # noqa: E402,F401
-from humanoid_rl_tasks.getup.agents.rsl_rl_ppo_cfg import GetupTrackPPORunnerCfg  # noqa: E402
+from humanoid_rl_tasks.getup.agents.rsl_rl_ppo_cfg import GetupRecoverPPORunnerCfg, GetupTrackPPORunnerCfg  # noqa: E402
 
 HIDDEN = (0.0, 0.0, -50.0)
 
@@ -56,7 +56,7 @@ def main():
     cmd = env.unwrapped.command_manager.get_term("motion")
     lib = cmd.lib
     env = RslRlVecEnvWrapper(env, clip_actions=None)
-    agent_cfg = GetupTrackPPORunnerCfg()
+    agent_cfg = GetupRecoverPPORunnerCfg() if "Recover" in args.task else GetupTrackPPORunnerCfg()
     runner = OnPolicyRunner(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
     runner.load(args.checkpoint)
     policy = runner.get_inference_policy(device=env.unwrapped.device)

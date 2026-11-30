@@ -59,3 +59,91 @@ near 50% by design, so success rate says nothing; how early episodes can start d
 level pushes the start phases back up by itself. 20% of episodes at a random lower level. Same observation layout as
 stage 1 (no extra "reference present" bit, so it resumes from a stage-1 checkpoint). Smoke-tested (gate forced open):
 walks all 8 levels, trains.
+
+## probe1 -> probe3: matching the paper
+
+probe1 plateaued at a mean start phase ~0.72 (it 600-838, ~55% tracking lost). probe2 (looser tracking-lost
+termination, 1.0 m / 1.6 rad) never ran (a `--resume` argument error) and was superseded. Before probe3 everything was
+matched to the paper's formulas and settings (commit "match the ACP paper's formulas and settings"): contact_acc,
+dof_vel_limits, stumbling, per-env action_rate_2nd history, slippage contact time, full move2goal / standatgoal,
+actions 0.25 x offsets around a standing default pose, soft limits 0.9, full Table S2 randomisation in every stage
+(incl. 0-20 ms actuation delay, joint zero bias, odometry delay / drift), goal lookahead 0.5-1.5 s. The action scale and
+default pose changed, so probe3 trained from scratch. probe3 (2048 envs, 3000 it): start phase 0.91 -> 0.66, 8% of
+segments learned from the start, 53% tracking lost at the end; still slowly improving.
+
+## The data was the problem: 10 s windows -> individual get-ups
+
+The 177 segments were fixed 10 s windows of six 100-170 s takes, cut with no regard for where a get-up starts or ends:
+every one held a run, a stumble or a fall at 2-4 m/s (the hardest part to track, and not what we want).
+`tools/retarget/cut_getups.py` cuts each get-up out instead: from 0.3 s after the actor has landed and slowed down, to
+0.5-1.5 s after the base is back above 0.78 m (earlier if the actor walks off), then 1 s of the last pose held still
+(zero velocities: the reference says "stand here"). 84 get-ups, 3.6-12 s (mean 7.8 s, 651 s in all) in
+`outputs/fall_recovery/motions/lafan1_getups` (the default motion dir now). One segment per get-up (segment_s 12.5,
+episodes 13 s). `tools/fall_recovery/replay_getups.py` shows ten at once with start / end markers.
+
+## probe4-7: stage 1 on the get-ups (resumed from probe3)
+
+4096 envs (~6 GB of the shared 8 GB, ~22k steps/s), checkpoints every 500. probe5/6 were restarts (save interval);
+probe7 doubled the PPO epochs 5 -> 10 at it 13000 (the update is ~7% of an iteration; no harm, no clear gain).
+
+| it | reward | ep len | tracking lost | joint err | segments from the start | stuck at the end |
+|---|---|---|---|---|---|---|
+| 3090 (probe4) | 3.3 | 70 | 55% | 0.35 | - | - |
+| 5171 | 8.3 | 106 | 49% | 0.32 | 21% | 15% |
+| 12421 (probe6) | 19.8 | 176 | 38% | 0.33 | 37% | 9% |
+| 21796 (probe7) | 24.3 | 209 | 32% | 0.27 | 47% | 7% |
+| 34083 | 24.3 | 197 | 30% | 0.26 | 48% | 4% |
+
+Near a plateau from ~20k (+1 reward per 3000 it). `tools/fall_recovery/eval_getups.py` on probe7 `model_34000.pt`, every
+get-up from its first frame, 5 episodes each, no noise: 44.8% mean success, all-or-nothing per get-up: 35 always, 45
+never. The failures are concentrated in some takes (subject 4: 11 of 14, subject 5: 15 of 25; subject 3 2 of 8) and in
+the long get-ups (16 lose tracking in the first quarter): hard, fast or long motions, not shown to be broken retargets.
+Judged good enough as a prior for stage 3.
+
+## Stage 2 (information degradation): skipped
+
+Resumed from probe7 34000 (stage2): reward fell 24 -> ~9 within 250 it while the noise rose 0.28 -> 0.41 (optimizer
+restart; lr not logged), and the level gate (mean start phase <= 0.3) can't open while half the get-ups can't be done
+from their start (the mean sits ~0.5). Went straight to stage 3 instead.
+
+## Stage 3: getting up from arbitrary falls
+
+`Isaac-Getup-Recover-PioneerHumanoid-v0`: 75% fall episodes (fall pool `make_fall_pool.py`, 3946 settled states, plus
+low reference frames; easy / medium / hard classes unlocking at 60% success), 25% tracking episodes at the stage-1
+information level (so they stay a solvable, familiar part of the mix). Fall episodes: no reference, the paper's
+goal-reaching goal (where it fell), move2goal 40, standatgoal 20, style terms, reference-contact terms off.
+
+**stage3 / 3b / 3c: zero contact targets in fall episodes -> a jerky policy.** 3b (from probe7 34000) reached easy 98%,
+medium 87%, hard ~30% by it 38.8k, but the videos showed violent jerking. Logged: action_rate 8x, action_rate_2nd ~8x,
+contact_acc 4x, torque 3x the tracker's, noise 0.28 -> 0.6. Causes: (1) the task reward (~450 / episode vs ~25 tracking)
+made the paper's regularisation weights ~1% of the return; (2) the critic met a new reward scale (value loss 20-30) while
+the actor was already being updated (the paper's warmup, which freezes the actor 500 it for its new critic, was missing);
+(3) zero contact targets are far outside what the tracker was trained on. Those checkpoints are dropped.
+
+**stage3d (the fix): warm-started from probe7 34000.**
+- Fall episodes get contact targets from a *retrieval planner* (`RecoverCommand._retrieve`): the reference frame
+  nearest the robot's state (joint angles, gravity in the base frame x2, base height x2) over all 32622 frames, and that
+  frame's contact targets relative to its own base; re-retrieved every 5 steps per env, following the clip unless a
+  frame is >20% closer. Proprioception only (deployable); nothing of the reference's time or place reaches the policy.
+  Not the paper's (learned, terrain-conditioned) planner.
+- Critic warmup (`train.py --critic_warmup 500`, critic lr 1e-3, actor frozen), noise cap (`--max_noise_std 0.35`).
+- Stage-3 regularisation x5 (action_rate -0.5, action_rate_2nd -0.25, contact_acc -0.05, joint_torque -5e-5) and the
+  paper's stage-3 PPO (5 epochs, KL 0.01, entropy 0.002: `GetupRecoverPPORunnerCfg`).
+
+| it | reward | noise | value loss | easy | medium | hard |
+|---|---|---|---|---|---|---|
+| 8 | 42 | 0.28 | 23 | 23% | - | - |
+| 3000 | 431 | 0.23 | 3.6 | | | |
+| 5860 | 500 | 0.19 | 2.9 | 100% | 100% | 100% |
+
+`record_recover.py` on `model_5500.pt` (deterministic, no observation noise, four cameras): 15 of 15 takes stood and
+stayed up (face up 1.3-1.4 s, face down 1.5-1.6 s, side 1.4-3.4 s, medium 1.5-2.4 s). `knockdown_viewer.py`: shoved at
+2.5-3.5 m/s after every 2 s standing, it got up again every time (~1.5-4 s after landing). retrieve_dist grew 1.1 -> 1.9
+(the robot's states drift from the reference frames); not hurting yet.
+
+## Open
+
+- Real-hardware transfer: not started (goes through the real-hardware-safety process). The sim robot has 2x URDF
+  torque, 15 Nm wrists and unlimited joint speed.
+- The viewer runs ~0.4x real time with one robot (Isaac Lab per-step overhead on the shared desktop).
+- Clean the failing get-ups, or a learned planner, if stage 3 needs better contact targets.
