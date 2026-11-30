@@ -84,12 +84,10 @@ def main():
     sim.reset()
     dev = sim.device
     lanes = np.array([[(i // PER_ROW) * SPACING_X, (i % PER_ROW - (PER_ROW - 1) / 2) * SPACING_Y, 0.0] for i in range(args.n)])
-    joint_idx = None
     state = [None] * args.n                     # per robot: dict(clip tensors, frame counter)
     nxt_clip = [0]
 
     def load(i):
-        nonlocal joint_idx
         path = files[order[nxt_clip[0] % len(order)]]
         nxt_clip[0] += 1
         z = np.load(path)
@@ -148,7 +146,6 @@ def main():
                 c_kind.append(0)
                 c_pts.append(st["nxt"][f, b] + st["shift"] if not on and not np.isnan(st["nxt"][f, b, 0]) else HIDDEN)
                 c_kind.append(1)
-            head = st["root"][f, :3].cpu().numpy()
             s_pts.append([lanes[i, 0], lanes[i, 1], 1.7])
             s_kind.append({"start": 0, "moving": 1, "end": 2}[phase_kind])
             frac = (f + 1) / T if phase_kind != "start" else 0.0

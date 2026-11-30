@@ -80,7 +80,7 @@ def main():
             with torch.inference_mode():       # (the buffers were made in inference mode)
                 env.reset()
                 obs = env.get_observations()
-            frames, up_t, h = [], None, []
+            frames, h = [], []
             for t in range(steps):
                 with torch.inference_mode():
                     obs, _, dones, _ = env.step(policy(obs))

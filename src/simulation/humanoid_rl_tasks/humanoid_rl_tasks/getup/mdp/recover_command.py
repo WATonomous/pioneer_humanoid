@@ -15,7 +15,7 @@ goal: where it fell, as odometry sees it (zero heading: no target heading for a 
 come from a retrieval planner (retrieve_contacts): the reference frame whose body state (joint angles, gravity direction in
 the base frame, base height) is closest to the robot's now, and that frame's contact targets (relative to its own base).
 Nothing learned and nothing of the reference's time or place reaches the policy: only proprioception picks the frame, so a
-real robot could do it. (Removing contact targets outright was too big a jump from the tracker.) The critic's reference
+real robot could do it. (With no contact targets at all, stage 3 learned slowly and jerkily.) The critic's reference
 slots carry the height still to rise and the upright target instead (see terms.ref_root_pose_error).
 """
 from __future__ import annotations
@@ -160,7 +160,6 @@ class RecoverCommand(MotionCommand):
         if len(env_ids) == 0:
             return
         env_ids = torch.as_tensor(env_ids, device=self.device, dtype=torch.long)
-        # bookkeeping of the finished episodes
         was_track = env_ids[self.mode[env_ids] == TRACK]
         was_fall = env_ids[(self.mode[env_ids] == FALL) & (self.episode_steps[env_ids] > 0)]
         self._segment_curriculum(was_track)
@@ -177,7 +176,6 @@ class RecoverCommand(MotionCommand):
                 self.class_max += 1
                 print(f"[RecoverCommand] fall class -> {CLASS_NAMES[self.class_max]} "
                       f"(success so far {self.class_success.tolist()})", flush=True)
-        # new episodes
         track = torch.rand(len(env_ids), device=self.device) < self.cfg.track_prob
         self.mode[env_ids] = torch.where(track, TRACK, FALL)
         self.stand_timer[env_ids] = 0.0

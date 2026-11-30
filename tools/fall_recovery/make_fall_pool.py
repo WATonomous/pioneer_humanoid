@@ -98,7 +98,7 @@ def main():
         root[push, 10:13] = (torch.rand(int(push.sum()), 3, device=dev) - 0.5) * 4.0
         robot.write_root_state_to_sim(root)
         robot.write_joint_state_to_sim(stand.expand(n, J).clone(), torch.zeros(n, J, device=dev))
-        # gains per scenario: push weak hold, limp ~off, random random
+        # motor strength per scenario: pushed = weak hold, limp = almost off, random = anything in between
         gscale = torch.where(push, 0.3, torch.where(scen == 1, 0.02, 0.2 + 0.8 * torch.rand(n, device=dev)))
         robot.write_joint_stiffness_to_sim(kp0 * gscale[:, None])
         robot.write_joint_damping_to_sim(kd0 * gscale[:, None].clamp(min=0.2))

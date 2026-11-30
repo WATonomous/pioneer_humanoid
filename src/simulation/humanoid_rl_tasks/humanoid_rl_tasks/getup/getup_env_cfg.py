@@ -3,7 +3,7 @@ Pioneer tracks retargeted LAFAN1 get-up clips, conditioned on contacts (not refe
 
 Actor: 5-step proprioceptive history (base angular velocity, projected gravity, joint positions and velocities, last
 action), the contact targets of the 10 contact groups (relative to the base, yaw frame; zero when none) with their flags,
-and the goal (the reference root 1 s ahead). Critic (asymmetric): the clean state plus the reference (joints, root
+and the goal (the reference root 0.5-1.5 s ahead). Critic (asymmetric): the clean state plus the reference (joints, root
 velocity and pose, group points, contact flags). Rewards: the paper's Table 3, stage 1. Flat ground, no height scan yet.
 """
 import os
@@ -126,8 +126,7 @@ class RewardsCfg:
 class TerminationsCfg:
     segment_end = DoneTerm(func=mdp.segment_end, time_out=True)
     time_out = DoneTerm(func=mdp.time_out, time_out=True)
-    # probe1 (0.75 m / 1.2 rad) plateaued at a mean segment start phase ~0.72: falls move the reference root at 2-4 m/s,
-    # so a little timing slip is already > 0.75 m off
+    # looser than the usual 0.75 m / 1.2 rad: falls move the reference root at 2-4 m/s, so a small timing slip is far off
     tracking_lost = DoneTerm(func=mdp.tracking_lost, params={"max_pos": 1.0, "max_rot": 1.6})
 
 
@@ -190,7 +189,7 @@ class GetupTrackEnvCfg_PLAY(GetupTrackEnvCfg):
         super().__post_init__()
         self.scene.num_envs = 16
         self.observations.policy.enable_corruption = False
-        # every segment starts at a fixed phase and the per-segment curriculum is frozen (probe3 ended at a mean ~0.66)
+        # every segment starts at a fixed phase (GETUP_PLAY_PHASE) and the per-segment curriculum is frozen
         self.commands.motion.initial_phase = float(os.environ.get("GETUP_PLAY_PHASE", "0.66"))
         self.commands.motion.phase_step = 0.0
         seg = os.environ.get("GETUP_PLAY_SEGMENTS", "")      # "all": env i plays get-up i; "3,17,40": those, cycled
@@ -229,8 +228,8 @@ class RecoverRewardsCfg(RewardsCfg):
         self.track_contact_label.weight = 0.0
         self.track_contact_pos_base.weight = 0.0
         self.track_contact_pos_global.weight = 0.0
-        # the task reward here (~450 per episode) dwarfs the tracking one (~25): the paper's regularisation weights, which
-        # kept the tracker smooth, became ~1% of the reward and stage 3 went jerky (action_rate 8x, contact_acc 4x). Scale up
+        # the task reward (~450 per episode, ~25 when tracking) makes the paper's regularisation ~1% of the return and the
+        # policy goes jerky: scaled up
         self.action_rate.weight = -0.5
         self.action_rate_2nd.weight = -0.25
         self.contact_acc.weight = -0.05
@@ -240,14 +239,14 @@ class RecoverRewardsCfg(RewardsCfg):
 @configclass
 class GetupRecoverEnvCfg(GetupTrackEnvCfg):
     """Stage 3: get up from arbitrary falls (mdp.RecoverCommand): 75% fall episodes (the fall pool and low reference
-    frames, easy -> hard classes, the get-up task reward, zero targets and goal: what the robot gets after a real fall),
-    25% reference tracking with the full stage-1 information (contact targets + goal). Resumes from a stage-1 (or stage-2) checkpoint."""
+    frames, easy -> hard classes, the get-up task reward, contact targets from the retrieval planner, the goal where it
+    fell), 25% reference tracking with the stage-1 information. Starts from a stage-1 checkpoint."""
     rewards: RecoverRewardsCfg = RecoverRewardsCfg()
 
     def __post_init__(self):
         super().__post_init__()
-        # tracking episodes keep the stage-1 information (contact targets + goal): what the tracker was trained on, so they stay
-        # a stable, solvable part of the mix; fall episodes get nothing (see RecoverCommand.ref_target)
+        # tracking episodes keep the stage-1 information (contact targets + goal), so they stay a familiar, solvable part of
+        # the mix; fall episodes get the retrieval planner's targets (RecoverCommand.ref_target)
         full = mdp.MotionCommandCfg().levels[0]
         self.commands.motion = mdp.RecoverCommandCfg(motion_dir=MOTION_DIR, contact_groups=CONTACT_GROUPS,
                                                      fall_pool=FALL_POOL, levels=(full,), degrade=False)

@@ -2,17 +2,17 @@
 reference state / contact targets / goal for the observations and rewards.
 
 Clips: tools/retarget/postprocess.py output (50 Hz; root, joints, velocities, per contact group: flag, contact point,
-reference point). The LAFAN1 get-up clips run 100-170 s with many falls and get-ups each, so they're cut into SEGMENT_S
-windows (stride STRIDE_S): a segment is what the paper calls a clip.
+reference point), one get-up per file (tools/retarget/cut_getups.py). A clip longer than segment_s is cut into
+segment_s windows (stride stride_s); a segment is what the paper calls a clip.
 
 Curriculum (the paper's Curriculum State Initialization): each segment has a start phase, initially 0.9. An episode
 starts there (plus noise); reaching phase 0.99 moves that segment's start 0.05 earlier, failing moves it 0.05 later
 (clipped to [0, 0.99]), so the tracker learns to finish a segment before being asked to execute it from the start.
 
 Contact targets (what the tracker is conditioned on, instead of reference joints): per contact group, its contact point
-now if it's in contact, else its next contact onset within HORIZON_S, else invalid (zero + flag 0); expressed relative to
-the robot's base in its yaw frame. Goal: the reference root RL_GOAL_S ahead, direction d / max(|d|, 0.3) in the base yaw
-frame and relative heading.
+now if it's in contact, else its next contact onset within the horizon (1.5 s), else invalid (zero + flag 0); expressed
+relative to the robot's base in its yaw frame, as odometry reports it. Goal: the reference root 0.5-1.5 s ahead (per
+episode), direction d / max(|d|, 0.3) in the base yaw frame and relative heading.
 
 The reference is anchored per episode: shifted horizontally so its root starts at the env origin.
 """
@@ -146,8 +146,7 @@ class MotionCommand(CommandTerm):
         self._command = torch.zeros(n, 3, device=self.device)
         self.metrics["init_phase"] = torch.zeros(n, device=self.device)
         self.metrics["level"] = torch.zeros(n, device=self.device)
-        # where the segment curriculum stands: segments learned from the start, segments still stuck at the end (every
-        # LAFAN1 get-up segment holds a fall or a near-fall onto the knees, so there's no easy subset to split out)
+        # where the segment curriculum stands: segments learned from the start, segments still stuck at the end
         for k in ("segments_from_start", "segments_stuck"):
             self.metrics[k] = torch.zeros(n, device=self.device)
         self.metrics["root_pos_error"] = torch.zeros(n, device=self.device)
@@ -304,7 +303,7 @@ class MotionCommand(CommandTerm):
                                    < self.lv_drop[self.level[env_ids]][:, None])
         self._new_episode_noise(env_ids)
         seg = torch.randint(0, len(self.lib.seg_start), (len(env_ids),), device=self.device)
-        if self.cfg.fixed_segments:          # evaluation / viewing: env i plays segment fixed_segments[i % n] ((-1,): env i -> i % S)
+        if self.cfg.fixed_segments:          # viewing: env i plays fixed_segments[i % n]; (-1,): segment i % S
             fx = (torch.arange(self.num_envs, device=self.device) % len(self.lib.seg_start) if self.cfg.fixed_segments == (-1,)
                   else torch.tensor(self.cfg.fixed_segments, device=self.device)[torch.arange(self.num_envs, device=self.device)
                                                                               % len(self.cfg.fixed_segments)])

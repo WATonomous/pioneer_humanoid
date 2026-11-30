@@ -61,7 +61,7 @@ def main():
     from pioneer_humanoid.getup import getup_cfg
     env_cfg.scene.robot = getup_cfg(effort_scale=2.0, unlock_hip=True, gains="train", soft_limit_factor=0.9,
                                     delay_steps=None, stand_default=True).replace(prim_path="{ENV_REGEX_NS}/Robot")
-    env_cfg.sim.render_interval = env_cfg.decimation * args.render_every   # rendering is most of a step's cost
+    env_cfg.sim.render_interval = env_cfg.decimation * args.render_every
     from isaaclab.assets import RigidObjectCfg
     env_cfg.scene.ball = RigidObjectCfg(
         prim_path="{ENV_REGEX_NS}/Ball",
@@ -109,6 +109,7 @@ def main():
     with torch.inference_mode():
         obs = env.get_observations()
         step = 0
+        cam = None
         wall = time.time()
         while app.is_running():
             t0 = time.time()
@@ -164,7 +165,6 @@ def main():
                 misses[ids] += 1.0                         # cleared when it lands
                 for i, s_ in zip(ids.tolist(), sp.tolist()):
                     print(f"[knock] robot {i}: ball #{int(pushes[i])} thrown at {s_:.1f} m/s", flush=True)
-            # markers
             tgt, ok = cmd.ref_target
             now = cmd.lib.contact[cmd.ret_frame] if hasattr(cmd, "ret_frame") else torch.zeros_like(ok)
             hid = torch.tensor(HIDDEN, device=dev)
@@ -178,7 +178,7 @@ def main():
             status.visualize(translations=sp_pos, marker_indices=kind)
             # camera follows robot 0 (smoothed, so a hit doesn't whip the view)
             p = robot.data.root_pos_w[0].cpu()
-            cam = p if step == 1 else cam + 0.08 * (p - cam)
+            cam = p if cam is None else cam + 0.08 * (p - cam)
             uenv.sim.set_camera_view(eye=(float(cam[0]) - 3.0, float(cam[1]) - 3.0, 2.0),
                                      target=(float(cam[0]), float(cam[1]), 0.45))
             lag = dt - (time.time() - t0)

@@ -20,14 +20,14 @@ class GetupTrackPPORunnerCfg(RslRlOnPolicyRunnerCfg):
         activation="elu",
         actor_obs_normalization=True,
         critic_obs_normalization=True,
-        noise_std_type="log",        # (as the walking tasks: a std parameter can't go negative)
+        noise_std_type="log",
     )
     algorithm = RslRlPpoAlgorithmCfg(
         value_loss_coef=1.0,
         use_clipped_value_loss=True,
         clip_param=0.2,
         entropy_coef=0.006,
-        num_learning_epochs=10,       # paper: 5. The update is ~7% of an iteration (sim collection is the rest): reuse each batch twice as much
+        num_learning_epochs=10,       # paper: 5; the update is only ~7% of an iteration, so reusing data is cheap
         num_mini_batches=8,
         learning_rate=1.0e-4,
         schedule="adaptive",

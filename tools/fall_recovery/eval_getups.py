@@ -14,7 +14,6 @@
 import argparse
 import json
 import os
-import sys
 
 from isaaclab.app import AppLauncher
 
