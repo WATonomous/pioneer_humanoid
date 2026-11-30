@@ -69,6 +69,7 @@ CONTACT_GROUPS = {
 
 FREE = ["Hip_", "Knee_", "Ankle_", "waist_yaw", "neck_", "_shoulder_", "_upper_arm_yaw", "_elbow", "_forearm_roll", "_wrist_"]
 
+
 def _set_range(src: str, name_re: str, lo: float, hi: float) -> str:
     return re.sub(rf'(<joint name="{name_re}".*?<limit[^>]*?)lower="[^"]*" upper="[^"]*"',
                   rf'\1lower="{lo:.4f}" upper="{hi:.4f}"', src, flags=re.S)
