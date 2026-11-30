@@ -18,10 +18,10 @@ A successful rollout lifts the cube at least 5 cm, then places it within
 robot contact for about 0.4 seconds. The rollout lasts up to eight seconds
 at 25 Hz and allows any placement location.
 
-| Cube variation | Direct π₀.₅ | Camera-guided ACT | Camera-retargeted π₀.₅ | π₀.₅ with learned corrections |
-| --- | ---: | ---: | ---: | ---: |
-| ±2 cm per axis, ±10° yaw | 38/100 | 98/100 | 98/100 | 98/100 |
-| ±6 cm per axis, ±30° yaw | 8/100 | 67/100 | 58/100 | 69/100 |
+| Cube variation | Direct π₀.₅ | Camera-guided ACT | Camera-retargeted π₀.₅ | π₀.₅ with learned corrections | π₀.₅ with a staged grasp |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ±2 cm per axis, ±10° yaw | 38/100 | 98/100 | 98/100 | 98/100 | 100/100 |
+| ±6 cm per axis, ±30° yaw | 8/100 | 67/100 | 58/100 | 69/100 | 95/100 |
 
 The camera estimator was fit on 800 synthetic images (seeds 51000–51799)
 and selected on 100 validation images (53000–53099). Both splits mix the
@@ -34,7 +34,14 @@ from simulation.
 [Fit report](../../docs/evaluations/rubiks_camera_pose/fit.json) ·
 [Direct π₀.₅ test summary](../../docs/evaluations/rubiks_camera_pose/pi05-frozen-test.json) ·
 [ACT per-trial test report](../../docs/evaluations/rubiks_camera_pose/test.json) ·
-[π₀.₅ bandit per-trial test report](../../docs/evaluations/rubiks_camera_pose/pi05-bandit-test.json)
+[π₀.₅ bandit per-trial test report](../../docs/evaluations/rubiks_camera_pose/pi05-bandit-test.json) ·
+[Staged grasp per-trial test report](../../docs/evaluations/rubiks_camera_pose/pi05-approach-test.json)
+
+On a fresh holdout, the staged grasp placed 99/100 original-range and 95/100
+wider-range layouts. Camera-guided ACT placed 99/100 and 66/100 on the same
+layouts. The staged approach was selected using separate training layouts
+and uses the recorded π₀.₅ trajectory for lift and placement.
+[Research and reproduction instructions](../../docs/research/rubiks_pi05_rl.md)
 
 ## Fine-tune π₀.₅ on WATcloud
 

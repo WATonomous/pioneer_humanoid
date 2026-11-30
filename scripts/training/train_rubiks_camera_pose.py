@@ -29,6 +29,7 @@ EGO_SIZE = (480, 640)
 TRAIN_SEEDS = range(51000, 51800)
 DEV_SEEDS = range(53000, 53100)
 TEST_SUITES = {"original_range": (range(55000, 55100), 1), "wide_range": (range(56000, 56100), 3)}
+FRESH_TEST_SUITES = {"original_range": (range(71000, 71100), 1), "wide_range": (range(72000, 72100), 3)}
 DEVELOPMENT_SUITES = {"original_range": (DEV_SEEDS[:20:2], 1), "wide_range": (DEV_SEEDS[1:20:2], 3)}
 REFERENCE_STEPS = 100
 
@@ -190,7 +191,7 @@ def evaluate(output: Path, policy_path: str, pose_model: Path, device: torch.dev
         env.reset(0)
         retargeted = RetargetedTrajectory(env, np.stack(reference_actions))
         reports = {}
-        suites = TEST_SUITES if split == "test" else DEVELOPMENT_SUITES
+        suites = {"development": DEVELOPMENT_SUITES, "test": TEST_SUITES, "fresh-test": FRESH_TEST_SUITES}[split]
         for name, (seeds, pose_scale) in suites.items():
             env.reset(0)
             actions, _ = camera_actions()
@@ -226,7 +227,7 @@ def main() -> None:
     parser.add_argument("--policy", help="LeRobot ACT or pi05 pretrained_model directory for evaluate")
     parser.add_argument("--pose-model", type=Path, help="Pose estimator for evaluate (default: ego-pose.npz in --output)")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
-    parser.add_argument("--split", choices=("development", "test"), default="test")
+    parser.add_argument("--split", choices=("development", "test", "fresh-test"), default="test")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     if args.phase == "fit":
