@@ -20,6 +20,8 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
+from humanoid_robot_learning.sim.motion_metrics import MotionMetrics
+
 # leader_mapping.py: the teleop's control period (scene step hooks run at this rate) and the wrist damping it adds.
 CONTROL_DT = 0.01
 WRIST_DAMPING = 2.5
@@ -66,8 +68,10 @@ class SceneEnv:
         if wrist is not None:
             model.actuator_biasprm[model.actuator(wrist).id, 2] = -WRIST_DAMPING
         self.arm_acts = [model.actuator(j).id for j in LEFT_ARM_JOINTS]
-        self.arm_qpos = [model.joint(j).qposadr[0] for j in LEFT_ARM_JOINTS]
-        self.arm_lo, self.arm_hi = model.jnt_range[[model.joint(j).id for j in LEFT_ARM_JOINTS]].T
+        arm_joints = [model.joint(j) for j in LEFT_ARM_JOINTS]
+        self.arm_qpos = [j.qposadr[0] for j in arm_joints]
+        self.arm_lo, self.arm_hi = model.jnt_range[[j.id for j in arm_joints]].T
+        self.wrist_body = arm_joints[-1].bodyid[0]
         self.grip_acts = [model.actuator(j).id for j in LEFT_GRIPPER_JOINTS]
         self.grip_qpos = [model.joint(j).qposadr[0] for j in LEFT_GRIPPER_JOINTS]
         self.grip_open = np.array([LEFT_GRIPPER_OPEN[j] for j in LEFT_GRIPPER_JOINTS])
@@ -146,7 +150,11 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 def main() -> None:
     import torch
-    from lerobot.utils.control_utils import predict_action
+
+    try:
+        from lerobot.common.control_utils import predict_action
+    except ImportError:
+        from lerobot.utils.control_utils import predict_action
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--scene", required=True)
@@ -158,10 +166,13 @@ def main() -> None:
     p.add_argument("--task", default=None, help="task text (default: the scene's step instruction, else the training dataset's task)")
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--video_dir", default=None, help="write an mp4 per episode (cameras side by side)")
+    p.add_argument("--metrics_json", type=Path, help="write success and per-episode timing and arm travel to JSON")
     p.add_argument("--robot", choices=tuple(ACTION_DIM), default=None,
                    help="sim arm (default: from the policy's action size: 8 = 8dof, 7 = armv2)")
     args = p.parse_args()
 
+    if args.episodes < 1:
+        p.error("--episodes must be positive")
     control_steps = round(1 / (args.fps * CONTROL_DT))
     if abs(control_steps * args.fps * CONTROL_DT - 1) > 1e-9:
         p.error(f"--fps {args.fps} must divide {1 / CONTROL_DT:g} Hz")
@@ -181,22 +192,28 @@ def main() -> None:
         p.error("pass --task: the scene has no step instructions and the training dataset's task was not found")
 
     successes = 0
+    episodes = []
     for i in range(args.episodes):
         seed = args.seed + i
         env.reset(seed)
         policy.reset()
         frames, held, ok = [], 0.0, False
+        motion = MotionMetrics(env.data.xpos[env.wrist_body], env.data.qpos[env.arm_qpos]) if args.metrics_json else None
         for _ in range(int(args.max_s * args.fps)):
             obs = env.observe()
             if args.video_dir:
                 frames.append(np.concatenate([obs[f"observation.images.{c}"] for c in cameras], axis=1))
             action = predict_action(obs, policy, torch.device(args.device), pre, post, use_amp=False, task=env.instruction() or task)
             env.step(action.reshape(-1).cpu().numpy(), control_steps)
+            if motion is not None:
+                motion.sample(env.data.xpos[env.wrist_body], env.data.qpos[env.arm_qpos])
             held = held + 1 / args.fps if env.success(env.model, env.data) else 0.0
             if held >= HOLD_S:
                 ok = True
                 break
         successes += ok
+        if motion is not None:
+            episodes.append({"seed": seed, **motion.result(env.data.time, ok)})
         print(f"[EVAL] seed {seed}: {'success' if ok else 'fail'} at {env.data.time:.1f} s ({successes}/{i + 1})", flush=True)
         if args.video_dir:
             import imageio
@@ -206,6 +223,22 @@ def main() -> None:
     env.close()
     lo, hi = wilson(successes, args.episodes)
     print(f"[EVAL] {args.scene}: success {successes}/{args.episodes} = {successes / args.episodes:.0%} (95% CI {lo:.0%}-{hi:.0%})")
+    if args.metrics_json:
+        report = {
+            "scene": args.scene,
+            "robot": robot,
+            "policy": args.policy,
+            "fps": args.fps,
+            "max_episode_s": args.max_s,
+            "success_hold_s": HOLD_S,
+            "success_count": successes,
+            "episode_count": args.episodes,
+            "success_rate": successes / args.episodes,
+            "success_wilson_95": [lo, hi],
+            "episodes": episodes,
+        }
+        args.metrics_json.parent.mkdir(parents=True, exist_ok=True)
+        args.metrics_json.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":
