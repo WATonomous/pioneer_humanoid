@@ -3,8 +3,8 @@ retargeting model (tools/retarget/gmr_pioneer.py), so both see the same joints, 
 
 The whole-body URDF, with:
   * free joints: legs (12), waist_yaw, neck (2), arms (2 x 7). Fingers baked into a closed fist and fixed.
-  * the elbow range fixed (RANGE_FIXES), the hips widened (HIP_UNLOCKED; unlock_hip=False keeps the URDF's),
-  * efforts scaled by effort_scale, wrists at a fixed 15 Nm (FIXED_SCALE), joint speeds unlimited (VELOCITY_LIMIT),
+  * the elbow range fixed (RANGE_FIXES), the hips widened (HIP_UNLOCKED),
+  * torque limits per motor group (GROUPS), joint speeds unlimited (VELOCITY_LIMIT),
   * re-rooted as pioneer_humanoid.leg_only does it: a ``base`` link at hip height, +X forward (the URDF's base_link has
     -Y forward; base_link = base * Rz(+90 deg), 0.847917 m below it).
 Conventions (checked by FK): Hip_F + thigh forward, Hip_A + abduct, Knee - flex (0 = straight), shoulder_pitch - arm
@@ -35,23 +35,21 @@ RANGE_FIXES = {
     "[lr]_elbow": (math.radians(-125.0), 0.0),
 }
 
-# motor groups: joint regexes -> URDF effort (Nm)
+# motor groups: joint regexes -> torque limit (Nm) in sim: about what the get-up policy uses (99.9th percentile of the
+# applied torque over 512 envs x 30 s of falls, tools/fall_recovery/measure_torque.py) plus ~25%. upper_arm and wrist sit
+# at their earlier caps (2x URDF, 15 Nm), which the policy reaches. URDF efforts for reference: hip_knee 222, hip_abd 120,
+# hip_rot 60, ankle 60, waist 60, neck 5, shoulder 53, upper_arm 22, wrist 2.
 GROUPS = {
-    "hip_knee": ([r"Hip_F_.*", r"Knee_.*"], 222.0),
-    "hip_abd": ([r"Hip_A_.*"], 120.0),
-    "hip_rot": ([r"Hip_R_.*"], 60.0),
-    "ankle": ([r"Ankle_P_.*", r"Ankle_R_.*"], 60.0),
-    "waist": ([r"waist_yaw"], 60.0),
-    "neck": ([r"neck_.*"], 5.0),
-    "shoulder": ([r".*_shoulder_pitch", r".*_shoulder_roll"], 53.0),
-    "upper_arm": ([r".*_upper_arm_yaw", r".*_elbow", r".*_forearm_roll"], 22.0),
-    "wrist": ([r".*_wrist_dev", r".*_wrist_flex"], 2.0),
+    "hip_knee": ([r"Hip_F_.*", r"Knee_.*"], 200.0),
+    "hip_abd": ([r"Hip_A_.*"], 130.0),
+    "hip_rot": ([r"Hip_R_.*"], 120.0),
+    "ankle": ([r"Ankle_P_.*", r"Ankle_R_.*"], 80.0),
+    "waist": ([r"waist_yaw"], 100.0),
+    "neck": ([r"neck_.*"], 8.0),
+    "shoulder": ([r".*_shoulder_pitch", r".*_shoulder_roll"], 60.0),
+    "upper_arm": ([r".*_upper_arm_yaw", r".*_elbow", r".*_forearm_roll"], 44.0),
+    "wrist": ([r".*_wrist_dev", r".*_wrist_flex"], 15.0),
 }
-
-# groups whose cap is a fixed multiple of the URDF effort, whatever effort_scale says. The wrists: phase 0 showed every
-# hand-loaded pose (push-up, all fours, sitting on the hands) needs 2-4.4x the URDF's 2 Nm (an estimate: no motor yet),
-# and one-hand-loaded poses still hit 10 Nm, so 15 Nm (7.5x).
-FIXED_SCALE = {"wrist": 7.5}
 
 # joint speed limit (rad/s) for every joint, replacing the URDF's (Hip_F / Knee 3.67, arms 6, ankles / Hip_A / Hip_R ~20):
 # effectively unlimited. Retargeted human get-ups reach 5-8 rad/s at p99 on the hips and knees.
@@ -82,11 +80,6 @@ FIST = {
 } | {f"{side}_th_{joint}": angle for side in ("l", "r") for joint, angle in (("c", 0.6), ("f", 0.9), ("mcp", 0.8), ("ip", 0.9))}
 
 
-def effort_cap(group: str, effort_scale: float) -> float:
-    """The torque limit (Nm) a group gets in a run with this effort_scale."""
-    return GROUPS[group][1] * FIXED_SCALE.get(group, effort_scale)
-
-
 def _bake_angle(src: str, joint: str, angle: float) -> str:
     """Give `joint`'s origin the rotation `angle` about its axis (as pioneer_humanoid.leg_only._bake_angle)."""
     block = re.search(rf'<joint name="{joint}" type="[^"]*">.*?</joint>', src, flags=re.S).group(0)
@@ -107,7 +100,7 @@ def _set_range(src: str, name_re: str, lo: float, hi: float) -> str:
                   rf'\1lower="{lo:.4f}" upper="{hi:.4f}"', src, flags=re.S)
 
 
-def getup_urdf_text(effort_scale: float = 2.0, unlock_hip: bool = True) -> str:
+def getup_urdf_text() -> str:
     src = open(os.path.join(ASSET, "pioneer_whole_body_humanoid.urdf")).read()
     src = re.sub(r'filename="([^"/][^"]*)"', lambda m: f'filename="{os.path.abspath(os.path.join(ASSET, m.group(1)))}"', src)
     for joint, angle in FIST.items():
@@ -115,27 +108,24 @@ def getup_urdf_text(effort_scale: float = 2.0, unlock_hip: bool = True) -> str:
     free = "|".join(re.escape(f) for f in FREE)
     # every revolute joint whose name has none of the FREE fragments becomes fixed (the fingers)
     src = re.sub(r'(<joint name="(?![^"]*(?:' + free + r'))[^"]*" type=)"(revolute|prismatic|continuous)"', r'\1"fixed"', src)
-    if unlock_hip:
-        for prefix, (lo, hi) in HIP_UNLOCKED.items():
-            src = _set_range(src, f"{prefix}_[LR]", lo, hi)
+    for prefix, (lo, hi) in HIP_UNLOCKED.items():
+        src = _set_range(src, f"{prefix}_[LR]", lo, hi)
     for name_re, (lo, hi) in RANGE_FIXES.items():
         src = _set_range(src, name_re, lo, hi)
-    src = re.sub(r'effort="([0-9.eE+-]+)"', lambda m: f'effort="{float(m.group(1)) * effort_scale:g}"', src)
     src = re.sub(r'velocity="[0-9.eE+-]+"', f'velocity="{VELOCITY_LIMIT:g}"', src)
-    for group in FIXED_SCALE:
-        for expr in GROUPS[group][0]:
+    for exprs, effort in GROUPS.values():
+        for expr in exprs:
             name_re = expr.replace(".*", '[^"]*')          # stay inside the name attribute (the sub runs with DOTALL)
-            src = re.sub(rf'(<joint name="{name_re}".*?<limit[^>]*?)effort="[^"]*"',
-                         rf'\1effort="{effort_cap(group, effort_scale):g}"', src, flags=re.S)
+            src = re.sub(rf'(<joint name="{name_re}".*?<limit[^>]*?)effort="[^"]*"', rf'\1effort="{effort:g}"', src, flags=re.S)
     root = ('<link name="base"/>\n  <joint name="base_to_base_link" type="fixed"><parent link="base"/><child link="base_link"/>'
             f'<origin xyz="0 0 {-HIP_HEIGHT}" rpy="0 0 1.5707963"/></joint>\n  <link name="base_link">')
     return src.replace('<link name="base_link">', root, 1)
 
 
-def getup_urdf(effort_scale: float = 2.0, unlock_hip: bool = True) -> str:
+def getup_urdf() -> str:
     """Write the URDF (only when its text changed, so Isaac's USD cache stays valid) and return its path."""
-    src = getup_urdf_text(effort_scale, unlock_hip)
-    name = f"pioneer_getup_e{effort_scale:g}{'_hipfree' if unlock_hip else ''}"
+    src = getup_urdf_text()
+    name = "pioneer_getup"
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, f"{name}.urdf")
     if not os.path.exists(path) or open(path).read() != src:

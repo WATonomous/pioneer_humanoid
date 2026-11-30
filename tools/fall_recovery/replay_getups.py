@@ -71,7 +71,7 @@ def main():
     sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=0.02, device=args.device))
     sim_utils.GroundPlaneCfg().func("/World/ground", sim_utils.GroundPlaneCfg())
     sim_utils.DomeLightCfg(intensity=2500.0).func("/World/light", sim_utils.DomeLightCfg(intensity=2500.0))
-    cfg = getup_cfg(effort_scale=2.0)
+    cfg = getup_cfg()
     ghost = cfg.spawn.replace(rigid_props=cfg.spawn.rigid_props.replace(disable_gravity=True),
                               collision_props=sim_utils.CollisionPropertiesCfg(collision_enabled=False))
     robots = [Articulation(cfg.replace(prim_path=f"/World/Robot{i}", spawn=ghost)) for i in range(args.n)]

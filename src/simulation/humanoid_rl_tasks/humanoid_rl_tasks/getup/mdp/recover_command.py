@@ -1,7 +1,7 @@
 """Stage 3: get up from arbitrary falls. Each episode is either
 
-  track (track_prob)  a reference segment at the information level the config sets (the stage-1 one: full contact targets
-                      and goal), tracking rewards, the segment curriculum as before;
+  track (track_prob)  a reference segment with the stage-1 inputs (contact targets, goal), tracking rewards, the segment
+                      curriculum as before;
   fall                a fallen state, the get-up task reward (stand where you are), no reference:
                         class 0 easy    reference frames with the base at 0.40-0.75 m (crouched, kneeling, half up)
                         class 1 medium  reference frames at 0.20-0.40 m, the fall pool's low_upright / other
@@ -128,7 +128,7 @@ class RecoverCommand(MotionCommand):
             return tgt, ok & ~fall[:, None]
         f = self.ret_frame
         now = self.lib.contact[f]
-        soon = self.lib.onset_steps[f] <= self.lv_horizon[self.level][:, None]
+        soon = self.lib.onset_steps[f] <= self.horizon_steps
         t_ref = torch.where(now[..., None], self.lib.contact_pos[f], self.lib.onset_pos[f])
         yaw_ref = math_utils.yaw_quat(self.lib.root_quat[f])[:, None].expand(-1, t_ref.shape[1], -1)
         rel = math_utils.quat_apply_inverse(yaw_ref.reshape(-1, 4), (t_ref - self.lib.root_pos[f][:, None]).reshape(-1, 3))

@@ -52,7 +52,7 @@ SCENARIOS = ("push", "limp", "random")
 class SceneCfg(InteractiveSceneCfg):
     terrain = TerrainImporterCfg(prim_path="/World/ground", terrain_type="plane",
                                  physics_material=sim_utils.RigidBodyMaterialCfg(static_friction=0.8, dynamic_friction=0.8))
-    robot: ArticulationCfg = getup_cfg(effort_scale=2.0, unlock_hip=True, gains="train").replace(prim_path="{ENV_REGEX_NS}/Robot")
+    robot: ArticulationCfg = getup_cfg().replace(prim_path="{ENV_REGEX_NS}/Robot")
 
 
 def label(g_b, z):

@@ -14,7 +14,7 @@ Running log: what was tried, the numbers, what it means. Newest at the bottom.
   Rewards: paper Table 3 stage 1. Terminations: segment end (time-out), root > 0.75 m or > 1.2 rad off the reference.
   Curriculum: backward state initialization per segment (0.9 start, +-0.05).
 - **PPO**: paper Table S6 stage 1 (lr 1e-4 adaptive KL 0.02, entropy 0.006, 24 steps, 5 epochs, 8 minibatches).
-- **Baseline (no policy)**: stiff PD chasing the reference joints (`tools/fall_recovery/replay_motion.py --physics`):
+- **Baseline (no policy)**: stiff PD chasing the reference joints (`replay_motion.py --physics`, since removed):
   joints within 2 deg, but the body leaves the reference within 1-2 s of every fall or rise (root error 1-3 m).
 
 ## Phase 0: is the robot strong enough? (before any training)
@@ -78,7 +78,7 @@ proprioception, so the final drop is small. Gate: the mean per-segment start pha
 near 50% by design, so success rate says nothing; how early episodes can start does), advance at <= 0.3; a too-hard
 level pushes the start phases back up by itself. 20% of episodes at a random lower level. Same observation layout as
 stage 1 (no extra "reference present" bit, so it resumes from a stage-1 checkpoint). Smoke-tested (gate forced open):
-walks all 8 levels, trains.
+walks all 8 levels, trains. (Never used in the end, see "Stage 2: skipped"; removed from the code before the PR, it's in the branch history.)
 
 ## probe1 -> probe3: matching the paper
 
@@ -124,7 +124,7 @@ Judged good enough as a prior for stage 3.
 
 Resumed from probe7 34000 (stage2): reward fell 24 -> ~9 within 250 it while the noise rose 0.28 -> 0.41 (optimizer
 restart; lr not logged), and the level gate (mean start phase <= 0.3) can't open while half the get-ups can't be done
-from their start (the mean sits ~0.5). Went straight to stage 3 instead.
+from their start (the mean sits ~0.5). Went straight to stage 3 instead. The Degrade task and its information levels were later removed.
 
 ## Stage 3: getting up from arbitrary falls
 

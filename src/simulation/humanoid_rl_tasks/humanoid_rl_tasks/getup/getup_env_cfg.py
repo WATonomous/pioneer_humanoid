@@ -40,8 +40,7 @@ class SceneCfg(InteractiveSceneCfg):
         physics_material=sim_utils.RigidBodyMaterialCfg(static_friction=1.0, dynamic_friction=1.0,
                                                         friction_combine_mode="multiply", restitution_combine_mode="multiply"))
     # the paper's: soft joint limits 0.9, 0-20 ms actuation delay (0-4 physics steps), actions around a standing pose
-    robot: ArticulationCfg = getup_cfg(effort_scale=2.0, unlock_hip=True, gains="train", soft_limit_factor=0.9,
-                                       delay_steps=(0, 4), stand_default=True).replace(prim_path="{ENV_REGEX_NS}/Robot")
+    robot: ArticulationCfg = getup_cfg(delay_steps=(0, 4)).replace(prim_path="{ENV_REGEX_NS}/Robot")
     contact_forces = ContactSensorCfg(prim_path="{ENV_REGEX_NS}/Robot/.*", history_length=3, track_air_time=True)
     light = AssetBaseCfg(prim_path="/World/light", spawn=sim_utils.DomeLightCfg(intensity=2500.0))
 
@@ -197,17 +196,6 @@ class GetupTrackEnvCfg_PLAY(GetupTrackEnvCfg):
             self.commands.motion.fixed_segments = (-1,) if seg == "all" else tuple(int(x) for x in seg.split(","))
 
 
-@configclass
-class GetupDegradeEnvCfg(GetupTrackEnvCfg):
-    """Stage 1, then the information curriculum (MotionCommandCfg.levels): the contact-target horizon and the goal
-    shrink, then current contacts drop out, until the policy tracks from proprioception alone. Same observation layout
-    as GetupTrackEnvCfg, so it resumes from a stage-1 checkpoint."""
-
-    def __post_init__(self):
-        super().__post_init__()
-        self.commands.motion.degrade = True
-
-
 FALL_POOL = os.environ.get("GETUP_FALL_POOL", os.path.join(_REPO, "outputs", "fall_recovery", "fall_pool.npz"))
 
 
@@ -245,8 +233,7 @@ class GetupRecoverEnvCfg(GetupTrackEnvCfg):
 
     def __post_init__(self):
         super().__post_init__()
-        # tracking episodes keep the stage-1 information (contact targets + goal), so they stay a familiar, solvable part of
-        # the mix; fall episodes get the retrieval planner's targets (RecoverCommand.ref_target)
-        full = mdp.MotionCommandCfg().levels[0]
+        # tracking episodes keep the stage-1 inputs, so they stay a familiar, solvable part of the mix; fall episodes get
+        # the retrieval planner's contact targets (RecoverCommand.ref_target)
         self.commands.motion = mdp.RecoverCommandCfg(motion_dir=MOTION_DIR, contact_groups=CONTACT_GROUPS,
-                                                     fall_pool=FALL_POOL, levels=(full,), degrade=False)
+                                                     fall_pool=FALL_POOL)

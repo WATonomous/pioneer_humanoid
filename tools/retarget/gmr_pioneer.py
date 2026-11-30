@@ -2,14 +2,14 @@
 
 GMR is MuJoCo-kinematics IK only (no physics). This registers the Pioneer with GMR at runtime (no GMR patch):
   * the robot model: the same URDF the Isaac config uses (src/pioneer_humanoid/pioneer_humanoid/getup_urdf.py: fist, elbow fix, hips
-    unlocked unless --urdf_hip), plus a free joint on its ``base`` root, as an MJCF;
+    unlocked), plus a free joint on its ``base`` root, as an MJCF;
   * a floor limit in the IK (FLOOR) so the robot's collision boxes stay above the floor;
   * the IK config: GMR's G1 LAFAN1 config (bvh_lafan1_to_g1.json), bodies mapped to the Pioneer's, the rotation offsets
     composed with the Pioneer's link frames (every link but ``base`` is rotated Rz(+90 deg) from the G1's convention:
     the URDF has -Y forward), and a scale table measured robot / human in the T-pose of LAFAN1's first frame.
 
 Run with the GMR env (CPU):
-    ~/Projects/gmr/env/bin/python tools/retarget/gmr_pioneer.py BVH_DIR OUT_DIR [--urdf_hip] [-j 6]
+    ~/Projects/gmr/env/bin/python tools/retarget/gmr_pioneer.py BVH_DIR OUT_DIR [-j 6]
     ~/Projects/gmr/env/bin/python tools/retarget/gmr_pioneer.py --write_model     # just the MJCF + IK config
 Out: one OUT_DIR/<clip>.npz per clip: fps, root_pos (T,3), root_quat_wxyz (T,4) of ``base``, joint_names (J,),
 dof_pos (T,J) in MuJoCo joint order. LAFAN1 is CC BY-NC-ND: keep the output out of git.
@@ -65,8 +65,8 @@ FOREARM_LINKS = {"l_arm_link4", "r_arm_link4", "l_hand_H", "r_hand_H"}
 NO_POSITION = {"l_thigh", "r_thigh", "torso"}   # their body origins sit off the human joint they follow: orientation only
 
 
-def model_xml(unlock_hip: bool) -> str:
-    text = getup_urdf_text(2.0, unlock_hip)                       # efforts don't matter for IK
+def model_xml() -> str:
+    text = getup_urdf_text()
     if "<mujoco>" not in text:                                    # (the asset's URDF carries one: visuals kept)
         text = re.sub(r"(<robot[^>]*>)", r'\1<mujoco><compiler discardvisual="false" balanceinertia="true"/></mujoco>', text, count=1)
     text = text.replace("</robot>", '  <link name="world_anchor"/>\n  <joint name="root" type="floating"><parent link="world_anchor"/>'
@@ -84,7 +84,7 @@ def model_xml(unlock_hip: bool) -> str:
                             contype=0, conaffinity=1)
     spec.compile()
     os.makedirs(OUT_MODEL, exist_ok=True)
-    path = os.path.join(OUT_MODEL, f"pioneer_gmr{'' if unlock_hip else '_urdfhip'}.xml")
+    path = os.path.join(OUT_MODEL, "pioneer_gmr.xml")
     open(path, "w").write(spec.to_xml())
     return path
 
@@ -112,12 +112,12 @@ def ik_config(gmr_root: str) -> str:
     return path
 
 
-def register(unlock_hip: bool, write: bool = True):
+def register(write: bool = True):
     """Point GMR's dicts at the Pioneer's model and IK config (writing them first unless ``write`` is False)."""
     import general_motion_retargeting as gmr_pkg
     import general_motion_retargeting.params as P
     gmr_root = os.path.abspath(os.path.join(os.path.dirname(gmr_pkg.__file__), ".."))
-    xml = model_xml(unlock_hip) if write else os.path.join(OUT_MODEL, f"pioneer_gmr{'' if unlock_hip else '_urdfhip'}.xml")
+    xml = model_xml() if write else os.path.join(OUT_MODEL, "pioneer_gmr.xml")
     cfg = ik_config(gmr_root) if write else os.path.join(OUT_MODEL, "bvh_lafan1_to_pioneer.json")
     P.ROBOT_XML_DICT["pioneer"] = xml
     P.IK_CONFIG_DICT["bvh_lafan1"]["pioneer"] = cfg
@@ -177,8 +177,8 @@ def retarget_frame(rt, frame):
 
 
 def retarget_file(job):
-    bvh, out_dir, unlock_hip = job
-    register(unlock_hip, write=False)                          # (main wrote them once)
+    bvh, out_dir = job
+    register(write=False)                                      # (main wrote them once)
     import mujoco
     from general_motion_retargeting import GeneralMotionRetargeting
     from general_motion_retargeting.utils.lafan1 import load_bvh_file
@@ -206,18 +206,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("bvh_dir", nargs="?")
     ap.add_argument("out_dir", nargs="?")
-    ap.add_argument("--urdf_hip", action="store_true", help="the URDF's hip ranges (default: unlocked, getup_urdf.HIP_UNLOCKED)")
     ap.add_argument("--write_model", action="store_true")
     ap.add_argument("-j", type=int, default=6)
     a = ap.parse_args()
     if a.write_model or not a.bvh_dir:
-        register(not a.urdf_hip)
+        register()
         import general_motion_retargeting.params as P
         print(P.ROBOT_XML_DICT["pioneer"], P.IK_CONFIG_DICT["bvh_lafan1"]["pioneer"], sep="\n")
         return
     os.makedirs(a.out_dir, exist_ok=True)
-    register(not a.urdf_hip)
-    jobs = [(os.path.join(a.bvh_dir, f), a.out_dir, not a.urdf_hip) for f in sorted(os.listdir(a.bvh_dir)) if f.endswith(".bvh")]
+    register()
+    jobs = [(os.path.join(a.bvh_dir, f), a.out_dir) for f in sorted(os.listdir(a.bvh_dir)) if f.endswith(".bvh")]
     with ProcessPoolExecutor(max_workers=a.j) as ex:
         for line in ex.map(retarget_file, jobs):
             print(line, flush=True)

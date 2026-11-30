@@ -59,8 +59,7 @@ def main():
     # plain (implicit) PD motors, same gains and limits: the delayed-actuator model is half the per-step cost and only there
     # for training's 0-20 ms delay randomisation (zero delay is within what the policy was trained on)
     from pioneer_humanoid.getup import getup_cfg
-    env_cfg.scene.robot = getup_cfg(effort_scale=2.0, unlock_hip=True, gains="train", soft_limit_factor=0.9,
-                                    delay_steps=None, stand_default=True).replace(prim_path="{ENV_REGEX_NS}/Robot")
+    env_cfg.scene.robot = getup_cfg().replace(prim_path="{ENV_REGEX_NS}/Robot")
     env_cfg.sim.render_interval = env_cfg.decimation * args.render_every
     from isaaclab.assets import RigidObjectCfg
     env_cfg.scene.ball = RigidObjectCfg(
