@@ -7,7 +7,8 @@
 #include <rclcpp/serialization.hpp>
 #include <thread>
 
-CanNode::CanNode() : Node("can_node"), can_core(this->get_logger()) {
+CanNode::CanNode()
+    : Node("can_node"), can_upper(this->get_logger()), can_lower(this->get_logger()) {
   RCLCPP_INFO(this->get_logger(), "CAN Node has been initialized");
 
   // Load DBC file
@@ -33,40 +34,82 @@ CanNode::CanNode() : Node("can_node"), can_core(this->get_logger()) {
   loadMitProfiles();
 
   // Load parameters from config/params.yaml
-  this->declare_parameter("can_interface", "can0");
-  this->declare_parameter("device_path", "/dev/canable");
-  this->declare_parameter("bustype", "slcan");
-  this->declare_parameter("bitrate", 500000);
+  this->declare_parameter("upper.can_interface", "can0");
+  this->declare_parameter("upper.device_path", "/dev/canable1");
+  this->declare_parameter("upper.bustype", "slcan");
+  this->declare_parameter("upper.bitrate", 1000000);
+
+  this->declare_parameter("lower.can_interface", "can1");
+  this->declare_parameter("lower.device_path", "/dev/canable2");
+  this->declare_parameter("lower.bustype", "slcan");
+  this->declare_parameter("lower.bitrate", 1000000);
+
   this->declare_parameter("receive_poll_interval_ms", 10);
   this->declare_parameter("mit_master_id", 0);
 
   // Get parameter values
-  std::string can_interface = this->get_parameter("can_interface").as_string();
-  std::string device_path = this->get_parameter("device_path").as_string();
-  std::string bustype = this->get_parameter("bustype").as_string();
-  int bitrate = this->get_parameter("bitrate").as_int();
-
   int receive_poll_interval_ms = this->get_parameter("receive_poll_interval_ms").as_int();
   mit_master_id_ = static_cast<int>(this->get_parameter("mit_master_id").as_int());
 
+  std::string can_interface_upper = this->get_parameter("upper.can_interface").as_string();
+  std::string device_path_upper = this->get_parameter("upper.device_path").as_string();
+  std::string bustype_upper = this->get_parameter("upper.bustype").as_string();
+  int bitrate_upper = this->get_parameter("upper.bitrate").as_int();
+
+  std::string can_interface_lower = this->get_parameter("lower.can_interface").as_string();
+  std::string device_path_lower = this->get_parameter("lower.device_path").as_string();
+  std::string bustype_lower = this->get_parameter("lower.bustype").as_string();
+  int bitrate_lower = this->get_parameter("lower.bitrate").as_int();
+
   RCLCPP_INFO(this->get_logger(),
-              "Loaded parameters: interface=%s, bustype=%s, bitrate=%d, "
+              "Loaded upper parameters: interface=%s, bustype=%s, bitrate=%d, "
               "poll_interval_ms=%d",
-              can_interface.c_str(), bustype.c_str(), bitrate, receive_poll_interval_ms);
+              can_interface_upper.c_str(), bustype_upper.c_str(), bitrate_upper,
+              receive_poll_interval_ms);
+
+  RCLCPP_INFO(this->get_logger(),
+              "Loaded lower parameters: interface=%s, bustype=%s, bitrate=%d, "
+              "poll_interval_ms=%d",
+              can_interface_lower.c_str(), bustype_lower.c_str(), bitrate_lower,
+              receive_poll_interval_ms);
 
   // Configure CanCore
-  CanConfig config;
-  config.interface_name = can_interface;
-  config.device_path = device_path;
-  config.bustype = bustype;
-  config.bitrate = static_cast<uint32_t>(bitrate);
+  CanConfig config_upper{};
+  config_upper.interface_name = can_interface_upper;
+  config_upper.device_path = device_path_upper;
+  config_upper.bustype = bustype_upper;
+  config_upper.bitrate = bitrate_upper;
 
-  // Throws on failure: a CAN node without a bus must not keep running and accept commands.
-  can_core.initialize(config);
-  RCLCPP_INFO(this->get_logger(), "CAN Core interface initialized successfully");
+  CanConfig config_lower{};
+  config_lower.interface_name = can_interface_lower;
+  config_lower.device_path = device_path_lower;
+  config_lower.bustype = bustype_lower;
+  config_lower.bitrate = bitrate_lower;
 
-  receive_timer_ = this->create_wall_timer(std::chrono::milliseconds(receive_poll_interval_ms),
-                                           [this]() { receiveCanMessages(); });
+  // Initialize the CAN interface
+  try {
+    can_upper.initialize(config_upper);
+    upper_initialized_ = true;
+    RCLCPP_INFO(this->get_logger(), "Upper CAN Core interface initialized successfully");
+    // Setup a timer to periodically call receiveCanMessages
+    upper_receive_timer_ =
+        this->create_wall_timer(std::chrono::milliseconds(receive_poll_interval_ms),
+                                [this]() { receiveCanMessages(can_upper); });
+  } catch (const std::exception& e) {
+    RCLCPP_ERROR(this->get_logger(), "Failed to initialize upper CAN Core: %s", e.what());
+  }
+
+  try {
+    can_lower.initialize(config_lower);
+    lower_initialized_ = true;
+    RCLCPP_INFO(this->get_logger(), "Lower CAN Core interface initialized successfully");
+    // Setup a timer to periodically call receiveCanMessages
+    lower_receive_timer_ =
+        this->create_wall_timer(std::chrono::milliseconds(receive_poll_interval_ms),
+                                [this]() { receiveCanMessages(can_lower); });
+  } catch (const std::exception& e) {
+    RCLCPP_ERROR(this->get_logger(), "Failed to initialize lower CAN Core: %s", e.what());
+  }
 
   // Load topic configurations and create subscribers
   createSubscribersPublishers();
@@ -136,6 +179,11 @@ void CanNode::motorCMDCallback(const common_msgs::msg::MotorCmd::SharedPtr msg) 
   RCLCPP_DEBUG(this->get_logger(), "Received MotorCMD motor=%d control_type=%d",
                static_cast<int>(msg->motor_id), static_cast<int>(msg->control_type));
 
+  CanCore* bus = findBusForMotor(msg->motor_id);
+  if (!bus) {
+    return;
+  }
+
   const dbcppp::IMessage* dbc_msg = nullptr;
 
   try {
@@ -146,7 +194,7 @@ void CanNode::motorCMDCallback(const common_msgs::msg::MotorCmd::SharedPtr msg) 
       CanMessage can_msg = dbcCanMessage(dbc_msg, msg->motor_id);
       encodeSignal(findSignalByName(dbc_msg, "DutyCycle"), static_cast<double>(msg->duty_cycle),
                    can_msg);
-      publishCanMessage(can_msg);
+      publishCanMessage(can_msg, *bus);
       break;
     }
 
@@ -155,7 +203,7 @@ void CanNode::motorCMDCallback(const common_msgs::msg::MotorCmd::SharedPtr msg) 
       CanMessage can_msg = dbcCanMessage(dbc_msg, msg->motor_id);
       encodeSignal(findSignalByName(dbc_msg, "IqCurrent"), static_cast<double>(msg->current),
                    can_msg);
-      publishCanMessage(can_msg);
+      publishCanMessage(can_msg, *bus);
       break;
     }
 
@@ -164,7 +212,7 @@ void CanNode::motorCMDCallback(const common_msgs::msg::MotorCmd::SharedPtr msg) 
       CanMessage can_msg = dbcCanMessage(dbc_msg, msg->motor_id);
       encodeSignal(findSignalByName(dbc_msg, "BrakeCurrent"), static_cast<double>(msg->current),
                    can_msg);
-      publishCanMessage(can_msg);
+      publishCanMessage(can_msg, *bus);
       break;
     }
 
@@ -173,7 +221,7 @@ void CanNode::motorCMDCallback(const common_msgs::msg::MotorCmd::SharedPtr msg) 
       CanMessage can_msg = dbcCanMessage(dbc_msg, msg->motor_id);
       encodeSignal(findSignalByName(dbc_msg, "VelocityERPM"), static_cast<double>(msg->velocity),
                    can_msg);
-      publishCanMessage(can_msg);
+      publishCanMessage(can_msg, *bus);
       break;
     }
 
@@ -182,7 +230,7 @@ void CanNode::motorCMDCallback(const common_msgs::msg::MotorCmd::SharedPtr msg) 
       CanMessage can_msg = dbcCanMessage(dbc_msg, msg->motor_id);
       encodeSignal(findSignalByName(dbc_msg, "PositionDeg"), static_cast<double>(msg->position),
                    can_msg);
-      publishCanMessage(can_msg);
+      publishCanMessage(can_msg, *bus);
       break;
     }
 
@@ -192,7 +240,7 @@ void CanNode::motorCMDCallback(const common_msgs::msg::MotorCmd::SharedPtr msg) 
       // 0 = Temporary Origin, 1 = Permanent Origin (from DBC VAL_)
       double origin_mode = msg->temporary ? 0.0 : 1.0;
       encodeSignal(findSignalByName(dbc_msg, "OriginMode"), origin_mode, can_msg);
-      publishCanMessage(can_msg);
+      publishCanMessage(can_msg, *bus);
       break;
     }
 
@@ -205,7 +253,7 @@ void CanNode::motorCMDCallback(const common_msgs::msg::MotorCmd::SharedPtr msg) 
                    can_msg);
       encodeSignal(findSignalByName(dbc_msg, "PosVelAccel"), static_cast<double>(msg->acceleration),
                    can_msg);
-      publishCanMessage(can_msg);
+      publishCanMessage(can_msg, *bus);
       break;
     }
 
@@ -233,14 +281,15 @@ void CanNode::motorCMDCallback(const common_msgs::msg::MotorCmd::SharedPtr msg) 
         return;
       }
       const MitProfile& p = it->second;
-      if (p.family == MitFamily::Ak) {
+      // akv2 and gl2 fall through to the DBC's MITControlCmd (same layout, standard frame).
+      if (p.family == MitFamily::Akv3) {
         // AK V3: extended id 0x800|id, KP-first payload.
         CanMessage ak_msg(static_cast<int>(akMitCanId(msg->motor_id)), 8);
         ak_msg.is_extended_id = true;
         const auto payload =
             packAkMitCommand(msg->position, msg->velocity, msg->kp, msg->kd, msg->torque, p);
         std::copy(payload.begin(), payload.end(), ak_msg.data.begin());
-        publishCanMessage(ak_msg);
+        publishCanMessage(ak_msg, *bus);
         break;
       }
       dbc_msg = can_messages["MITControlCmd"];
@@ -258,7 +307,7 @@ void CanNode::motorCMDCallback(const common_msgs::msg::MotorCmd::SharedPtr msg) 
                    can_msg);
       encodeSignal(findSignalByName(dbc_msg, "MIT_Torque"),
                    static_cast<int64_t>(packMitValue(msg->torque, p.t_min, p.t_max, 12)), can_msg);
-      publishCanMessage(can_msg);
+      publishCanMessage(can_msg, *bus);
       break;
     }
 
@@ -292,7 +341,7 @@ void CanNode::motorCMDCallback(const common_msgs::msg::MotorCmd::SharedPtr msg) 
       dbc_msg = can_messages["MotorDisableCmd"];
       // MotorDisableCmd has no signals, just send the CAN ID
       CanMessage can_msg = dbcCanMessage(dbc_msg, msg->motor_id);
-      publishCanMessage(can_msg);
+      publishCanMessage(can_msg, *bus);
       break;
     }
 
@@ -319,56 +368,77 @@ void CanNode::loadMitProfiles() {
     root = YAML::LoadFile(path);
   } catch (const std::exception& e) {
     RCLCPP_ERROR(this->get_logger(),
-                 "Failed to load MIT profiles from %s: %s. MIT_CONTROL "
-                 "commands will be refused for all motors.",
+                 "Failed to load MIT profiles from %s: %s. No motor has a bus: every "
+                 "command will be refused.",
                  path.c_str(), e.what());
     return;
   }
-  const YAML::Node motors = root["motors"];
-  if (!motors) {
-    RCLCPP_ERROR(this->get_logger(), "MIT profiles file %s has no 'motors' key", path.c_str());
+  if (!root["upper"] && !root["lower"]) {
+    RCLCPP_ERROR(this->get_logger(),
+                 "MIT profiles file %s has no 'upper' or 'lower' section. No motor has a bus: "
+                 "every command will be refused.",
+                 path.c_str());
     return;
   }
-  for (const auto& kv : motors) {
-    const int motor_id = std::stoi(kv.first.as<std::string>());
-    const YAML::Node n = kv.second;
-    MitProfile p;
-    p.p_min = n["p_min"].as<double>();
-    p.p_max = n["p_max"].as<double>();
-    p.v_min = n["v_min"].as<double>();
-    p.v_max = n["v_max"].as<double>();
-    p.t_min = n["t_min"].as<double>();
-    p.t_max = n["t_max"].as<double>();
-    p.kp_min = n["kp_min"].as<double>();
-    p.kp_max = n["kp_max"].as<double>();
-    p.kd_min = n["kd_min"].as<double>();
-    p.kd_max = n["kd_max"].as<double>();
-    p.model = n["model"] ? n["model"].as<std::string>() : std::string("?");
-    p.kt = n["kt"] ? n["kt"].as<double>() : 0.0;
-    const std::string family = n["family"] ? n["family"].as<std::string>() : std::string("ak");
-    if (!mitFamilyFromString(family, p.family)) {
-      RCLCPP_ERROR(this->get_logger(),
-                   "MIT profile for motor %d has unknown family '%s' (expected ak|gl2) -- "
-                   "skipping this motor; MIT_CONTROL for it will be refused.",
-                   motor_id, family.c_str());
-      continue;
+  // The section a motor is listed under is the bus it is sent on.
+  std::vector<int> duplicates;
+  for (const auto& [section, bus] : {std::pair<const char*, CanCore*>{"upper", &can_upper},
+                                     std::pair<const char*, CanCore*>{"lower", &can_lower}}) {
+    for (const auto& kv : root[section]) {
+      const int motor_id = std::stoi(kv.first.as<std::string>());
+      if (motor_buses_.count(motor_id)) {
+        duplicates.push_back(motor_id);
+      }
+      motor_buses_[motor_id] = bus;
+      const YAML::Node n = kv.second;
+      MitProfile p;
+      p.p_min = n["p_min"].as<double>();
+      p.p_max = n["p_max"].as<double>();
+      p.v_min = n["v_min"].as<double>();
+      p.v_max = n["v_max"].as<double>();
+      p.t_min = n["t_min"].as<double>();
+      p.t_max = n["t_max"].as<double>();
+      p.kp_min = n["kp_min"].as<double>();
+      p.kp_max = n["kp_max"].as<double>();
+      p.kd_min = n["kd_min"].as<double>();
+      p.kd_max = n["kd_max"].as<double>();
+      p.model = n["model"] ? n["model"].as<std::string>() : std::string("?");
+      p.kt = n["kt"] ? n["kt"].as<double>() : 0.0;
+      const std::string family = n["family"] ? n["family"].as<std::string>() : std::string("akv3");
+      if (!mitFamilyFromString(family, p.family)) {
+        RCLCPP_ERROR(this->get_logger(),
+                     "MIT profile for motor %d has unknown family '%s' (expected akv2|akv3|gl2) -- "
+                     "skipping this motor; MIT_CONTROL for it will be refused.",
+                     motor_id, family.c_str());
+        continue;
+      }
+      if (p.family == MitFamily::Akv3 && p.kt <= 0.0) {
+        RCLCPP_WARN(this->get_logger(),
+                    "AK motor %d has no 'kt' in mit_profiles.yaml: its feedback torque stays 0, so "
+                    "joint_command's mit_max_torque can never trip for it in MIT mode.",
+                    motor_id);
+      }
+      mit_profiles_[motor_id] = p;
+      RCLCPP_INFO(this->get_logger(), "Loaded MIT profile for motor %d (%s, family %s, %s bus)",
+                  motor_id, p.model.c_str(), family.c_str(), section);
     }
-    if (p.family == MitFamily::Ak && p.kt <= 0.0) {
-      RCLCPP_WARN(this->get_logger(),
-                  "AK motor %d has no 'kt' in mit_profiles.yaml: its feedback torque stays 0, so "
-                  "joint_command's mit_max_torque can never trip for it in MIT mode.",
-                  motor_id);
-    }
-    mit_profiles_[motor_id] = p;
-    RCLCPP_INFO(this->get_logger(), "Loaded MIT profile for motor %d (%s, family %s)", motor_id,
-                p.model.c_str(), family.c_str());
   }
 
-  // Both families reply on the master id: drop an AK profile whose id shares a GL II's low
+  // An id listed twice: which entry is the real drive is unknown, so refuse it entirely.
+  for (const int id : duplicates) {
+    RCLCPP_ERROR(this->get_logger(),
+                 "Motor %d is listed more than once in mit_profiles.yaml -- refusing every "
+                 "command to it until the duplicate is removed.",
+                 id);
+    mit_profiles_.erase(id);
+    motor_buses_.erase(id);
+  }
+
+  // akv2 and gl2 reply on the master id: drop an akv2 profile whose id shares a GL II's low
   // nibble, rather than misread its feedback.
   std::vector<int> ambiguous;
   for (const auto& [ak_id, ak] : mit_profiles_) {
-    if (ak.family != MitFamily::Ak) {
+    if (ak.family != MitFamily::Akv2) {
       continue;
     }
     for (const auto& [gl_id, gl] : mit_profiles_) {
@@ -410,6 +480,10 @@ CanMessage CanNode::dbcCanMessage(const dbcppp::IMessage* msg, int device_id) co
 }
 
 void CanNode::sendMitSpecialFrame(int motor_id, uint8_t code, const char* what) {
+  CanCore* bus = findBusForMotor(motor_id);
+  if (!bus) {
+    return;
+  }
   const auto it = mit_profiles_.find(motor_id);
   if (it == mit_profiles_.end()) {
     RCLCPP_ERROR(this->get_logger(),
@@ -418,7 +492,7 @@ void CanNode::sendMitSpecialFrame(int motor_id, uint8_t code, const char* what) 
                  what, motor_id);
     return;
   }
-  if (it->second.family == MitFamily::Ak) {
+  if (it->second.family == MitFamily::Akv3) {
     // AK V3 has no special frames.
     if (code == MIT_SPECIAL_SET_ZERO) {
       RCLCPP_ERROR(this->get_logger(),
@@ -438,26 +512,30 @@ void CanNode::sendMitSpecialFrame(int motor_id, uint8_t code, const char* what) 
   const auto payload = mitSpecialFrame(code);
   std::copy(payload.begin(), payload.end(), can_msg.data.begin());
   RCLCPP_INFO(this->get_logger(), "MIT %s -> motor %d", what, motor_id);
-  publishCanMessage(can_msg);
+  publishCanMessage(can_msg, *bus);
 }
 
 // MIT feedback: a standard frame on the master id, outside the DBC. Byte 0 is the full motor id
-// (ak) or status << 4 | id nibble (gl2). Returns true if consumed.
+// (akv2) or status << 4 | id nibble (gl2). Returns true if consumed.
 bool CanNode::handleMitFeedback(const CanMessage& message) {
-  if (message.is_extended_id || static_cast<int>(message.id) != mit_master_id_ ||
-      message.data.size() < 8) {
+  if (message.is_extended_id || message.data.size() < 8) {
     return false;
   }
 
   const auto ak_it = mit_profiles_.find(static_cast<int>(message.data[0]));
-  if (ak_it != mit_profiles_.end() && ak_it->second.family == MitFamily::Ak) {
+  if (ak_it != mit_profiles_.end() && ak_it->second.family == MitFamily::Akv2 &&
+      static_cast<int>(message.id) == ak_it->first) {
     publishAkFeedback(ak_it->first, decodeAkFeedback(message.data.data(), ak_it->second));
     return true;
+  }
+  if (static_cast<int>(message.id) != mit_master_id_) {
+    return false;
   }
 
   const uint8_t id_nibble = message.data[0] & 0xF;
   const MitProfile* profile = nullptr;
   int motor_id = -1;
+
   for (const auto& [id, p] : mit_profiles_) {
     if (p.family == MitFamily::Gl2 && (id & 0xF) == id_nibble) {
       if (profile != nullptr) {
@@ -474,7 +552,7 @@ bool CanNode::handleMitFeedback(const CanMessage& message) {
   if (profile == nullptr) {
     RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
                          "MIT feedback on master id 0x%X for unknown motor (byte 0 = 0x%02X) -- "
-                         "no ak id or gl2 nibble matches (see config/mit_profiles.yaml)",
+                         "no akv2 id or gl2 nibble matches (see config/mit_profiles.yaml)",
                          mit_master_id_, message.data[0]);
     return true;
   }
@@ -508,10 +586,10 @@ void CanNode::publishAkFeedback(int motor_id, const MitAkFeedback& fb) {
   feedback_msg.velocity = static_cast<float>(fb.velocity);                // rad/s
   feedback_msg.current = 0.0f;
   feedback_msg.torque = static_cast<float>(fb.torque);
-  feedback_msg.temperature = static_cast<int8_t>(fb.motor_temp);
+  feedback_msg.temperature = static_cast<int8_t>(std::min(fb.motor_temp, 127));
   feedback_msg.error_code = static_cast<int8_t>(fb.error);
 
-  if (!mitStatusIsOk(fb.error, MitFamily::Ak)) {
+  if (!mitStatusIsOk(fb.error, MitFamily::Akv2)) {
     RCLCPP_ERROR_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
                           "Motor %d reports AK MIT error %d (%s)", motor_id, fb.error,
                           mitAkErrorName(fb.error));
@@ -531,10 +609,10 @@ void CanNode::publishFeedback(const common_msgs::msg::MotorFeedback& feedback_ms
   }
 }
 
-void CanNode::receiveCanMessages() {
+void CanNode::receiveCanMessages(CanCore& core) {
   std::vector<CanMessage> messages;
   CanMessage msg;
-  while (can_core.receiveMessage(msg)) {
+  while (core.receiveMessage(msg)) {
     messages.push_back(msg);
   }
 
@@ -566,7 +644,7 @@ void CanNode::receiveCanMessages() {
         // Servo frames carry current: derive torque for AK drives (read by mit_max_torque).
         feedback_msg.torque = 0.0f;
         const auto prof = mit_profiles_.find(device_id);
-        if (prof != mit_profiles_.end() && prof->second.family == MitFamily::Ak &&
+        if (prof != mit_profiles_.end() && prof->second.family == MitFamily::Akv3 &&
             prof->second.kt > 0.0) {
           feedback_msg.torque = static_cast<float>(feedback_msg.current * prof->second.kt);
         }
@@ -594,9 +672,20 @@ void CanNode::receiveCanMessages() {
   }
 }
 
-void CanNode::publishCanMessage(CanMessage& can_msg) {
+CanCore* CanNode::findBusForMotor(int motor_id) {
+  const auto it = motor_buses_.find(motor_id);
+  if (it == motor_buses_.end() || (it->second == &can_upper && !upper_initialized_) ||
+      (it->second == &can_lower && !lower_initialized_)) {
+    RCLCPP_ERROR_THROTTLE(get_logger(), *get_clock(), 1000,
+                          "Motor %d has no configured, available CAN bus", motor_id);
+    return nullptr;
+  }
+  return it->second;
+}
+
+void CanNode::publishCanMessage(CanMessage& can_msg, CanCore& core) {
   // Send the CAN message
-  if (can_core.sendMessage(can_msg)) {
+  if (core.sendMessage(can_msg)) {
     RCLCPP_DEBUG(this->get_logger(), "Sent CAN message: ID=0x%X", can_msg.id);
   } else {
     RCLCPP_ERROR(this->get_logger(), "Failed to send CAN message: ID=0x%X", can_msg.id);
