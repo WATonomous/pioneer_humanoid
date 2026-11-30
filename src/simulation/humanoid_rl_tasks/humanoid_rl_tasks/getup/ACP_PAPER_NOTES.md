@@ -70,7 +70,7 @@ What it took:
 
 Result (warm-started from stage 1; then 1,500 iterations at the measured torque limits above): 100% / 99.97% / 100%
 success on easy / medium / hard in training. Deterministic recordings: 15 of 15 takes end standing, 0.0-2.8 s after the
-start. Hit by a 10 kg ball at 9 m/s (`knockdown_viewer.py`), it gets up again every time, in ~1-2 s. The retrieved
+start. Hit by a 10 kg ball at 9 m/s (`knockdown.py`), it gets up again every time, in ~1-2 s. The retrieved
 frames grow less close during training (mean feature distance 1.1 -> 1.9): the policy gets up from states the library
 only roughly matches.
 
@@ -80,8 +80,8 @@ anything but flat ground; hardware.
 ## Tools (`tools/fall_recovery/`)
 
 `train_getup.sh` (train / play in the Isaac container), `train_summary.py` (log table), `replay_getups.py` (the cut
-get-ups, ten at once), `eval_getups.py` (per-get-up success, or a viewer), `record_recover.py` (four-camera videos),
-`knockdown_viewer.py`, `make_fall_pool.py`, `measure_torque.py`.
+get-ups, ten at once), `eval_getups.py` (a tracker's success per get-up), `knockdown.py` (the
+recovery policy hit by a ball, in a window or as a four-camera video), `make_fall_pool.py`, `measure_torque.py`.
 
 # Part 2: the ACP paper
 

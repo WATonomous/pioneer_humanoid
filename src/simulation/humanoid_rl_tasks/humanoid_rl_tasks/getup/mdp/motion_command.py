@@ -269,11 +269,8 @@ class MotionCommand(CommandTerm):
             return
         self._new_episode_noise(env_ids)
         seg = torch.randint(0, len(self.lib.seg_start), (len(env_ids),), device=self.device)
-        if self.cfg.fixed_segments:          # viewing: env i plays fixed_segments[i % n]; (-1,): segment i % S
-            fx = (torch.arange(self.num_envs, device=self.device) % len(self.lib.seg_start) if self.cfg.fixed_segments == (-1,)
-                  else torch.tensor(self.cfg.fixed_segments, device=self.device)[torch.arange(self.num_envs, device=self.device)
-                                                                              % len(self.cfg.fixed_segments)])
-            seg = fx[env_ids]
+        if self.cfg.segment_per_env:         # evaluation: env i always plays segment i
+            seg = env_ids % len(self.lib.seg_start)
         s, e = self.lib.seg_start[seg], self.lib.seg_end[seg]
         f = s + (self.init_phase[seg] * (e - s).float()).long()
         self.segment[env_ids], self.frame[env_ids], self.start_frame[env_ids] = seg, f, f.clone()
@@ -325,7 +322,7 @@ class MotionCommandCfg(CommandTermCfg):
     odom_drift_xy: float = 0.05
     odom_drift_z: float = 0.05
     initial_phase: float = 0.9
-    fixed_segments: tuple = ()            # see _start_tracking
+    segment_per_env: bool = False
     completion_phase: float = 0.99
     phase_step: float = 0.05
     max_initial_phase: float = 0.99
