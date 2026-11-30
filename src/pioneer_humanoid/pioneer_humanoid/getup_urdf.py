@@ -39,9 +39,9 @@ RANGE_FIXES = {
 # walking tasks' gains); read by getup.py and tools/fall_recovery/measure_torque.py
 SIM_MOTOR_GROUPS = {
     "hip_knee": ([r"Hip_F_.*", r"Knee_.*"], 200.0, 200.0, 5.0),
-    "hip_abd": ([r"Hip_A_.*"], 130.0, 150.0, 5.0),
+    "hip_abd": ([r"Hip_A_.*"], 120.0, 150.0, 5.0),
     "hip_rot": ([r"Hip_R_.*"], 120.0, 150.0, 5.0),
-    "ankle": ([r"Ankle_P_.*", r"Ankle_R_.*"], 80.0, 40.0, 2.0),
+    "ankle": ([r"Ankle_P_.*", r"Ankle_R_.*"], 72.0, 40.0, 2.0),
     "waist": ([r"waist_yaw"], 100.0, 100.0, 5.0),
     "neck": ([r"neck_.*"], 8.0, 10.0, 0.5),
     "shoulder": ([r".*_shoulder_pitch", r".*_shoulder_roll"], 60.0, 40.0, 2.0),
@@ -49,7 +49,7 @@ SIM_MOTOR_GROUPS = {
     "wrist": ([r".*_wrist_dev", r".*_wrist_flex"], 15.0, 10.0, 0.5),
 }
 
-# joint speed limit (rad/s) for every joint, instead of the URDF's (Hip_F / Knee 3.67, arms 6, ankles / Hip_A / Hip_R ~20):
+# joint speed limit (rad/s) for every joint, instead of the URDF's (Hip_F / Knee 3.67, Hip_A / Hip_R 7.85, ankles 10.3, arms 6):
 # effectively unlimited. Retargeted human get-ups reach 5-8 rad/s at p99 on the hips and knees.
 VELOCITY_LIMIT = 100.0
 

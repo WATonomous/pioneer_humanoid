@@ -82,20 +82,21 @@ LEG_ONLY_HUMANOID_CFG = ArticulationCfg(
         joint_vel={".*": 0.0},
     ),
     soft_joint_pos_limit_factor=0.9,
-    # effort and velocity limits are the motors' (URDF)
+    # effort and velocity limits are the motors' (URDF): AKH70-48 hip pitch and knee, AK80-64 KV80 hip roll and yaw,
+    # AK60-39 V3.0 KV80 ankles
     actuators={
         "legs": ImplicitActuatorCfg(
             joint_names_expr=["Hip_F_.*", "Hip_A_.*", "Hip_R_.*", "Knee_.*"],
-            effort_limit_sim={"Hip_F_.*": 222.0, "Hip_A_.*": 120.0, "Hip_R_.*": 60.0, "Knee_.*": 222.0},
-            velocity_limit_sim={"Hip_F_.*": 3.6652, "Hip_A_.*": 20.944, "Hip_R_.*": 20.42, "Knee_.*": 3.6652},
+            effort_limit_sim={"Hip_F_.*": 222.0, "Hip_A_.*": 120.0, "Hip_R_.*": 120.0, "Knee_.*": 222.0},
+            velocity_limit_sim={"Hip_F_.*": 3.6652, "Hip_A_.*": 7.854, "Hip_R_.*": 7.854, "Knee_.*": 3.6652},
             stiffness={"Hip_F_.*": 200.0, "Hip_A_.*": 150.0, "Hip_R_.*": 150.0, "Knee_.*": 200.0},
             damping=5.0,
             armature=0.01,
         ),
         "feet": ImplicitActuatorCfg(
             joint_names_expr=["Ankle_P_.*", "Ankle_R_.*"],
-            effort_limit_sim=60.0,
-            velocity_limit_sim=20.42,
+            effort_limit_sim=72.0,
+            velocity_limit_sim=10.262,
             stiffness=40.0,
             damping=2.0,
             armature=0.01,
