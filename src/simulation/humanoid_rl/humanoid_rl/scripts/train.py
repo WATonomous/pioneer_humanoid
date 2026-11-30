@@ -28,6 +28,11 @@ parser.add_argument("--task", type=str, default=None, help="Name of the task.")
 parser.add_argument("--seed", type=int, default=None, help="Seed used for the environment")
 parser.add_argument("--max_iterations", type=int, default=None,
                     help="RL Policy training iterations.")
+parser.add_argument("--critic_warmup", type=int, default=0,
+                    help="first N PPO iterations: the actor (mean and noise) is frozen, only the critic learns (the paper's "
+                         "stage-3 goal-reaching critic warmup: a new reward scale needs a value function before the policy moves)")
+parser.add_argument("--critic_warmup_lr", type=float, default=1.0e-3, help="critic learning rate during --critic_warmup")
+parser.add_argument("--max_noise_std", type=float, default=0.0, help="clamp the policy's action noise std to at most this (0: off)")
 parser.add_argument("--warm_start_checkpoint", type=str, default=None,
                     help="Policy checkpoint to warm-start from. Loads policy weights only; optimizer "
                          "and iteration counter start fresh (unlike --resume).")
@@ -55,6 +60,7 @@ simulation_app = app_launcher.app
 """Rest everything follows."""
 
 import gymnasium as gym
+import math
 import os
 import pickle
 import torch
@@ -181,6 +187,44 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
         print(f"[INFO]: Warm-starting policy from: {args_cli.warm_start_checkpoint}")
         runner.load(args_cli.warm_start_checkpoint, load_optimizer=False)
         runner.current_learning_iteration = 0
+
+    # critic warmup / noise cap: wrap the PPO update
+    if args_cli.critic_warmup > 0 or args_cli.max_noise_std > 0:
+        alg = runner.alg
+        policy = alg.policy
+        state = {"it": 0}
+        base_lr = alg.learning_rate
+        actor_params = list(policy.actor.parameters()) + [p for n, p in policy.named_parameters()
+                                                          if n in ("std", "log_std")]
+        orig_update = alg.update
+
+        def update():
+            it = state["it"]
+            state["it"] += 1
+            if args_cli.critic_warmup > 0 and it == 0:
+                for p in actor_params:
+                    p.requires_grad_(False)
+                for g in alg.optimizer.param_groups:
+                    g["lr"] = args_cli.critic_warmup_lr
+                print(f"[TRAIN] critic warmup: actor frozen for {args_cli.critic_warmup} iterations, critic lr "
+                      f"{args_cli.critic_warmup_lr:g}", flush=True)
+            if args_cli.critic_warmup > 0 and it == args_cli.critic_warmup:
+                for p in actor_params:
+                    p.requires_grad_(True)
+                alg.learning_rate = base_lr
+                for g in alg.optimizer.param_groups:
+                    g["lr"] = base_lr
+                print(f"[TRAIN] critic warmup done: actor unfrozen, lr {base_lr:g}", flush=True)
+            out = orig_update()
+            if args_cli.max_noise_std > 0:
+                with torch.no_grad():
+                    if hasattr(policy, "log_std"):
+                        policy.log_std.clamp_(max=math.log(args_cli.max_noise_std))
+                    elif hasattr(policy, "std"):
+                        policy.std.clamp_(max=args_cli.max_noise_std)
+            return out
+
+        alg.update = update
 
     # dump the configuration into log-directory
     dump_yaml(os.path.join(log_dir, "params", "env.yaml"), env_cfg)
