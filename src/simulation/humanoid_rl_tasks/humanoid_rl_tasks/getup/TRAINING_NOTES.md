@@ -161,9 +161,22 @@ stayed up (face up 1.3-1.4 s, face down 1.5-1.6 s, side 1.4-3.4 s, medium 1.5-2.
 2.5-3.5 m/s after every 2 s standing, it got up again every time (~1.5-4 s after landing). retrieve_dist grew 1.1 -> 1.9
 (the robot's states drift from the reference frames); not hurting yet.
 
+## Torque limits from measured use
+
+`measure_torque.py` on stage3d `model_5500.pt` (512 envs x 30 s of falls, deterministic): each group's applied torque
+stays far under the old caps except for impact spikes (99.9th percentile: hip/knee 157 of 444 Nm, hip_abd 109 of 240,
+hip_rot 101 of 120, ankle 63 of 120, waist 86 of 120, neck 6 of 10, shoulder 50 of 106; upper_arm 44 of 44 and wrist 12
+of 15). New caps (getup_urdf.GROUPS) = p99.9 + ~25%: hip/knee 200, hip_abd 130, hip_rot 120, ankle 80, waist 100,
+neck 8, shoulder 60, upper_arm 44, wrist 15. Hip/knee, hip_abd and shoulder are now at or under the URDF.
+
+stage3_lowtorque: warm-started from stage3d 5500 at the new caps (critic warmup 100, noise cap 0.35), 1500 it: easy
+100%, medium 99.97%, hard 100%, reward ~510 (as before), action_rate / contact_acc unchanged. Re-measured: every group
+under its cap 99.9% of the time, at the cap < 0.1%. Recorded (`model_1500.pt`, deterministic): 15 of 15 takes end
+standing (0.82-0.84 m), standing after 0.0-2.8 s; two dip below 0.7 m once after first reaching it.
+
 ## Open
 
-- Real-hardware transfer: not started (goes through the real-hardware-safety process). The sim robot has 2x URDF
-  torque, 15 Nm wrists and unlimited joint speed.
+- Real-hardware transfer: not started (goes through the real-hardware-safety process). The sim robot still has
+  unlimited joint speed, 15 Nm wrists and some groups above their URDF torque (see above).
 - The viewer runs ~0.4x real time with one robot (Isaac Lab per-step overhead on the shared desktop).
 - Clean the failing get-ups, or a learned planner, if stage 3 needs better contact targets.
