@@ -1,6 +1,6 @@
 """Isaac Lab config of the fall-recovery humanoid (the URDF itself: getup_urdf.py, shared with the GMR retargeting).
 
-Every joint actuated but the fingers (a fixed fist), torque limits and PD gains per motor group (getup_urdf.GROUPS),
+Every joint actuated but the fingers (a fixed fist), torque limits and PD gains per motor group (getup_urdf.SIM_MOTOR_GROUPS),
 joint speeds unlimited, a standing default pose.
 Import only after Isaac Sim's AppLauncher has started (it pulls in isaaclab / pxr).
 """
@@ -11,7 +11,7 @@ import os
 from isaaclab.actuators import DelayedPDActuatorCfg, ImplicitActuatorCfg
 from isaaclab.assets.articulation import ArticulationCfg
 
-from .getup_urdf import GROUPS, OUT, VELOCITY_LIMIT, getup_urdf
+from .getup_urdf import OUT, SIM_MOTOR_GROUPS, VELOCITY_LIMIT, getup_urdf
 from .leg_only import LEG_ONLY_HUMANOID_CFG
 
 
@@ -24,7 +24,7 @@ def getup_cfg(delay_steps: tuple[int, int] | None = None, soft_limit_factor: flo
     paper's 0-20 ms is (0, 4) at 200 Hz); None: implicit PD, no delay (cheaper: viewers, fall-pool generation)."""
     path = getup_urdf()
     actuators = {}
-    for group, (exprs, effort, kp, kd) in GROUPS.items():
+    for group, (exprs, effort, kp, kd) in SIM_MOTOR_GROUPS.items():
         if delay_steps is None:
             actuators[group] = ImplicitActuatorCfg(joint_names_expr=exprs, effort_limit_sim=effort,
                                                    velocity_limit_sim=VELOCITY_LIMIT, stiffness=kp, damping=kd, armature=0.01)

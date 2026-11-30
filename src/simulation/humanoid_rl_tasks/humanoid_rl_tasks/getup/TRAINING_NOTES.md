@@ -6,7 +6,7 @@ The paper trains stage 1 for ~1 day on 3x RTX 4090 (36k envs); we ran 4,096 envs
 ## Robot
 
 Whole-body Pioneer, 29 DoF (fingers fixed), hips widened (Hip_F -35..140, Hip_A -30..60, Hip_R +-90 deg), elbow -125..0
-(the asset URDF's +90 bends it backwards), joint speed unlimited. Torque limits per group (`getup_urdf.GROUPS`), set from
+(the asset URDF's +90 bends it backwards), joint speed unlimited. Torque limits per group (`getup_urdf.SIM_MOTOR_GROUPS`), set from
 `measure_torque.py` (99.9th percentile of the applied torque over 512 envs x 30 s of falls, plus ~25%):
 
 | group | URDF (Nm) | needed (Nm) | sim limit (Nm) |

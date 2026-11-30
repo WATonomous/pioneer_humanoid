@@ -37,7 +37,7 @@ RANGE_FIXES = {
 
 # motor groups: joint regexes, torque limit (Nm, from measured use: TRAINING_NOTES.md), PD stiffness and damping (the
 # walking tasks' gains); read by getup.py and tools/fall_recovery/measure_torque.py
-GROUPS = {
+SIM_MOTOR_GROUPS = {
     "hip_knee": ([r"Hip_F_.*", r"Knee_.*"], 200.0, 200.0, 5.0),
     "hip_abd": ([r"Hip_A_.*"], 130.0, 150.0, 5.0),
     "hip_rot": ([r"Hip_R_.*"], 120.0, 150.0, 5.0),

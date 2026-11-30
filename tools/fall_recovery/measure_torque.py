@@ -28,7 +28,7 @@ from isaaclab_tasks.utils import parse_env_cfg  # noqa: E402
 
 import humanoid_rl_tasks  # noqa: E402,F401
 from humanoid_rl_tasks.getup.agents.rsl_rl_ppo_cfg import GetupRecoverPPORunnerCfg  # noqa: E402
-from pioneer_humanoid.getup_urdf import GROUPS  # noqa: E402
+from pioneer_humanoid.getup_urdf import SIM_MOTOR_GROUPS  # noqa: E402
 
 
 def main():
@@ -57,7 +57,7 @@ def main():
     print(f"\n[torque] {args.checkpoint}\n[torque] {args.num_envs} envs x {args.seconds:g} s of fall episodes "
           f"({tau.shape[0]} samples per joint)")
     print(f"[torque] {'group':10s} {'cap':>6s} {'p50':>6s} {'p99':>6s} {'p99.9':>6s} {'max':>6s} {'at cap':>7s}  worst joint")
-    for g, (exprs, *_) in GROUPS.items():
+    for g, (exprs, *_) in SIM_MOTOR_GROUPS.items():
         idx = [i for i, n in enumerate(names) if any(re.fullmatch(e, n) for e in exprs)]
         t = tau[:, idx]
         c = cap[idx].max().item()
