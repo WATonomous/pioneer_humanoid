@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+from itertools import islice
 from pathlib import Path
 
 import mujoco
@@ -10,14 +11,26 @@ import numpy as np
 import torch
 from humanoid_mujoco_scenes.rubiks_cube.scene import REST_Z
 
-from eval_rubiks_retarget import CUBE, RetargetedACT, SceneEnv, cube_yaw, load_policy, predict_act_chunk, rollout, summarize
 from eval_rubiks_poses import perturb_start
+from eval_rubiks_retarget import (
+    CONTROL_STEPS,
+    CUBE,
+    RetargetedTrajectory,
+    SceneEnv,
+    cube_yaw,
+    load_policy,
+    predict_action_chunk,
+    rollout,
+    summarize,
+)
 
 
 EGO_SIZE = (480, 640)
 TRAIN_SEEDS = range(51000, 51800)
 DEV_SEEDS = range(53000, 53100)
 TEST_SUITES = {"original_range": (range(55000, 55100), 1), "wide_range": (range(56000, 56100), 3)}
+DEVELOPMENT_SUITES = {"original_range": (DEV_SEEDS[:20:2], 1), "wide_range": (DEV_SEEDS[1:20:2], 3)}
+REFERENCE_STEPS = 100
 
 
 def set_start(env: SceneEnv, seed: int, scale: int) -> dict:
@@ -128,22 +141,37 @@ def fit(output: Path) -> None:
     print(json.dumps(report["development"]), flush=True)
 
 
-def evaluate(output: Path, policy_path: str) -> None:
-    with np.load(output / "ego-pose.npz") as model:
+def evaluate(output: Path, policy_path: str, pose_model: Path, device: torch.device, split: str) -> None:
+    with np.load(pose_model) as model:
         center, scale, weights = model["center"], model["scale"], model["weights"]
         quadratic = bool(model["quadratic"].item())
-    report = {"policy": policy_path}
+    report = {"policy": policy_path, "device": str(device), "split": split, "reference_steps": REFERENCE_STEPS}
     weights_path = Path(policy_path) / "model.safetensors"
     if weights_path.is_file():
         with weights_path.open("rb") as weights_file:
             report["checkpoint_sha256"] = hashlib.file_digest(weights_file, "sha256").hexdigest()
-    device = torch.device("cpu")
     policy, pre, post = load_policy(policy_path, str(device))
+    config = policy.config
+    if config.type not in ("act", "pi05"):
+        raise ValueError(f"Expected a cube ACT or pi05 checkpoint, got {config.type!r}")
+    if tuple(config.output_features["action"].shape) != (7,):
+        raise ValueError("The cube controller expects six joint targets and one gripper command")
+    if not 1 <= config.n_action_steps <= config.chunk_size:
+        raise ValueError("The number of actions executed per chunk must be between one and the chunk size")
+    if config.type == "act" and (config.temporal_ensemble_coeff is not None or config.n_action_steps != REFERENCE_STEPS):
+        raise ValueError("The ACT baseline requires 100 actions and temporal ensembling disabled")
+    report.update(policy_type=config.type, action_steps=config.n_action_steps)
     cameras = {
         key.removeprefix("observation.images."): tuple(feature.shape[1:])
-        for key, feature in policy.config.image_features.items()
+        for key, feature in config.image_features.items()
     }
+    if cameras.get("ego") != EGO_SIZE:
+        raise ValueError(f"The cube pose estimator requires a {EGO_SIZE[1]}×{EGO_SIZE[0]} ego camera")
     env = SceneEnv(CUBE, cameras)
+
+    def policy_actions():
+        while True:
+            yield from predict_action_chunk(env, policy, pre, post, device)
 
     def camera_actions():
         features = (image_features(ego_frame(env)) - center) / scale
@@ -153,9 +181,17 @@ def evaluate(output: Path, policy_path: str) -> None:
 
     try:
         env.reset(0)
-        retargeted = RetargetedACT(env, predict_act_chunk(env, policy, pre, post, device))
+        policy.reset()
+        torch.manual_seed(0)
+        reference_actions = []
+        for action in islice(policy_actions(), REFERENCE_STEPS):
+            reference_actions.append(action)
+            env.step(action, CONTROL_STEPS)
+        env.reset(0)
+        retargeted = RetargetedTrajectory(env, np.stack(reference_actions))
         reports = {}
-        for name, (seeds, pose_scale) in TEST_SUITES.items():
+        suites = TEST_SUITES if split == "test" else DEVELOPMENT_SUITES
+        for name, (seeds, pose_scale) in suites.items():
             env.reset(0)
             actions, _ = camera_actions()
             reference = rollout(env, actions)
@@ -187,7 +223,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("phase", choices=("fit", "evaluate"))
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--policy", help="ACT pretrained_model directory for evaluate")
+    parser.add_argument("--policy", help="LeRobot ACT or pi05 pretrained_model directory for evaluate")
+    parser.add_argument("--pose-model", type=Path, help="Pose estimator for evaluate (default: ego-pose.npz in --output)")
+    parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    parser.add_argument("--split", choices=("development", "test"), default="test")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     if args.phase == "fit":
@@ -195,7 +234,7 @@ def main() -> None:
     elif not args.policy:
         parser.error("evaluate requires --policy")
     else:
-        evaluate(args.output, args.policy)
+        evaluate(args.output, args.policy, args.pose_model or args.output / "ego-pose.npz", torch.device(args.device), args.split)
 
 
 if __name__ == "__main__":

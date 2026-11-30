@@ -33,8 +33,8 @@ def cube_yaw(data: mujoco.MjData, cube: int) -> float:
     return float(np.arctan2(rotation[1, 0], rotation[0, 0]))
 
 
-class RetargetedACT:
-    """Replay ACT's nominal grasp in the frame of the cube at the start of the trial."""
+class RetargetedTrajectory:
+    """Replay a nominal grasp in the frame of the cube at the start of the trial."""
 
     def __init__(self, env: SceneEnv, reference_actions: np.ndarray):
         self.env = env
@@ -149,10 +149,13 @@ def summarize(trials: list[dict], reference: dict) -> dict:
 
 
 @torch.inference_mode()
-def predict_act_chunk(env: SceneEnv, policy, pre, post, device: torch.device) -> np.ndarray:
+def predict_action_chunk(env: SceneEnv, policy, pre, post, device: torch.device) -> np.ndarray:
     observation = pre(prepare_observation_for_inference(env.observe(), device, TASK))
     actions = policy.predict_action_chunk(observation)[:, : policy.config.n_action_steps]
-    return np.stack([post(action).reshape(-1).cpu().numpy() for action in actions.transpose(0, 1)])
+    targets = np.stack([post(action).reshape(-1).float().cpu().numpy() for action in actions.transpose(0, 1)])
+    if not np.isfinite(targets).all():
+        raise ValueError("The policy produced nonfinite joint or gripper targets")
+    return targets
 
 
 def main() -> None:
@@ -180,11 +183,11 @@ def main() -> None:
 
     def act_actions() -> Iterator[np.ndarray]:
         while True:
-            yield from predict_act_chunk(env, policy, pre, post, device)
+            yield from predict_action_chunk(env, policy, pre, post, device)
 
     try:
         env.reset(0)
-        retargeted = RetargetedACT(env, predict_act_chunk(env, policy, pre, post, device))
+        retargeted = RetargetedTrajectory(env, predict_action_chunk(env, policy, pre, post, device))
         controllers = {"retargeted": retargeted.actions_for_start}
         if args.compare_act:
             controllers["act"] = act_actions

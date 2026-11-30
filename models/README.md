@@ -7,7 +7,7 @@ Frozen policy and perception baselines checked in for reuse.
 | `push/` | `Isaac-Bimanual-Push-Block-v0` | teacher policy (`model_1499.pt`) for the vision-distillation run |
 | `push_distill/` | `Isaac-Bimanual-Push-Block-Distill-v0` | distilled vision student (`student_699.pt`) |
 | `pioneer_hand_cube/` | `Isaac-Repose-Cube-PioneerHand-v0` | in-hand reorientation (`model_6600.pt`) |
-| `rubiks_camera_pose/` | MuJoCo `rubiks_cube` | ego-camera cube pose estimator (`ego-pose.npz`) for ACT retargeting ([evaluation and checkpoint](../src/robot_learning/rubiks_cube.md)) |
+| `rubiks_camera_pose/` | MuJoCo `rubiks_cube` | ego-camera cube pose estimator (`ego-pose.npz`) and learned corrections to a recorded π₀.₅ trajectory (`pi05-residual-bandit.npz`) ([evaluation and checkpoints](../src/robot_learning/rubiks_cube.md)) |
 | `pioneer_humanoid_flat/` | `Isaac-Locomotion-Flat-PioneerHumanoid-v0` | flat-ground walking (`model_3900.pt`) |
 | `pioneer_humanoid_rough/` | `Isaac-Locomotion-Rough-PioneerHumanoid-v0` | rough-terrain walking (`model_2999.pt`) |
 | `pioneer_leg_only_flat/` | `Isaac-Locomotion-Flat-PioneerLegOnly-v0` | Pioneer leg-only humanoid, flat-ground walking (`model_2999.pt`) |

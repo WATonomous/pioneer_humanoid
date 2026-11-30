@@ -9,7 +9,6 @@ import mujoco
 import numpy as np
 import torch
 from humanoid_robot_learning.sim.evaluate import CONTROL_DT, HOLD_S, SceneEnv, load_policy, wilson
-from lerobot.utils.control_utils import predict_action
 
 
 FPS = 25
@@ -45,6 +44,8 @@ def perturb_start(env: SceneEnv, seed: int, mode: str) -> dict:
 
 
 def main() -> None:
+    from lerobot.utils.control_utils import predict_action
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--policy", required=True)
     parser.add_argument("--episodes", type=int, default=40)

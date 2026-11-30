@@ -23,7 +23,11 @@ for checkpoint in "$@"; do
   POLICIES+=("$(realpath "$checkpoint")")
 done
 TRAIN_STORAGE="${TRAIN_STORAGE:-/mnt/wato-drive2/$USER/pioneer-training}"
-VENV_DIR="${VENV_DIR:-$TRAIN_STORAGE/venv-lerobot043}"
+if [[ "${CAMERA_RETARGET:-0}" == 1 ]]; then
+  VENV_DIR="${VENV_DIR:-$TRAIN_STORAGE/venv-lerobot070}"
+else
+  VENV_DIR="${VENV_DIR:-$TRAIN_STORAGE/venv-lerobot043}"
+fi
 PYTHON="$VENV_DIR/bin/python"
 RESULTS="$TRAIN_STORAGE/eval/rubiks-$SLURM_JOB_ID"
 SOURCE="$RESULTS/sim-source"
@@ -44,6 +48,19 @@ export HF_HOME="$TRAIN_STORAGE/huggingface"
 export TORCH_HOME="$TRAIN_STORAGE/torch"
 export MUJOCO_GL=egl
 export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"
+
+if [[ "${CAMERA_RETARGET:-0}" == 1 ]]; then
+  # The pi05 environment already includes MuJoCo and its own Transformers version.
+  export PYTHONPATH="$SOURCE/src/robot_learning:$SOURCE/src/pioneer_humanoid:$SOURCE/src/simulation/mujoco_scenes"
+  for index in "${!POLICIES[@]}"; do
+    "$PYTHON" scripts/training/train_rubiks_camera_pose.py evaluate \
+      --policy "${POLICIES[index]}" --device cuda --split "${CAMERA_SPLIT:-test}" \
+      --pose-model models/rubiks_camera_pose/ego-pose.npz --output "$RESULTS/camera-$((index + 1))"
+  done
+  echo "Rollout results directory: $RESULTS"
+  exit 0
+fi
+
 # Keep simulator-only dependencies out of the training environment.
 "$PYTHON" -m pip install --no-compile --target "$DEPS" \
   --constraint "$TRAIN_STORAGE/requirements-resolved.txt" \
