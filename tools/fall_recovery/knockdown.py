@@ -1,6 +1,6 @@
 """The get-up policy against a ball. The robot starts fallen; once it has stood for --stand_s, a large bouncy ball (a rigid
 body, restitution 0.9) is thrown at its chest from a random direction, it goes over and gets up again. A throw that doesn't
-knock it down is followed by a 25% faster one. The policy runs on (no resets), deterministic, observation noise off,
+knock it down is followed by a 25% faster one. With --balls N, N balls come at once from about the same direction. The policy runs on (no resets), deterministic, observation noise off,
 contact targets from the retrieval planner.
 
   window:  isaaclab.sh -p tools/fall_recovery/knockdown.py --checkpoint <model.pt> --device cpu
@@ -23,6 +23,7 @@ parser.add_argument("--seconds", type=float, default=60.0, help="--record: lengt
 parser.add_argument("--single_view", action="store_true", help="--record: one 1280x720 camera instead of the 2x2 grid")
 parser.add_argument("--stand_s", type=float, default=2.0, help="standing this long -> throw")
 parser.add_argument("--balls", type=int, default=1, help="balls thrown at once, each from its own direction")
+parser.add_argument("--spread", type=float, default=40.0, help="deg: the balls' directions around the throw's")
 parser.add_argument("--ball_radius", type=float, default=0.4)
 parser.add_argument("--ball_mass", type=float, default=10.0)
 parser.add_argument("--ball_speed", type=float, default=9.0, help="m/s")
@@ -103,12 +104,13 @@ def make_env():
 
 
 def throw(robot, balls, misses):
-    """each ball onto the robot's chest, on an arc, from a random direction; returns the speed"""
+    """the balls onto the robot's chest, on arcs, from one random direction (each within +-spread/2); returns the speed"""
     dev = robot.device
     speed = args.ball_speed * 1.25 ** misses
     rp = robot.data.root_pos_w[:1]
+    heading = torch.rand(1, device=dev) * 2 * math.pi
     for i, ball in enumerate(balls):
-        ang = torch.rand(1, device=dev) * 2 * math.pi
+        ang = heading + math.radians(args.spread) * (torch.rand(1, device=dev) - 0.5)
         start = rp + args.throw_from * torch.stack([torch.cos(ang), torch.sin(ang), torch.zeros_like(ang)], -1)
         start[:, 2] = 1.4 + (0.15 * i) % 0.9           # spread the launch heights
         target = rp + torch.tensor([0.0, 0.0, 0.25], device=dev)    # above the centre of mass, so it tips over
