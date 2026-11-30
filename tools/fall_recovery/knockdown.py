@@ -22,6 +22,7 @@ parser.add_argument("--record", default="", help="write an mp4 here instead of s
 parser.add_argument("--seconds", type=float, default=60.0, help="--record: length")
 parser.add_argument("--single_view", action="store_true", help="--record: one 1280x720 camera instead of the 2x2 grid")
 parser.add_argument("--stand_s", type=float, default=2.0, help="standing this long -> throw")
+parser.add_argument("--balls", type=int, default=1, help="balls thrown at once, each from its own direction")
 parser.add_argument("--ball_radius", type=float, default=0.4)
 parser.add_argument("--ball_mass", type=float, default=10.0)
 parser.add_argument("--ball_speed", type=float, default=9.0, help="m/s")
@@ -66,15 +67,9 @@ def views():
     return SINGLE_VIEW if args.single_view else VIEWS
 
 
-def make_env():
-    cfg = parse_env_cfg(args.task, device=args.device, num_envs=1, use_fabric=True)
-    cfg.observations.policy.enable_corruption = False
-    cfg.commands.motion.track_prob = 0.0
-    cfg.episode_length_s = 1.0e6
-    # implicit PD, no actuation delay: half the per-step cost, and zero delay is within what the policy was trained on
-    cfg.scene.robot = getup_cfg().replace(prim_path="{ENV_REGEX_NS}/Robot")
-    cfg.scene.ball = RigidObjectCfg(
-        prim_path="{ENV_REGEX_NS}/Ball",
+def ball_cfg(b):
+    return RigidObjectCfg(
+        prim_path=f"{{ENV_REGEX_NS}}/Ball_{b}",
         spawn=sim_utils.SphereCfg(
             radius=args.ball_radius,
             rigid_props=sim_utils.RigidBodyPropertiesCfg(),
@@ -84,7 +79,19 @@ def make_env():
             physics_material=sim_utils.RigidBodyMaterialCfg(static_friction=0.6, dynamic_friction=0.5, restitution=0.9,
                                                             restitution_combine_mode="max"),
             visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(1.0, 0.15, 0.55))),
-        init_state=RigidObjectCfg.InitialStateCfg(pos=(3.0, 3.0, args.ball_radius)))
+        init_state=RigidObjectCfg.InitialStateCfg(pos=(3.0 + 2.5 * args.ball_radius * b, 3.0, args.ball_radius)))
+
+
+def make_env():
+    cfg = parse_env_cfg(args.task, device=args.device, num_envs=1, use_fabric=True)
+    cfg.observations.policy.enable_corruption = False
+    cfg.commands.motion.track_prob = 0.0
+    cfg.episode_length_s = 1.0e6
+    # implicit PD, no actuation delay: half the per-step cost, and zero delay is within what the policy was trained on
+    cfg.scene.robot = getup_cfg().replace(prim_path="{ENV_REGEX_NS}/Robot")
+    for b in range(args.balls):
+        setattr(cfg.scene, f"ball_{b}", ball_cfg(b))
+
     if args.record:
         h, w = (720, 1280) if args.single_view else (480, 640)
         for k in views():
@@ -95,21 +102,22 @@ def make_env():
     return gym.make(args.task, cfg=cfg)
 
 
-def throw(robot, ball, misses):
-    """the ball onto the robot's chest, on an arc, from a random direction; returns the speed"""
+def throw(robot, balls, misses):
+    """each ball onto the robot's chest, on an arc, from a random direction; returns the speed"""
     dev = robot.device
-    ang = torch.rand(1, device=dev) * 2 * math.pi
-    rp = robot.data.root_pos_w[:1]
-    start = rp + args.throw_from * torch.stack([torch.cos(ang), torch.sin(ang), torch.zeros_like(ang)], -1)
-    start[:, 2] = 1.4
-    target = rp + torch.tensor([0.0, 0.0, 0.25], device=dev)        # above the centre of mass, so it tips over
     speed = args.ball_speed * 1.25 ** misses
-    T = (target - start)[:, :2].norm(dim=-1) / speed
-    v = (target - start) / T[:, None]
-    v[:, 2] += 0.5 * 9.81 * T
-    spin = torch.cross(v, torch.tensor([[0.0, 0.0, 1.0]], device=dev), dim=-1) * 0.5
-    ball.write_root_pose_to_sim(torch.cat([start, torch.tensor([[1.0, 0, 0, 0]], device=dev)], -1))
-    ball.write_root_velocity_to_sim(torch.cat([v, spin], -1))
+    rp = robot.data.root_pos_w[:1]
+    for i, ball in enumerate(balls):
+        ang = torch.rand(1, device=dev) * 2 * math.pi
+        start = rp + args.throw_from * torch.stack([torch.cos(ang), torch.sin(ang), torch.zeros_like(ang)], -1)
+        start[:, 2] = 1.4 + (0.15 * i) % 0.9           # spread the launch heights
+        target = rp + torch.tensor([0.0, 0.0, 0.25], device=dev)    # above the centre of mass, so it tips over
+        T = (target - start)[:, :2].norm(dim=-1) / speed
+        v = (target - start) / T[:, None]
+        v[:, 2] += 0.5 * 9.81 * T
+        spin = torch.cross(v, torch.tensor([[0.0, 0.0, 1.0]], device=dev), dim=-1) * 0.5
+        ball.write_root_pose_to_sim(torch.cat([start, torch.tensor([[1.0, 0, 0, 0]], device=dev)], -1))
+        ball.write_root_velocity_to_sim(torch.cat([v, spin], -1))
     return speed
 
 
@@ -124,7 +132,8 @@ def main():
     runner = OnPolicyRunner(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
     runner.load(args.checkpoint)
     policy = runner.get_inference_policy(device=uenv.device)
-    robot, ball, dev, dt = uenv.scene["robot"], uenv.scene["ball"], uenv.device, uenv.step_dt
+    robot, dev, dt = uenv.scene["robot"], uenv.device, uenv.step_dt
+    balls = [uenv.scene[f"ball_{b}"] for b in range(args.balls)]
 
     if args.record:
         import cv2
@@ -169,10 +178,10 @@ def main():
                       f"{sum(rises) / len(rises):.1f} s)", flush=True)
             stand_t = stand_t + dt if standing else 0.0
             if stand_t >= args.stand_s and since_throw > 1.5:
-                speed = throw(robot, ball, misses)
+                speed = throw(robot, balls, misses)
                 stand_t, since_throw = 0.0, 0.0
                 throws, misses = throws + 1, misses + 1
-                print(f"[knock] ball {throws} at {speed:.1f} m/s", flush=True)
+                print(f"[knock] throw {throws}: {args.balls} ball(s) at {speed:.1f} m/s", flush=True)
 
             p = robot.data.root_pos_w[0]
             cam = p.clone() if cam is None else cam + 0.08 * (p - cam)     # smoothed, so a hit doesn't whip the view
@@ -189,7 +198,7 @@ def main():
                         tiles.append(img)
                     grid = tiles[0] if args.single_view else np.concatenate(
                         [np.concatenate(tiles[:2], 1), np.concatenate(tiles[2:], 1)], 0)
-                    cv2.putText(grid, f"t={t:5.1f}s  base height {z:.2f} m  balls {throws}  get-ups {len(rises)}",
+                    cv2.putText(grid, f"t={t:5.1f}s  base height {z:.2f} m  throws {throws}  get-ups {len(rises)}",
                                 (10, grid.shape[0] - 14), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 0), 2)
                     writer.append_data(grid)
                 continue
@@ -211,7 +220,7 @@ def main():
                 time.sleep(lag)
     if args.record:
         writer.close()
-        print(f"[knock] {args.seconds:g} s, {throws} balls, {len(rises)} get-ups -> {args.record}", flush=True)
+        print(f"[knock] {args.seconds:g} s, {throws} throws, {len(rises)} get-ups -> {args.record}", flush=True)
         os._exit(0)                  # app.close() can hang for minutes holding the GPU; the video is written
 
 
