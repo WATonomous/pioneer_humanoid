@@ -17,6 +17,26 @@ Running log: what was tried, the numbers, what it means. Newest at the bottom.
 - **Baseline (no policy)**: stiff PD chasing the reference joints (`tools/fall_recovery/replay_motion.py --physics`):
   joints within 2 deg, but the body leaves the reference within 1-2 s of every fall or rise (root error 1-3 m).
 
+## Phase 0: is the robot strong enough? (before any training)
+
+One-off checks, run once; the scripts are not kept (they're in this branch's history: `phase0_feasibility.py`,
+`joint_sweep.py`, `run_phase0.sh`, before the PR cleanup).
+
+- **Static holds**: 13 key get-up poses (crouch, prone on forearms, knee / full push-up, all fours, kneeling, half
+  kneel, lunge, deep squats, long sit, sitting on the hands) dropped onto the floor and held by stiff PD, peak torque
+  reported as a multiple of the URDF limit, at 1x / 2x / 10x torque, with the URDF hips and with them unlocked.
+  - At the URDF torque (1x) the **wrists saturate in every hand-supported pose** (push-ups, all fours, long sit,
+    sitting on the hands fail). Everything else held.
+  - Uncapped (10x), hand-supported poses need the wrists at **2.4-5.7x** the URDF limit (worst: sitting with the hands
+    behind, a lunge on one hand, all fours with a foot forward). Apart from the wrists the worst demand is ~2x (ankle
+    pitch in a half kneel, shoulder in a lunge); most joints stay under 0.5x.
+  - Hence the settings: 2x URDF torque everywhere, **wrists 15 Nm**.
+- **Open-loop get-up sequences** (keyframes played without feedback) failed in every condition. Not evidence of
+  infeasibility: nothing balances them.
+- **Joint sweep** (fixed base, every joint through its range): every limit made it through the URDF import as edited
+  (hips unlocked: Hip_F -35..140, Hip_A -30..60, Hip_R +-90). It showed the elbow at -125..+90 (the asset URDF's +90 is a
+  mistake: it bends the wrong way); `pioneer_humanoid.getup_urdf` sets it to -125..0. The asset URDF itself is unchanged.
+
 ## probe1: 2048 envs, 1500 iterations (fresh)
 
 Hypothesis: the contact-conditioned tracker learns at all (init phase falls from 0.9, episodes lengthen, tracking-lost
