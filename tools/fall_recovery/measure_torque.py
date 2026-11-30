@@ -71,4 +71,5 @@ def main():
 
 if __name__ == "__main__":
     main()
-    app.close()
+    import os
+    os._exit(0)          # Isaac's app.close() can hang for minutes holding the GPU; the results are already printed
