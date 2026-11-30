@@ -161,6 +161,7 @@ def main() -> None:
     p.add_argument("--policy", required=True, help="pretrained_model directory of a LeRobot checkpoint")
     p.add_argument("--episodes", type=int, default=40)
     p.add_argument("--seed", type=int, default=1000, help="layout seed of the first episode")
+    p.add_argument("--seed_policy", action="store_true", help="seed PyTorch policy sampling with each episode's layout seed")
     p.add_argument("--max_s", type=float, default=40.0, help="time limit per episode (sim seconds)")
     p.add_argument("--fps", type=int, default=25, help="the training dataset's frame rate")
     p.add_argument("--task", default=None, help="task text (default: the scene's step instruction, else the training dataset's task)")
@@ -196,6 +197,8 @@ def main() -> None:
     for i in range(args.episodes):
         seed = args.seed + i
         env.reset(seed)
+        if args.seed_policy:
+            torch.manual_seed(seed)
         policy.reset()
         frames, held, ok = [], 0.0, False
         motion = MotionMetrics(env.data.xpos[env.wrist_body], env.data.qpos[env.arm_qpos]) if args.metrics_json else None
@@ -230,6 +233,7 @@ def main() -> None:
             "policy": args.policy,
             "fps": args.fps,
             "max_episode_s": args.max_s,
+            "policy_seed_per_episode": args.seed_policy,
             "success_hold_s": HOLD_S,
             "success_count": successes,
             "episode_count": args.episodes,

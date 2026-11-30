@@ -118,6 +118,19 @@ Travel uses the simulated wrist-link and arm joint positions from reset through 
 the same scene, robot, seeds, frame rate and time limit for both runs. Report success across all layouts and compare travel and time
 on the seeds where both variants succeeded.
 
+To evaluate automatically during training, use `python -m humanoid_robot_learning.train` with the same packages needed by the
+standalone MuJoCo evaluator. Add, for example, `--sim_eval_scene=peg_insert --sim_eval_task='insert the peg into the hole'`
+to an ACT run. The training loop waits for evaluation after each checkpoint save (`--save_freq`). Each evaluation uses the same
+layout and policy seeds, writes a report under `<run>/sim_eval/`, and lists the selected checkpoint in `<run>/sim_eval/best.json`.
+
+Selection prioritizes the number of verified successes. With equal success counts, it compares wrist travel, then arm joint travel,
+on layouts both checkpoints completed. A tie with no shared successes keeps the earlier selection. The LeRobot optimizer continues
+to train on demonstrations. Use a separate test suite for final evaluation after choosing a checkpoint.
+
+The evaluator defaults to 40 layouts starting at seed 1000 and CPU inference. Set `--sim_eval_episodes`, `--sim_eval_seed`, and
+`--sim_eval_device` to override them. Use `--sim_eval_fps` or `--sim_eval_max_s` to match the task. Pass the same evaluation settings
+when resuming a run so its checkpoint scores stay comparable.
+
 Sim rollout for a flow-matching policy (pi0 / pi0.5 / SmolVLA) on the push-block scene, driven with Real-Time Chunking (`humanoid_robot_learning/deploy/rtc_driver.py`): [`scripts/pioneer_push_eval_rtc.py`](scripts/pioneer_push_eval_rtc.py). It drives the 8dof left arm and expects a checkpoint trained on `config/pioneer_8dof_dataset_schema.yaml` (8 values: 7 joints + gripper; an old 6-DoF arm checkpoint is refused); `--dry_run` runs it without one. **The VLA is not hooked up yet**: no real checkpoint has been run through it, and its schema, camera keys and action space (absolute vs delta) still need matching. See the `TODO(VLA)` block in the script.
 
 ```bash
