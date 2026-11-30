@@ -112,12 +112,9 @@ RTX 3070: roughly 1/9 of the Stage 1 batch (288k transitions per GPU x 3 vs ours
   0.2 s, lookahead 1.5 s). Terrain-conditioned; not needed for our flat-floor task.
 - Get-up motion data: LAFAN1, retargeted and contact-labelled (Table S1). Terrains include getting up from face-up and face-down.
 
-## Networks
+## Networks and PPO (Tables S3, S6)
 
-- Actor/critics: MLP 512, 256, 128, ELU. Contact-conditioned tracker input 468 = 375 proprio history (5 steps) + 63 height + 27 contact
-  targets + 3 goal. Outputs 23 joints. Reference-following critic 353 inputs, goal-reaching critic 298.
-
-## PPO (Table S6)
+- Actor/critics: MLP 512, 256, 128, ELU. Tracker input 468 (375 proprio history, 63 height, 27 contact targets, 3 goal).
 
 - 24 steps/env/iteration, 5 epochs, 8 minibatches/epoch, clip 0.2, value coeff 1.0, max grad norm 1.0, gamma 0.99, lambda 0.95.
 - LR 1e-4 initial, KL-adaptive. Target KL 0.02 / 0.01 / 0.01 (stages 1/2/3). Entropy coeff 0.006 / 0.005 / 0.002.
@@ -133,17 +130,9 @@ RTX 3070: roughly 1/9 of the Stage 1 batch (288k transitions per GPU x 3 vs ours
 - Goal command: d_xy / max(|d_xy|, r) in body yaw frame, r = 0.3 m (reference following) or 0.5 m (goal reaching); relative heading wrapped
   to [-pi, pi). Reference target sampled uniformly 0.5-1.5 s ahead, capped at clip end.
 
-## Termination / success
+## Rewards (Table 3)
 
-- Reference-following success: reaching at least 90% of the clip duration. Goal-reaching: within 0.5 m horizontally and 0.1 m vertically of goal.
-
-## Rewards (Table 3) — see also `getup_env_cfg.py`
-
-Task terms (weights stage 1 / 2 / 3): track_base_pos 3.0, track_base_vel 1.0, track_joint_pos 2.5, track_joint_vel 0.5,
-track_contact_label 5.0 -> 5.0(1-eta) -> off, track_contact_pos_base 2.0 -> 2.0(1-eta) -> off, track_contact_pos_global 1.0 -> 1.0(1-eta) -> off,
-track_planned_contact 0 -> 1.5 eta -> 1.5. Stage 3 only: move2goal 40, standatgoal 20.
-Regularisation: action_rate -0.1, action_rate_2nd -0.05, joint_torque -1e-5, torque_limits -1e-3, dof_pos_limits -10 (cap 30, soft limits),
-dof_vel_limits -1 (0.9 of max), contact_acc -0.01 (cap 1e4). Stage 3 style: flat_orientation -10, stumbling -10, slippage -10, ang_vel_xy -0.1.
+As implemented in `getup_env_cfg.py` (stage 1: `RewardsCfg`, stage 3: `RecoverRewardsCfg`).
 
 ## What differs in our setup
 

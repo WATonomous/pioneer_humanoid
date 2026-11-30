@@ -5,8 +5,10 @@ contact targets from the retrieval planner.
 
   window:  isaaclab.sh -p tools/fall_recovery/knockdown.py --checkpoint <model.pt> --device cpu
   video:   isaaclab.sh -p tools/fall_recovery/knockdown.py --checkpoint <model.pt> --record out.mp4 --seconds 60 --headless
+           [--single_view]
 
-The video is a 2x2 grid of cameras following the robot (front, side, back, high). In the window: status ball above the
+The video is a 2x2 grid of cameras following the robot (front, side, back, high), or with --single_view one larger
+three-quarter view. In the window: status ball above the
 robot (red = down, yellow = standing, blue = ball incoming), contact dots (green = retrieved contact now, red = next).
 A window runs below real time (~0.4x on a shared desktop); the video plays at real time.
 """
@@ -18,6 +20,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--checkpoint", required=True)
 parser.add_argument("--record", default="", help="write an mp4 here instead of showing a window")
 parser.add_argument("--seconds", type=float, default=60.0, help="--record: length")
+parser.add_argument("--single_view", action="store_true", help="--record: one 1280x720 camera instead of the 2x2 grid")
 parser.add_argument("--stand_s", type=float, default=2.0, help="standing this long -> throw")
 parser.add_argument("--ball_radius", type=float, default=0.4)
 parser.add_argument("--ball_mass", type=float, default=10.0)
@@ -52,10 +55,15 @@ from pioneer_humanoid.getup import getup_cfg  # noqa: E402
 
 HIDDEN = (0.0, 0.0, -50.0)
 VIEWS = {"front": (2.6, 0.0, 1.0), "side": (0.0, -2.8, 1.0), "back": (-2.4, 1.6, 1.2), "high": (1.6, 1.6, 3.0)}
+SINGLE_VIEW = {"view": (3.2, -3.2, 1.6)}
 
 
 def sphere(r, color):
     return sim_utils.SphereCfg(radius=r, visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=color))
+
+
+def views():
+    return SINGLE_VIEW if args.single_view else VIEWS
 
 
 def make_env():
@@ -78,9 +86,10 @@ def make_env():
             visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(1.0, 0.15, 0.55))),
         init_state=RigidObjectCfg.InitialStateCfg(pos=(3.0, 3.0, args.ball_radius)))
     if args.record:
-        for k in VIEWS:
+        h, w = (720, 1280) if args.single_view else (480, 640)
+        for k in views():
             setattr(cfg.scene, f"cam_{k}", CameraCfg(
-                prim_path=f"{{ENV_REGEX_NS}}/Cam_{k}", update_period=0.0, height=480, width=640, data_types=["rgb"],
+                prim_path=f"{{ENV_REGEX_NS}}/Cam_{k}", update_period=0.0, height=h, width=w, data_types=["rgb"],
                 spawn=sim_utils.PinholeCameraCfg(focal_length=18.0, clipping_range=(0.1, 40.0)),
                 offset=CameraCfg.OffsetCfg(convention="world")))
     return gym.make(args.task, cfg=cfg)
@@ -120,7 +129,7 @@ def main():
     if args.record:
         import cv2
         import imageio
-        cams = {k: uenv.scene[f"cam_{k}"] for k in VIEWS}
+        cams = {k: uenv.scene[f"cam_{k}"] for k in views()}
         writer = imageio.get_writer(args.record, fps=25, codec="libx264", quality=8)
     else:
         dots = VisualizationMarkers(VisualizationMarkersCfg(prim_path="/Visuals/contacts", markers={
@@ -170,14 +179,16 @@ def main():
             look = cam * torch.tensor([1.0, 1.0, 0.0], device=dev) + torch.tensor([0.0, 0.0, 0.5], device=dev)
             if args.record:
                 for k, c in cams.items():
-                    c.set_world_poses_from_view((look + torch.tensor(VIEWS[k], device=dev))[None], look[None])
+                    c.set_world_poses_from_view((look + torch.tensor(views()[k], device=dev))[None], look[None])
                 if step % 2 == 0:                                            # 25 fps
                     tiles = []
                     for k, c in cams.items():
                         img = c.data.output["rgb"][0, ..., :3].cpu().numpy().astype(np.uint8).copy()
-                        cv2.putText(img, k, (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+                        if not args.single_view:
+                            cv2.putText(img, k, (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
                         tiles.append(img)
-                    grid = np.concatenate([np.concatenate(tiles[:2], 1), np.concatenate(tiles[2:], 1)], 0)
+                    grid = tiles[0] if args.single_view else np.concatenate(
+                        [np.concatenate(tiles[:2], 1), np.concatenate(tiles[2:], 1)], 0)
                     cv2.putText(grid, f"t={t:5.1f}s  base height {z:.2f} m  balls {throws}  get-ups {len(rises)}",
                                 (10, grid.shape[0] - 14), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 0), 2)
                     writer.append_data(grid)
