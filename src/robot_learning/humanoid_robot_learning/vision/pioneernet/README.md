@@ -20,7 +20,7 @@ On fresh validation layouts v13 gets 60% in the unseen environments. Its weak sp
 and recoloured objects.
 
 Inside Pioneer-1 (a teammate's tests, one run each, same policy weights, data and settings, Pioneer-1's stock DINOv3 RGB
-encoder as the baseline): cube pick-and-place 11/12 vs 6/12 after 5,120 updates (both near saturation by 6,144), and
+encoder as the baseline): cube pick-and-place 11/12 vs 6/12 after 5,120 updates and 12/12 vs 8/12 after 6,144 (both saturate with more training), and
 drawer stow 30/50 vs 19/50 full-task success. Not yet tested: robustness to scene shifts on tasks other than peg insertion,
 the real robot.
 
