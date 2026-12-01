@@ -59,8 +59,15 @@ With the IMU each keyframe also gets a velocity and an IMU bias variable. The fi
 gets loose priors on both. Each later keyframe gets an `ImuFactor` from the IMU readings
 between it and the newest keyframe in time (not VO's `prev_id`, which can be older after a
 tracking recovery), preintegrated by `imu_fusion/preintegration.py`, and a bias random-walk
-factor between the two bias variables. The IMU noise values are the Kalibr results for our
-D455; they have not been tuned yet.
+factor between the two bias variables.
+
+**Noise values.** `imu_noise` takes the IMU's four noise terms as measured (Allan values: gyro
+and accel noise density, gyro and accel random walk; default `D455_ALLAN`, our Kalibr run;
+`slam_core.io.euroc.load_imu_noise` reads EuRoC's). All four are inflated by `imu_noise_scale`
+(default `IMU_NOISE_SCALE` = 10): Allan values come from a still IMU on a desk, and taken as
+they are they made the IMU override good VO. The factor was chosen on EuRoC by ATE with
+`slam_tools/euroc_imu_sweep.py` (tuned on the machine hall, checked on the held-out Vicon rooms;
+numbers in `preintegration.py`).
 
 - **Every keyframe or none.** With `use_imu`, `add_keyframe` without IMU data raises
   `ValueError`, and the other way round.
@@ -86,9 +93,16 @@ While keyframes are held back they are not in the graph yet (`poses()` leaves th
 loop that touches one waits and goes through `apply` as soon as it is inserted. A queued loop
 that is retracted meanwhile is dropped.
 
-**Still-start gyro bias.** If the robot stood still between the first two keyframes (the gyro
-and accelerometer readings barely vary over at least 0.5 s), the mean gyro reading there is
-used as the starting gyro bias instead of zero. The graph keeps estimating the bias after that.
+**Starting gyro bias.** The first `gravity_keyframes` keyframes are held back even when `R_level`
+is given, to estimate the gyro bias before the graph starts:
+
+- if the robot stood still between the first two keyframes (the gyro and accelerometer readings
+  barely vary over at least 0.5 s), the mean gyro reading there is the bias;
+- otherwise, from VO's rotations: the bias that makes the integrated gyro turn the camera as
+  much as VO says it turned between the held-back keyframes (as VIO systems initialize it).
+
+The graph keeps estimating the bias after that. Without this, a gyro bias outside the prior
+(EuRoC's IMU: 0.078 rad/s) dragged a whole EuRoC trajectory 7 m off.
 
 ## Replay and tests
 
@@ -98,13 +112,20 @@ python slam_tools/backend/replay_vo_keyframes.py keyframes.txt kf_vo.txt \
 cd slam_core && pytest tests -q   # test_incremental_backend*.py
 ```
 
-`--imu` is optional. `--t-cam-imu FILE` (needs `--imu`) gives the IMU's 4x4 pose in the camera
+`--imu` is optional; `--imu-noise FILE` and `--imu-noise-scale K` set the noise values. If the
+camera started a few ms before the IMU, the first sample is repeated back to the first keyframe
+(`imu_fusion.imu.pad_imu_start`, at most 50 ms). `--t-cam-imu FILE` (needs `--imu`) gives the IMU's 4x4 pose in the camera
 frame the keyframes are in, as a text file; the default is the left IR camera calibration, so
 use it when the VO ran on another camera (for example the color camera). The IMU tests use
 synthetic data (`tests/imu_synthetic.py`): a known camera motion with a pitch drift added to
 the VO and an ideal IMU at the Kalibr mount. `slam_tools/backend/evaluate_loop_robustness.py`
 sweeps false-loop errors for a plain Gaussian, Huber and Cauchy loop factor (with the
 chi-square check off, so it shows the robust loss alone).
+
+EuRoC (stereo, with ground truth): `slam_tools/fetch_euroc.py` downloads single sequences,
+`slam_tools/run_tum_loop.py SEQUENCE --set zmax=8` runs VO on one (depth from the stereo pair,
+`slam_core.io.euroc`) and writes the IMU files for a replay, and `slam_tools/euroc_imu_sweep.py`
+replays all of them through this backend for a grid of noise scales.
 
 ## Not handled
 
@@ -114,7 +135,8 @@ For the IMU path:
 
 - The Kalibr camera-IMU time offset (about -2.8 ms) is not applied to the IMU stamps.
 - Velocity and bias estimates are not exposed through a public method.
-- The IMU noise values have not been tuned on real recordings.
+- The noise inflation was chosen on EuRoC and checked on four D455 recordings, not tuned on the
+  robot while walking.
 - A `tracking_gap` keyframe is treated like any other: it relies on its large covariance.
 
 The runtime needs NumPy and the GTSAM Python bindings. GTSAM is an optional extra in
