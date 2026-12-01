@@ -1,32 +1,18 @@
-"""RECAP training data: every frame of a dataset with its episode's origin, Monte Carlo return and value inputs.
+"""RECAP training data: every frame of a dataset with its episode's source, Monte Carlo return and value inputs.
 
-Episodes come from the sidecar (recap/sidecar.py): rollouts (sim/evaluate.py), corrections (synthetic
---resume_from) and synthetic demos (synthetic_teleop) all write one. Dataset episodes without a sidecar
-row were recorded before demos wrote it: source "demo", successful, round 0, and no sim snapshot.
+Episodes without a sidecar row are demos (successful, no sim snapshot).
 
-Value inputs, per frame (task-agnostic: the scene and robot only size the snapshot):
+Value inputs per frame: observation.state, progress (step index), elapsed (time / limit), and privileged sim state
+(every qpos + userdata) decoded from the snapshot. `valued`: frames with a snapshot and a full return; the value
+trains only on these, and recap/label.py forces the rest positive.
 
-    observation.state     the arm joints + gripper, as recorded
-    progress              the scene's step index (sidecar `progress`)
-    elapsed               sim time / time limit
-    privileged            from the sim snapshot: every qpos (objects, drawer, arms) and userdata (latched step, the
-                          drawer_stow colour order)
+Return (pi*0.6 eq. 5), T = time limit, C_fail = failure penalty, both in steps:
 
-`valued` marks the frames the value function trains on: episodes with a snapshot that ran to the task's end. An
-episode without a snapshot cannot be valued (its inputs are filled with zeros, and an "is a demo" flag would let the
-value read success off it), and a truncated one has no return; recap/label.py forces both positive.
+    success   G_t = -(steps left) / (T + C_fail)              in (-T / (T + C_fail), 0]
+    failure   G_t = -(steps left + C_fail) / (T + C_fail)     in [-1, -C_fail / (T + C_fail)]
 
-Return (pi*0.6, arXiv 2511.14759 eq. 5): reward -1 per step, 0 at a successful end, -C_fail at a failed end. With T the
-time limit and C_fail the failure penalty (both in steps), returns are normalised by T + C_fail:
-
-    success   G_t = -(steps left) / (T + C_fail)               in (-T / (T + C_fail), 0]
-    failure   G_t = -(steps left + C_fail) / (T + C_fail)      in [-1, -C_fail / (T + C_fail)]
-
-so every failing frame is worth less than every succeeding one, however slow the success (the paper's "failed episodes
-have low values"), and a failing frame keeps its time to go. The default C_fail = T puts successes in (-0.5, 0]. Each step
-costs 1 / (T + C_fail) in both, which is the reward recap/label.py's N-step advantage uses.
-
-C_fail None is the earlier convention (rounds 1-4 of drawer_stow_two): normalised by T, every failing frame clipped to -1.
+so every failing frame is worth less than every successful one. Default C_fail = T. C_fail None: the older clipped
+convention (failures = -1).
 """
 from __future__ import annotations
 
@@ -49,11 +35,11 @@ class Frames:
     index: np.ndarray           # global dataset index
     episode: np.ndarray
     frame: np.ndarray
-    valued: np.ndarray          # bool: the value function trains on and labels this frame (module docstring)
+    valued: np.ndarray          # bool: has a snapshot and a full return
     task_index: np.ndarray
     source: np.ndarray          # sidecar.SOURCES
     returns: np.ndarray         # normalised Monte Carlo return, [-1, 0]
-    inputs: np.ndarray          # value inputs (float32), see the module docstring
+    inputs: np.ndarray          # value inputs (float32)
     episodes: object            # pandas DataFrame, one row per dataset episode (sidecar.EPISODE_COLUMNS)
 
 
@@ -109,8 +95,7 @@ def read_dataset_frames(root: Path):
 
 
 def mc_returns(num_frames: int, success: bool, max_steps: int, fail_steps: int | None) -> np.ndarray:
-    """Normalised Monte Carlo return of every frame of one episode (module docstring); clipped at -1 only for an
-    episode longer than the time limit, or every failing frame with fail_steps None (the clipped convention)."""
+    """Normalised Monte Carlo return of every frame of one episode."""
     if fail_steps is None and not success:
         return np.full(num_frames, -1.0)
     steps_left = np.arange(num_frames - 1, -1, -1, dtype=np.float64)
@@ -141,8 +126,7 @@ def episode_inputs(root: Path, episode: int, rows, decoder: SnapshotDecoder, max
 
 
 def load_frames(root: str | Path, scene: str, robot: str, fps: int, max_s: float, fail_s: float | None) -> Frames:
-    """Every frame of the dataset at `root` with its return and value inputs; `max_s`: the rollouts' time limit,
-    `fail_s`: the failure penalty C_fail (s)."""
+    """Every frame of the dataset at `root` with its return and value inputs (`max_s`, `fail_s` in seconds)."""
     root = Path(root)
     data = read_dataset_frames(root)
     lengths = data.groupby("episode_index").size().to_dict()

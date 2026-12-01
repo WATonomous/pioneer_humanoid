@@ -3,17 +3,10 @@
     python -m humanoid_robot_learning.recap.value --dataset datasets/recap/drawer_stow_r1 --scene drawer_stow \\
         --out outputs/recap/value_r1
 
-pi*0.6 (arXiv 2511.14759): the value predicts a distribution over B bins of the return normalised to [-1, 0], trained
-with cross-entropy against the episode's empirical (Monte Carlo) return, no bootstrapping. Returns: recap/data.py
-(-1 a step, failures -C_fail more, normalised by time limit + C_fail; --max_s, --fail_s). Train it on everything
-collected so far (demos, every round's rollouts and corrections: merge them first with humanoid-merge-takes); it is
-used offline only, to label advantages (recap.label), so it reads privileged sim state (recap/data.py), not images.
-Episodes without a sim snapshot or with a truncated return are left out (recap/data.py's `valued`).
-
-The target return is spread over its two neighbouring bins (two-hot), so the expected value is exact. A held-out set
-of whole episodes (--val_frac) picks the training step (best held-out cross-entropy) and measures it against a
-constant baseline (the training targets' histogram).
-Writes <out>/value.pt (weights + config, load with ValueFunction.load) and <out>/metrics.json.
+pi*0.6: a distribution over 201 bins of the normalised return (recap/data.py), cross-entropy on two-hot Monte Carlo
+targets. Offline only (it labels advantages), so it reads privileged sim state. Train on all data so far, merged.
+Held-out episodes (--val_frac) pick the best step and are scored against a constant baseline.
+Writes <out>/value.pt and <out>/metrics.json.
 """
 from __future__ import annotations
 
@@ -72,7 +65,7 @@ class ValueFunction(nn.Module):
 
     @torch.no_grad()
     def value(self, inputs: np.ndarray, batch: int = 8192) -> np.ndarray:
-        """Expected normalised return of each row of `inputs` (recap/data.py's value inputs)."""
+        """Expected normalised return per row of `inputs`."""
         self.eval()
         out = [torch.softmax(self(torch.as_tensor(inputs[i:i + batch])), -1) @ self.support
                for i in range(0, len(inputs), batch)]
@@ -113,8 +106,7 @@ def split_episodes(episodes: np.ndarray, val_frac: float, seed: int) -> np.ndarr
 
 
 def train(model: ValueFunction, x: torch.Tensor, target: torch.Tensor, val: tuple | None, args) -> None:
-    """AdamW on the cross-entropy; with held-out `val` (inputs, targets), keeps the weights of the best val CE: a few
-    hundred episodes are memorised quickly, and an overconfident value distribution has a poor held-out CE."""
+    """AdamW on the cross-entropy; with `val`, keeps the best held-out CE (a few hundred episodes overfit fast)."""
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, args.steps)
     gen = torch.Generator().manual_seed(args.seed)

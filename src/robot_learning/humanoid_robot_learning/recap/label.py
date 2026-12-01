@@ -3,24 +3,13 @@
     python -m humanoid_robot_learning.recap.label --dataset datasets/recap/drawer_stow_r1 \\
         --value outputs/recap/value_r1/value.pt --round 1 --training_copy datasets/recap/drawer_stow_r1_train
 
-pi*0.6 (arXiv 2511.14759): A_t = r_t + ... + r_{t+N-1} + V(o_{t+N}) - V(o_t), in the value's normalised units
-(reward -1/(T + C_fail) a step: recap/data.py's returns, with the value's time limit and failure penalty). Within N
-steps of the end, the rest of the Monte Carlo return replaces the bootstrap: A_t = G_t - V(o_t), except for a clipped
-failure, padded with its end state instead (episode_advantages). A frame is positive when A_t is above the threshold eps, the
-(1 - --positive_frac) quantile of the advantages of the successful episodes' frames (--eps_from success, default) or of
-all frames (--eps_from all): with failures a large share of the data, an all-frames quantile falls among stuck frames,
-whose advantage is just the time penalty, and labels them positive (round 2 of drawer_stow_two: failures 46% of
-frames, eps -0.023, stuck frames 63-79% positive; from successes: eps -0.012, 7-17%). Frames of --force_positive
-sources (default: corrections, which are expert actions) are positive whatever their advantage and leave the quantile,
-as are frames the value cannot judge (recap/data.py's `valued`: demos recorded without a sim snapshot, truncated takes).
+pi*0.6: A_t = r_t + ... + r_{t+N-1} + V(o_{t+N}) - V(o_t) in normalised return units; within N steps of the end,
+A_t = G_t - V(o_t). Positive when A_t > eps, the (1 - --positive_frac) quantile over successful episodes' frames
+(an all-frames quantile lands among stuck failure frames and labels them positive). Corrections and frames the value
+can't judge are forced positive.
 
-Writes <dataset>/recap/labels_r<round>.parquet: index, episode_index, frame_index, source, value, advantage, positive.
-
---training_copy OUT writes a copy of the dataset (LeRobot dataset_tools.modify_features, which also adds the per-frame
-`advantage` feature: 1 positive, 0 negative, -1 dropped) whose task text is the step instruction plus " Advantage:
-positive" or " Advantage: negative". For --dropout of the frames (default 30%, drawn once with --seed) the token is
-left out, so the policy also learns the unconditioned prompt (classifier-free guidance). The dropout is static: LeRobot
-has no per-sample hook to redraw it every epoch.
+Writes <dataset>/recap/labels_r<round>.parquet. --training_copy OUT: a copy whose task text gets " Advantage:
+positive/negative", left off on --dropout of frames (static, 30%) so the plain prompt is learned too.
 """
 from __future__ import annotations
 
@@ -37,12 +26,9 @@ DROPPED = -1    # `advantage` feature of a frame trained without the token
 
 
 def episode_advantages(values: np.ndarray, returns: np.ndarray, horizon: int, norm_steps: int) -> np.ndarray:
-    """N-step advantages of one episode (module docstring); `values`, `returns`: per frame, normalised;
-    `norm_steps`: the returns' normaliser T + C_fail (a step costs 1 / norm_steps).
+    """N-step advantages of one episode; a step costs 1 / `norm_steps` (T + C_fail).
 
-    A clipped failure (every return -1) is padded with `horizon` frames of its end state (value -1) that keep costing a
-    step each, and bootstraps on every frame: its Monte Carlo return is -1 whatever the time left, so the tail would
-    charge nothing for its last N steps and a stuck end state the value calls -1 would score A = 0."""
+    A clipped failure (returns all -1) bootstraps everywhere, padded with its end state, so a stuck tail isn't A = 0."""
     if returns[-1] <= -1.0:
         ahead = np.concatenate([values, np.full(horizon, returns[-1])])[horizon:]
         return -horizon / norm_steps + ahead - values
@@ -63,8 +49,7 @@ def advantages(frames: Frames, values: np.ndarray, horizon: int, norm_steps: int
 
 def binarise(adv: np.ndarray, source: np.ndarray, reference: np.ndarray, positive_frac: float,
              force_positive: list[str], valued: np.ndarray | None = None) -> tuple[np.ndarray, float]:
-    """(positive per frame, eps): above the (1 - positive_frac) quantile of the `reference` frames, or forced: from a
-    --force_positive source, or not `valued` (no snapshot to value it from, or a truncated return)."""
+    """(positive per frame, eps): above the `reference` frames' quantile, or forced (source, or not `valued`)."""
     forced = np.isin(source, force_positive) | (False if valued is None else ~valued)
     free = adv[~forced & reference]
     eps = float(np.quantile(free, 1.0 - positive_frac)) if len(free) else 0.0
@@ -96,8 +81,8 @@ def advantage_codes(labels, dropout: float, seed: int) -> np.ndarray:
 
 
 def retask(root: Path, codes_by_index: dict[int, int]) -> int:
-    """Append the advantage token to each frame's task (per frame, unlike dataset_tools.modify_tasks, which sets one
-    task per episode and would erase the step instructions); returns the new task count."""
+    """Append the advantage tag to each frame's task (per frame: modify_tasks would erase step instructions);
+    returns the new task count."""
     import pandas as pd
     from lerobot.datasets.io_utils import load_info, load_tasks, write_info, write_tasks
 
