@@ -22,27 +22,27 @@ def advantage_prompt(task: str, advantage: str) -> str:
     return task + ADVANTAGES[advantage]
 
 
-def record_schema(root: str | Path, robot: str):
-    """(namespace for make_sim_recorder, RecordSchema) of the robot's default schema, left arm, writing to `root`."""
+def record_schema(root: str | Path):
+    """(namespace for make_sim_recorder, RecordSchema) of the default schema, left arm, writing to `root`."""
     from humanoid_robot_learning.sim.sim_teleop_record import load_record_schema
 
     ns = argparse.Namespace(record=True, schema=None, cameras=None, image_size=None, dataset_root=str(root),
                             num_episodes=None, task_description="policy rollout")
-    return ns, load_record_schema(argparse.ArgumentParser(prog="--record"), ns, arms=RECORD_ARMS, robot=robot)
+    return ns, load_record_schema(argparse.ArgumentParser(prog="--record"), ns, arms=RECORD_ARMS)
 
 
 class RolloutRecorder:
     """Records rollouts frame by frame; finish() writes the episode."""
 
-    def __init__(self, root: str | Path, robot: str, fps: int, max_s: float, scene: str):
+    def __init__(self, root: str | Path, fps: int, max_s: float, scene: str):
         from humanoid_mujoco_scenes import make_model, scene_progress
         from humanoid_robot_learning.sim.sim_teleop_record import make_sim_recorder
 
-        ns, schema = record_schema(root, robot)
+        ns, schema = record_schema(root)
         # (height, width) per recorded camera; SceneEnv must mount these (record_cameras)
         self.cameras = {name: (int(spec["height"]), int(spec["width"])) for name, spec in schema.images.items()}
         self.steps = scene_progress(scene) is not None
-        extra = {**columns.extra_features(make_model(scene, robot=robot)), **({"subtask_index": ["subtask_index"]} if self.steps else {})}
+        extra = {**columns.extra_features(make_model(scene)), **({"subtask_index": ["subtask_index"]} if self.steps else {})}
         self.recorder, every = make_sim_recorder(ns, schema, device="cpu", sim_dt=1 / fps, extra_features=extra,
                                                  buffer_capacity_s=max_s + 1)
         if every != 1:

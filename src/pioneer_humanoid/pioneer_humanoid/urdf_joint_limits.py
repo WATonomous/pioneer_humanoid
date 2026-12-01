@@ -1,6 +1,6 @@
 """Joint position limits for pioneer_bimanual_arm (the old 6-DoF arms), parsed from the URDF.
 
-The URDF is the single source of truth for joint limits; the MuJoCo armv2 model and the real-arm stack read them
+The URDF is the single source of truth for joint limits; the old arm's MuJoCo model and the real-arm stack read them
 from here. Stdlib only -- no isaaclab, no numpy.
 """
 import os

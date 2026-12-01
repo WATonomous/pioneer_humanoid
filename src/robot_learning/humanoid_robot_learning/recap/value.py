@@ -30,7 +30,6 @@ HIDDEN = (256, 256)
 @dataclass
 class ValueConfig:
     scene: str
-    robot: str
     fps: int
     max_s: float                # time limit (s)
     fail_s: float               # failure penalty C_fail (s); returns normalised by max_s + fail_s
@@ -155,7 +154,6 @@ def parse_args(argv=None):
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--dataset", required=True, help="LeRobot dataset with the RECAP columns (all data so far, merged)")
     p.add_argument("--scene", required=True, help="humanoid_mujoco_scenes scene of the snapshots")
-    p.add_argument("--robot", default="8dof", help="sim robot of the snapshots")
     p.add_argument("--out", required=True, help="output folder (value.pt, metrics.json)")
     p.add_argument("--fps", type=int, default=25)
     p.add_argument("--max_s", type=float, default=40.0, help="rollout time limit (s)")
@@ -174,7 +172,7 @@ def main(argv=None) -> None:
     args = parse_args(argv)
     args.fail_s = resolve_fail_s(args)
     torch.manual_seed(args.seed)
-    frames = load_frames(args.dataset, args.scene, args.robot, args.fps, args.max_s, args.fail_s)
+    frames = load_frames(args.dataset, args.scene, args.fps, args.max_s, args.fail_s)
     if not frames.valued.any():
         raise SystemExit(f"{args.dataset}: no episode has a sim snapshot and a full return to train the value on")
     print(f"[VALUE] {int((~frames.valued).sum())} frames left out (no sim state, or unknown outcome)", flush=True)
@@ -183,7 +181,7 @@ def main(argv=None) -> None:
     x = torch.as_tensor(frames.inputs[frames.valued])
     r = torch.as_tensor(frames.returns[frames.valued], dtype=torch.float32)
     std = x[~val].std(0)
-    config = ValueConfig(args.scene, args.robot, args.fps, args.max_s, args.fail_s, x.shape[1], mean=x[~val].mean(0).tolist(),
+    config = ValueConfig(args.scene, args.fps, args.max_s, args.fail_s, x.shape[1], mean=x[~val].mean(0).tolist(),
                          std=torch.where(std > 1e-6, std, torch.ones_like(std)).tolist())
     model, target = ValueFunction(config), two_hot(r, BINS)
     print(f"[VALUE] {len(x)} frames, {len(np.unique(episode))} episodes, {x.shape[1]} inputs; "

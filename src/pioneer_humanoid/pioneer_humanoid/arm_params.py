@@ -1,4 +1,4 @@
-# Old 6-DoF arm only: MuJoCo --robot armv2 and today's real arm. Isaac uses the 8dof arm (arm_8dof_params).
+# Old 6-DoF arm only: the real-arm stack (not yet ported to 8dof) and the badminton sim. Every other sim uses arm_8dof_params.
 """Simulator-neutral pioneer_bimanual_arm parameters: joints, default pose, gripper, actuator gains, cameras.
 
 Plain Python (no Isaac / MuJoCo imports) so mujoco_bimanual_arm.py (MuJoCo) and the
@@ -6,7 +6,8 @@ real-arm stack build from the same numbers. Naming: LEFT_* = the L-suffixed
 chain (joint1L..joint6l) = physical LEFT arm; RIGHT_* = unsuffixed.
 """
 import math
-from typing import NamedTuple
+
+from .arm_8dof_params import EGO_CAMERA, WRIST_FOCAL_MM, CameraMount, mount_vertical_aperture
 
 
 def _deg(degrees: float) -> float:
@@ -86,35 +87,10 @@ ACTUATOR_GROUPS = {
 }
 
 
-# --- Cameras (poses and lenses from PR #296's camera USD) -------------------------------------
-# Poses are relative to the parent link, OpenGL convention (camera looks along -Z, +Y up), which
-# both simulators use.
-
-
-class CameraMount(NamedTuple):
-    body: str                 # parent link
-    prim: str                 # Isaac prim name under the link
-    pos: tuple                # m, link frame
-    rot: tuple                # wxyz, link frame, OpenGL convention
-    focal: float              # mm
-    h_aperture: float         # mm
-    clip: tuple               # near, far (m)
-    aspect: float | None      # sensor w/h the image must keep, or None
-
-
-# ego          RealSense D455 colour at 640x480 (4:3), 50 deg down. ESTIMATE ~80 x 65 deg: native
-#              1280x800 lens with the sides cropped to 4:3. Replace with the real camera_info.
-# wrist_left   between the fingers. OV3660 USB module, 110 deg (listed, taken as diagonal: ~97.6 x 81.2 deg
-#              at 4:3), as a distortion-free pinhole; the real lens is barrel-distorted. 4:3.
-# wrist_right  mirror of wrist_left
-WRIST_DIAG_FOV_DEG = 110.0
-WRIST_FOCAL_MM = (20.955 * 5 / 4) / 2 / math.tan(math.radians(WRIST_DIAG_FOV_DEG) / 2)   # 4:3 diagonal = 5/4 x width
+# --- Cameras: the camera model, the ego mount (same base_link) and the wrist lens are the 8dof arm's.
+# wrist_left   between the fingers; wrist_right mirrors it.
 CAMERAS = {
-    "ego": CameraMount(
-        "base_link", "cam_ego",
-        (0.08421, -0.00008, 0.26038), (0.664463, 0.241845, -0.241845, -0.664463),
-        1.93, 3.896 * (800 * 4 / 3) / 1280, (0.01, 100.0), 4 / 3,
-    ),
+    "ego": EGO_CAMERA,
     "wrist_left": CameraMount(
         "link6l", "cam_wrist_left",
         (0.06179, 0.05997, -0.07977), (0.696364, -0.122788, 0.122788, -0.696364),
@@ -130,13 +106,7 @@ CAMERA_NAMES = tuple(CAMERAS)
 
 
 def vertical_aperture(name: str, height: int, width: int) -> float:
-    """Vertical aperture (mm) at height x width: follows the image aspect, no stretch.
-
-    A camera modelled on a real sensor must keep that sensor's aspect, so sim sees what the real one sees."""
-    cam = CAMERAS[name]
-    if cam.aspect is not None and abs(width / height - cam.aspect) > 0.02 * cam.aspect:
-        raise ValueError(f"camera {name}: {width}x{height} must match its sensor aspect {cam.aspect:.3g} (w/h)")
-    return cam.h_aperture * height / width
+    return mount_vertical_aperture(CAMERAS[name], height, width)
 
 
 def vertical_fov_deg(name: str, height: int, width: int) -> float:

@@ -142,7 +142,7 @@ def mlp_values(path: str, root: Path, scene: str, rows: np.ndarray, args) -> np.
     from humanoid_robot_learning.recap.data import load_frames
 
     vf = VF.ValueFunction.load(path)
-    frames = load_frames(root, scene, vf.config.robot, args.fps, args.max_s, args.fail_s)
+    frames = load_frames(root, scene, args.fps, args.max_s, args.fail_s)
     pos = {int(i): k for k, i in enumerate(frames.index)}
     return vf.value(frames.inputs[[pos[int(i)] for i in rows]])
 
