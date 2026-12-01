@@ -1,8 +1,8 @@
-"""RECAP corrections for synthetic_teleop.py: scripted takes that resume where a policy rollout got stuck.
+"""Corrections for synthetic_teleop.py: scripted takes that resume where a policy rollout got stuck.
 
     python synthetic/synthetic_teleop.py --scene drawer_stow --record --resume_from datasets/recap/r1_rollouts/a
 
-Starts are frames of the failed episodes in RECAP rollout datasets (sim/evaluate.py --record), from --resume_stall s
+Starts are frames of the failed episodes in rollout datasets (sim/evaluate.py --record), from --resume_stall s
 after an episode's last progress, every --resume_every s; take seed n starts from start n mod (number of starts). The
 take restores that sim state, the leader starts where the follower is (already engaged, so the arm doesn't jump),
 and the task plan runs from the stuck step and stops once it is done (HumanOperator.until_step). It is saved as a
@@ -28,7 +28,7 @@ class Start(NamedTuple):
 
 def add_args(parser) -> None:
     parser.add_argument("--resume_from", nargs="+", default=None, metavar="ROLLOUTS",
-                        help="corrections: take over from where a policy got stuck in these RECAP rollout datasets "
+                        help="corrections: take over from where a policy got stuck in these rollout datasets "
                              "(sim/evaluate.py --record) and finish the step it was stuck on (see corrections.py)")
     parser.add_argument("--resume_stall", type=float, default=5.0, help="s after an episode's last progress before taking over")
     parser.add_argument("--resume_every", type=float, default=3.0, help="s between starts within one stall")

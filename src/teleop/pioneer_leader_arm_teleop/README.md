@@ -171,7 +171,7 @@ A rerun with the same `--dataset_root` skips seeds already saved, so an interrup
 | `synthetic/synthetic_teleop.py` | entry point: the loop above, recording, preview |
 | `synthetic/human_operator.py` | how the person moves: `op.see`, `op.move`, `op.arc`, `op.set_grip` (motion model in its docstring) |
 | `synthetic/synthetic_tasks.py` | what the person does in each scene: one `plan` per scene (success comes from the scene's `success`) |
-| `synthetic/corrections.py` | RECAP corrections (`--resume_from`): takes that resume where a policy rollout got stuck |
+| `synthetic/corrections.py` | Corrections (`--resume_from`): takes that resume where a policy rollout got stuck |
 
 ### Adding a scene
 
