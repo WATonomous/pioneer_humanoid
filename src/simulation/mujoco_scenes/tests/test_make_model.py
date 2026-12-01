@@ -18,12 +18,11 @@ class MakeModelTests(unittest.TestCase):
         seen = []
         mujoco.set_mju_user_warning(seen.append)
         self.addCleanup(mujoco.set_mju_user_warning, None)
-        for robot in ("8dof", "armv2"):
-            for name in list_scenes():
-                with self.subTest(robot=robot, scene=name), warnings.catch_warnings(record=True) as raised:
-                    warnings.simplefilter("always")
-                    make_model(name, robot=robot)
-                    self.assertEqual([str(w.message) for w in raised], [])
+        for name in list_scenes():
+            with self.subTest(scene=name), warnings.catch_warnings(record=True) as raised:
+                warnings.simplefilter("always")
+                make_model(name)
+                self.assertEqual([str(w.message) for w in raised], [])
         self.assertEqual(seen, [])
 
     def test_joint_limits_are_the_urdf_radians_in_every_scene(self):

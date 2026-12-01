@@ -68,7 +68,7 @@ def parse_args():
     sides = ARM_SETS[args.record_arms]
     if args.record and args.cameras is None:
         args.cameras = ",".join(["ego", *(f"wrist_{side}" for side in sides)])   # the recorded arms' wrists
-    return args, load_record_schema(parser, args, arms=list(sides), robot="8dof")
+    return args, load_record_schema(parser, args, arms=list(sides))
 
 
 class Recording:
@@ -166,7 +166,7 @@ def run() -> None:
 
     if args.scene not in list_scenes():
         raise SystemExit(f"unknown --scene {args.scene!r}; available: {list_scenes()}")
-    model = make_model(args.scene, cameras={name: CameraWindow.SIZE for name in CameraWindow.CAMERAS}, robot="8dof")
+    model = make_model(args.scene, cameras={name: CameraWindow.SIZE for name in CameraWindow.CAMERAS})
     data = mujoco.MjData(model)
     scene_hook, randomise = scene_step(args.scene), scene_reset(args.scene)
     steps = scene_progress(args.scene)   # multi-step task: (index, total, instruction), or None

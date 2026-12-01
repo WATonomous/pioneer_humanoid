@@ -125,7 +125,7 @@ def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=__doc__.split("\n\n", 2)[2],
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--dataset", required=True, help="LeRobot dataset with the RECAP columns")
-    p.add_argument("--value", required=True, help="value.pt from recap.value (its scene, robot, fps, time limit apply)")
+    p.add_argument("--value", required=True, help="value.pt from recap.value (its scene, fps, time limit apply)")
     p.add_argument("--round", type=int, required=True, help="RECAP round k: writes recap_labels_r<k>.parquet")
     p.add_argument("--horizon", type=int, default=50, help="N, steps of the advantage (50 = 2 s at 25 fps)")
     p.add_argument("--positive_frac", type=float, default=0.7, help="fraction of (non-forced) frames labelled positive")
@@ -148,7 +148,7 @@ def main(argv=None) -> None:
     model = ValueFunction.load(args.value)
     cfg = model.config
     args.fps, args.max_s, args.fail_s = cfg.fps, cfg.max_s, cfg.fail_s
-    frames = load_frames(args.dataset, cfg.scene, cfg.robot, cfg.fps, cfg.max_s, cfg.fail_s)
+    frames = load_frames(args.dataset, cfg.scene, cfg.fps, cfg.max_s, cfg.fail_s)
     values = model.value(frames.inputs) if args.values is None else np.load(args.values)[frames.index]
     labels, eps = label_frames(frames, values, args)
     path = Path(args.dataset) / f"recap_labels_r{args.round}.parquet"

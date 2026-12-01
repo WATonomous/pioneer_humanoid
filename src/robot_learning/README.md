@@ -3,7 +3,7 @@
 Teleoperate the Pioneer arms, record the demos as a **LeRobot** dataset, train a policy (ACT, SmolVLA, pi0.5, …) on it and run evals.
 
 **The robot is `pioneer_bimanual_arm_8dof`** (7-DoF + gripper per arm), recorded in MuJoCo or Isaac. The old 6-DoF arms
-(armv2, `pioneer_v1_*` datasets) remain only for today's real arm (and MuJoCo's `--robot armv2`); the real arm will soon be
+(`pioneer_v1_*` datasets) remain only in the real-arm stack, not yet ported; the real arm will soon be
 8dof too. The Quest VR teleop (`src/teleop/quest_controller_teleop`) records both 8dof arms with `--record`
 (right B starts / saves a take): see its README.
 
@@ -52,7 +52,7 @@ sessions append).
 `shoulder_pitch`, `shoulder_roll`, `shoulder_yaw`, `elbow_pitch`, `elbow_roll`, `wrist_pitch` (rad), `gripper`.
 Datasets `pioneer_v1_*`, never mixed with 8dof.
 
-`evaluate.py` (MuJoCo) picks the robot from the policy's action size (8 = 8dof, 7 = old arms) or `--robot`. Camera poses:
+`evaluate.py` (MuJoCo) runs 8dof policies only (8 actions). Camera poses:
 `pioneer_humanoid/arm_8dof_params.py` (8dof), `arm_params.py` (old arms).
 
 ## 3. Train

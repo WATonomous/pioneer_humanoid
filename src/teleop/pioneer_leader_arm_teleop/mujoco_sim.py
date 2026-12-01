@@ -1,8 +1,7 @@
 """MuJoCo leader teleop: one leader per arm, right arm by default (--arms right, left or bimanual).
 
---robot 8dof (default): the pioneer_bimanual_arm_8dof arms (7-DoF + gripper), driven by the 8-servo leader
-(A..H: G = wrist yaw, H = gripper; leader_arm_8dof.json) and recorded with pioneer_8dof_dataset_schema.yaml.
---robot armv2: the old 6-DoF arms with the 7-servo leader (leader_arm.json, pioneer_humanoid_dataset_schema.yaml).
+The pioneer_bimanual_arm_8dof arms (7-DoF + gripper), driven by the 8-servo leader (A..H: G = wrist yaw, H = gripper;
+leader_arm_8dof.json) and recorded with pioneer_8dof_dataset_schema.yaml.
 
 Same leader mapping as the Isaac backend (leader_mapping.py). Scenes: humanoid_mujoco_scenes.
 
@@ -40,8 +39,6 @@ from leader_mapping import (  # noqa: E402
     CONTROL_DT,
     ENGAGE_GRIP_TOL,
     ENGAGE_TOL_DEG,
-    GRIPPER_SERVO,
-    WRIST_DAMPING,
     LeaderBoard,
     LeaderInput,
     LeaderMapping,
@@ -125,7 +122,7 @@ def home_offsets(arms: list[Arm]) -> tuple[str, str]:
         labels.append(f"bring {arm.side} to position" if len(arms) > 1 else "bring to position")
         values.append(f"within {ENGAGE_TOL_DEG:g} deg")
         for label, err in arm.mapping.home_errors:
-            grip = label == GRIPPER_SERVO
+            grip = label == arm.mapping.layout.gripper_servo
             out = abs(err) > (ENGAGE_GRIP_TOL if grip else ENGAGE_TOL_DEG)
             labels.append(f"  {label}")
             # The gripper's error is its closure (0 open); shown as how open it is, since "0.00 closed" reads as closed.
@@ -157,33 +154,27 @@ def print_camera(cam: Any, scene_name: str) -> None:
 def run() -> None:
     parser = argparse.ArgumentParser(description="Pioneer MuJoCo leader teleoperation, one leader per arm.")
     add_leader_args(parser, scene_help="scene registered in humanoid_mujoco_scenes (an unknown name lists them)")
-    # Right by default: the leader unit's left arm does not register its servos (leader_arm.json has left disabled).
     parser.add_argument("--arms", choices=tuple(ARM_SETS), default="right",
-                        help="arms to drive and record, one leader board each (leader_arm.json)")
+                        help="arms to drive and record, one leader board each (leader_arm_8dof.json)")
     parser.add_argument("--lock-wrist", action=argparse.BooleanOptionalAction, default=None,
-                        help="freeze the wrist (F; F and G on the 8dof arms) rigidly at home: no motor, no physics, "
-                             "leader's wrist ignored "
-                             "(default: each arm's lock_wrist in leader_arm.json)")
+                        help="freeze the wrist (F and G) rigidly at home: no motor, no physics, leader's wrist ignored "
+                             "(default: each arm's lock_wrist in leader_arm_8dof.json)")
     add_record_args(parser, task_description="sim leader teleop demonstration")
     args = parser.parse_args()
     sides = list(ARM_SETS[args.arms])  # in ARM_ORDER: a recorded frame is the left arm's values, then the right's
     if args.record and args.cameras is None:
         # The schema enables only wrist_left; record the wrist of each arm being driven instead.
         args.cameras = ",".join(["ego"] + [f"wrist_{side}" for side in sides])
-    boards = check_leader_args(parser, args, sides)  # also resolves --robot and --leader-arm
-    record = load_record_schema(parser, args, arms=sides, robot=args.robot)
+    boards = check_leader_args(parser, args, sides)  # also resolves --leader-arm
+    record = load_record_schema(parser, args, arms=sides)
 
     import mujoco
     import mujoco.viewer
     import numpy as np
     from humanoid_mujoco_scenes import list_scenes, make_model, scene_camera, scene_progress, scene_reset, scene_step
-    from pioneer_humanoid import arm_8dof_params, arm_params
-    from pioneer_humanoid.mujoco_bimanual_arm import set_home as set_home_armv2
-    from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home as set_home_8dof
+    from pioneer_humanoid import arm_8dof_params as params
+    from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
 
-    eight = args.robot == "8dof"
-    params = arm_8dof_params if eight else arm_params
-    set_home = set_home_8dof if eight else set_home_armv2
     camera_names = tuple(params.CAMERAS)
 
     if args.scene not in list_scenes():
@@ -192,7 +183,7 @@ def run() -> None:
     if unknown:
         raise SystemExit(f"{record.path}: unknown images {unknown}; available: {list(camera_names)}")
     cameras = {name: (int(spec["height"]), int(spec["width"])) for name, spec in record.images.items()}
-    model = make_model(args.scene, cameras=cameras, robot=args.robot)
+    model = make_model(args.scene, cameras=cameras)
     scene_hook = scene_step(args.scene)  # per-step scene mechanics (e.g. zip_tie's ratchet), or None
     scene_randomise = scene_reset(args.scene)  # new layout per episode, or None
     scene_steps = scene_progress(args.scene)  # multi-step task: (index, total, instruction), or None
@@ -238,9 +229,6 @@ def run() -> None:
                 model.actuator_biasprm[wrist_act, :] = 0
                 wrist = model.joint(name)
                 frozen.append((wrist.qposadr[0], wrist.dofadr[0], data.qpos[wrist.qposadr[0]]))
-        elif not eight:
-            # The old arm's wrist (joint6l) only; the 8dof wrist (AK45-10 PD group) keeps its own damping.
-            model.actuator_biasprm[model.actuator(joints[-1]).id, 2] = -WRIST_DAMPING
         print(f"[{side.upper()}] " * (len(sides) > 1) + mapping.describe(joints), flush=True)
 
     reset_requested = [False]
