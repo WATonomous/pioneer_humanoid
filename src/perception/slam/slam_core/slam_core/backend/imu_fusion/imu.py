@@ -20,6 +20,19 @@ def read_imu(path):
 
     return stamp, gyro, accel
 
+# When the camera starts a little before the IMU (EuRoC MH_05: 20 ms; our D455 bags: a few ms), the first keyframe has
+# no IMU data before it. Repeats the first sample back to time t (the first keyframe's stamp), at most max_pad seconds:
+# a constant rate over a few ms costs nothing measurable. A bigger gap raises, since inventing more would be guessing
+
+
+def pad_imu_start(stamp, gyro, accel, t, max_pad=0.05):
+    if t >= stamp[0]:
+        return stamp, gyro, accel
+    if stamp[0] - t > max_pad:
+        raise ValueError(f"the IMU starts {stamp[0] - t:.3f} s after the first keyframe (more than {max_pad} s to pad)")
+    return np.concatenate([[t], stamp]), np.vstack([gyro[:1], gyro]), np.vstack([accel[:1], accel])
+
+
 # Returns the IMU samples covering the time from two keyframe times
 
 

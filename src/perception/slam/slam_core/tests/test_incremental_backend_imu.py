@@ -13,7 +13,7 @@ import gtsam  # noqa: E402
 from gtsam.symbol_shorthand import B, V, X  # noqa: E402
 
 from imu_synthetic import G_WORLD, IMU_RATE, KF_DT, N_KEYFRAMES, T_world_cam, make_imu, make_keyframes, tilt_error_deg  # noqa: E402
-from slam_core.backend.imu_fusion.imu import imu_between  # noqa: E402
+from slam_core.backend.imu_fusion.imu import imu_between, pad_imu_start  # noqa: E402
 from slam_core.backend.imu_fusion.preintegration import T_CAM_IMU, make_params, preintegrate  # noqa: E402
 from slam_core.backend.incremental import (ImuNotReadyError, IncrementalBackend, gyro_bias_from_rotations,  # noqa: E402
                                            still_start_gyro_bias)
@@ -339,3 +339,13 @@ def test_streaming_rejects_bad_input(run):
     with pytest.raises(ValueError):
         backend.add_keyframe(kf0, run["imu"])                       # buffer and whole recording mixed
     assert backend.keys() == [] and backend.pending == []
+
+
+def test_imu_start_padding():
+    # The camera starting 20 ms before the IMU (EuRoC MH_05): the first sample is repeated back to the first keyframe
+    stamp, gyro, accel = np.array([1.02, 1.025]), np.array([[1.0, 2, 3], [4, 5, 6]]), np.array([[7.0, 8, 9], [1, 2, 3]])
+    s, g, a = pad_imu_start(stamp, gyro, accel, 1.0)
+    assert np.allclose(s, [1.0, 1.02, 1.025]) and np.allclose(g[0], gyro[0]) and np.allclose(a[0], accel[0])
+    assert pad_imu_start(stamp, gyro, accel, 1.021)[0] is stamp             # IMU already covers it: unchanged
+    with pytest.raises(ValueError):
+        pad_imu_start(stamp, gyro, accel, 0.9)                              # 120 ms: too much to invent

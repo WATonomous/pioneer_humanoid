@@ -20,7 +20,6 @@ import itertools
 import json
 import os
 import sys
-from dataclasses import replace
 from multiprocessing import Pool
 
 import numpy as np
@@ -42,15 +41,14 @@ def replay(task):
     from load_vo_data import load_vo_keyframes, load_vo_loops
     from run_tum_loop import ate
     from slam_core.backend import IncrementalBackend
+    from slam_core.backend.imu_fusion.imu import pad_imu_start
     from slam_core.io.euroc import load_groundtruth, load_imu, load_imu_noise, stereo_calibration
     from slam_core.loop_closure import LoopUpdate
     from slam_core.types.pose import to_tum
 
     try:
-        imu = load_imu(seq_dir)
         kfs = load_vo_keyframes(os.path.join(run_dir, "keyframes.txt"), os.path.join(run_dir, "kf_vo.txt"))
-        # keyframes.txt rounds stamps to the microsecond: keep a first keyframe a hair before the IMU inside it
-        kfs = [replace(k, stamp=imu[0][0]) if 0 < imu[0][0] - k.stamp < 1e-5 else k for k in kfs]
+        imu = pad_imu_start(*load_imu(seq_dir), kfs[0].stamp)      # the camera can start a few ms before the IMU
         by_new = {}
         for L in load_vo_loops(os.path.join(run_dir, "loops.txt")):
             by_new.setdefault(L.new_id, []).append(L)

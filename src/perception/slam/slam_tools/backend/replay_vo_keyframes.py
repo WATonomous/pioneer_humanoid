@@ -1,13 +1,12 @@
 """Replay VO keyframes through the incremental GTSAM pose-graph backend."""
 
 import argparse
-from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
 from slam_core.backend import IncrementalBackend
-from slam_core.backend.imu_fusion.imu import read_imu
+from slam_core.backend.imu_fusion.imu import pad_imu_start, read_imu
 from slam_core.backend.imu_fusion.preintegration import ImuNoise
 from slam_core.loop_closure import LoopUpdate
 from slam_core.types.pose import to_tum
@@ -39,10 +38,9 @@ def main():
     if not keyframes:
         raise ValueError("no keyframes were loaded")
     if imu is not None:
-        # keyframes.txt rounds stamps to the microsecond, which can put the first keyframe a fraction of a microsecond
-        # before the first IMU sample (EuRoC starts both together); the IMU is taken to cover it. A real gap still raises
-        t_imu = imu[0][0]
-        keyframes = [replace(k, stamp=t_imu) if 0 < t_imu - k.stamp < 1e-5 else k for k in keyframes]
+        # the camera can start a few ms before the IMU (or keyframes.txt's rounding puts the first keyframe a hair before
+        # it): pad_imu_start covers up to 50 ms, a bigger gap raises
+        imu = pad_imu_start(*imu, keyframes[0].stamp)
     loops = load_vo_loops(args.loops) if args.loops else []
     loops_by_new_id = {}
     for loop in loops:
