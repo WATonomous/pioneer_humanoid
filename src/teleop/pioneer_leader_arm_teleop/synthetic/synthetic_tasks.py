@@ -44,37 +44,26 @@ def _finish(op, rest=None) -> None:
 
 
 # ----------------------------------------------------------------------------- drawer_stow
-# The jaws open along y, toward the cabinet. Once the drawer has been nudged partly shut, its front panel stands beside
-# a block this close to the cabinet side (y) and the outer finger lands on the panel's top edge, so the gripper never
-# gets down to the block (and each try pushes the drawer further in). For such a block the operator first pulls the
-# drawer fully open (within FULL_OPEN_SLACK of its travel, the same "all the way" as opening it).
-NEAR_CABINET = 0.08             # m
-FULL_OPEN_SLACK = 0.012         # m
-# Corrections (--resume_from): the operator takes over where a policy got stuck and finishes that step. Stuck states
-# seen in Pioneer-1 rollouts (eval seeds 1000-1004), and what the take-over does in each:
-#   situation           trigger (at take-over)                          behaviour
-#   stacked <colour>    a block resting on another one (in the tray)    reach it, grasp it at its own height, drop it at the
-#                                                                        free spot (drop_spot); 20 of 22 failed RECAP round-1
-#                                                                        rollouts ended with the 2nd block on the 1st
-#   holding <colour>    jaws closed / a block up off the table          open, lift clear, then as below
-#   over wrong <colour> hand within OVER_BLOCK (xy) of a block not asked   lift clear, go to the asked block, grasp
-#   over target         hand within OVER_BLOCK of the asked block          from where it is (no lift): re-centre, line the jaws up
-#                                                                        (wrist yaw) on the way down, grasp
-#   elsewhere           none of the above                               reach the asked block, grasp
-# then carry it to the drawer as usual; the take ends once that step's block is in the drawer.
-# Blocked descent: for a block beside the open drawer's front panel, at the 30 deg grasp pitch the outer finger's body
-# reaches back over the panel's top corner and lands on it (every failed take-over grasp in 19 resumed takes, rollouts
-# of step 35,095). When the descent stops this far short, the operator lifts and turns the wrist steeper for the retry.
-BLOCKED = 0.02                  # m
-BLOCKED_TILT = 30.0             # deg, extra about world Y on the retries (stuck-step completion from 65 resumed takes:
-                                # 39/65 with, 23/65 without; 45 deg: 6/19 vs 30 deg: 11/19)
+# Corrections (--resume_from): the operator takes over where a policy got stuck and finishes that step.
+#   case           trigger                                     behaviour
+#   stacked        block resting on another (in the tray)      grasp it at its height, drop it at the free spot
+#   holding        jaws closed / block up off the table        open, lift clear, then as below
+#   over wrong     hand within OVER_BLOCK of another block     lift clear, go to the asked block, grasp
+#   over target    hand within OVER_BLOCK of the asked block   re-centre and grasp from there (no lift)
+#   elsewhere      none of the above                           reach the asked block, grasp
+# The take ends once that step's block is in the drawer.
 OVER_BLOCK = 0.05               # m
 HELD = 0.02                     # m, a block this far up off the table is in the hand
-CLEAR = 0.05                    # m, lift straight up this far above the blocks before moving across
+CLEAR = 0.05                    # m, lift this far above the blocks before moving across
 DROP_WATCH = 30                 # x 0.1 s, longest wait for a released block to settle in the drawer
-GRASP_OPEN = (0.15, 0.25)       # grip closure (0 open .. 1 shut) on the way down to a block and to let go. At 0.35-0.45 the
-                                # fingers stood 24-37 mm apart at the 30 deg grasp pitch, under the 4 cm block, and
-                                # one landed on top of it: two-block takes 23/30 -> 29/30, retries ~50 -> 2 (N=30)
+GRASP_OPEN = (0.15, 0.25)       # grip closure on the way down; wider let a finger land on the 4 cm block
+# A partly shut drawer's front panel blocks the outer finger for a block near the cabinet: open the drawer fully first.
+NEAR_CABINET = 0.08             # m, from the cabinet side (y)
+FULL_OPEN_SLACK = 0.012         # m, short of full travel that counts as fully open
+# Beside the open drawer's panel the outer finger lands on its top edge: if the descent stops BLOCKED short, retry
+# with the wrist BLOCKED_TILT steeper (completed 39/65 resumed steps vs 23/65 without).
+BLOCKED = 0.02                  # m
+BLOCKED_TILT = 30.0             # deg, about world Y
 
 
 def drawer_plan(op, model, data, notes) -> None:
