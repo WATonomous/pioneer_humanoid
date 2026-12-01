@@ -10,17 +10,12 @@ gripper command, held for one frame (1 / ``--fps``); cameras are rendered at the
 Robot (``--robot``, default from the policy's action size): ``8dof`` = pioneer_bimanual_arm_8dof's left arm (7 joints +
 gripper, pioneer_8dof_dataset_schema.yaml), ``armv2`` = the old 6-DoF left arm (6 + gripper).
 
-RECAP (humanoid_robot_learning/recap): ``--record DIR`` saves every rollout as a LeRobot dataset in the teleop's
-single-arm format plus sidecar files (each episode's outcome and every frame's sim state, to resume corrections from);
-``--advantage positive|negative`` appends " Advantage: ..." to the prompt of an advantage-conditioned policy (the
-recorded task stays the plain instruction).
+RECAP (recap/README.md): ``--record DIR`` saves rollouts as a LeRobot dataset + sidecar; ``--advantage`` appends the
+advantage tag to the prompt (the recorded task stays plain).
 
-Policies trained with LeRobot's ``--rename_map`` (pi0.5: ``ego`` -> ``base_0_rgb``, ``wrist_left`` -> ``left_wrist_0_rgb``)
-see our cameras under their names: the map is read from the checkpoint's train_config.json (or ``--rename_map``), our
-cameras are rendered and fed under the policy's keys, and policy cameras with no sim camera are left out (pi0.5 pads
-them). Recorded rollouts keep our camera names, as the teleop data. A camera renders at the policy's image size when
-that has the camera's sensor aspect, else at the size the robot's dataset schema records (pi0.5 declares 224x224 and
-resizes internally: its 4:3 cameras render at 640x480).
+Checkpoints trained with ``--rename_map`` (pi0.5) get our cameras under their keys (map from train_config.json or
+``--rename_map``); policy cameras with no sim camera are left out. Cameras render at the policy's size if it keeps the
+sensor aspect, else at the recorded size (pi0.5's 224x224 resizes internally).
 """
 from __future__ import annotations
 
@@ -134,7 +129,7 @@ class SceneEnv:
             renderer.close()
 
 
-def load_policy(path: str, device: str, n_action_steps: int | None = None, guidance: float | None = None):
+def load_policy(path: str, device: str, n_action_steps: int | None = None):
     from lerobot.configs.policies import PreTrainedConfig
     from lerobot.policies.factory import get_policy_class, make_pre_post_processors
 
@@ -145,8 +140,6 @@ def load_policy(path: str, device: str, n_action_steps: int | None = None, guida
     cfg.device = device
     if n_action_steps is not None:   # re-plan after this many actions of each predicted chunk
         cfg.n_action_steps = n_action_steps
-    if guidance is not None:         # classifier-free guidance weight of an advantage-embedding policy
-        cfg.advantage_guidance = guidance
     policy = get_policy_class(cfg.type).from_pretrained(path, config=cfg).eval()
     pre, post = make_pre_post_processors(cfg, pretrained_path=path, preprocessor_overrides={"device_processor": {"device": device}})
     return policy, pre, post
@@ -172,7 +165,7 @@ def checkpoint_rename_map(path: str) -> dict[str, str]:
 
 
 def recorded_sizes(robot: str) -> dict[str, tuple[int, int]]:
-    """{camera: (height, width)} the robot's dataset schema records (what teleop and rollout datasets hold)."""
+    """{camera: (height, width)} as the robot's dataset schema records them."""
     from humanoid_robot_learning.recording.schema import load_yaml
     from humanoid_robot_learning.sim.sim_teleop_record import DEFAULT_SCHEMAS
 
@@ -181,8 +174,7 @@ def recorded_sizes(robot: str) -> dict[str, tuple[int, int]]:
 
 
 def render_size(mount, policy_size: tuple[int, int], recorded: tuple[int, int] | None) -> tuple[int, int]:
-    """The policy's (height, width) if it has the sensor's aspect (`mount.aspect`, w/h; None: any), else `recorded`:
-    a policy that resizes internally (pi0.5: 224x224) gets the camera as recorded and its preprocessor resizes it."""
+    """The policy's (height, width) if it keeps the sensor aspect, else `recorded` (the policy resizes internally)."""
     height, width = policy_size
     if mount.aspect is None or abs(width / height - mount.aspect) <= ASPECT_TOLERANCE * mount.aspect or recorded is None:
         return policy_size
@@ -191,11 +183,8 @@ def render_size(mount, policy_size: tuple[int, int], recorded: tuple[int, int] |
 
 def policy_cameras(policy, rename_map: dict[str, str], sim_cameras,
                    recorded: dict[str, tuple[int, int]]) -> tuple[dict[str, tuple[int, int]], dict[str, str]]:
-    """({sim camera: (height, width)} to render, {our observation key: the policy's key}).
-
-    `rename_map`: {dataset key: policy key}, as LeRobot training's --rename_map; `sim_cameras`: the robot's
-    {camera: CameraMount}; `recorded`: recorded_sizes(). A policy camera with no sim camera behind it is skipped
-    (pi0.5 pads views it does not get)."""
+    """({sim camera: (height, width)} to render, {our observation key: policy key}); `rename_map` as LeRobot's
+    --rename_map. Policy cameras with no sim camera are skipped."""
     source = {policy_key: ours for ours, policy_key in rename_map.items()}
     cameras, to_policy = {}, {}
     for key, feature in policy.config.image_features.items():
@@ -247,8 +236,6 @@ def parse_args():
     p.add_argument("--round", type=int, default=0, help="RECAP iteration, stored with --record's episodes")
     p.add_argument("--advantage", choices=tuple(ADVANTAGES), default="none",
                    help="append ' Advantage: positive|negative' to the prompt (advantage-conditioned policies)")
-    p.add_argument("--guidance", type=float, default=None,
-                   help="classifier-free guidance weight on --advantage (policies with advantage_embedding; 1 = none)")
     p.add_argument("--n_action_steps", type=int, default=None,
                    help="actions executed from each predicted chunk before predicting again (default: the checkpoint's; "
                         "smaller re-plans more often)")
@@ -300,7 +287,7 @@ def main() -> None:
         from lerobot.utils.control_utils import predict_action
 
     p, args, control_steps = parse_args()
-    policy, pre, post = load_policy(args.policy, args.device, args.n_action_steps, args.guidance)
+    policy, pre, post = load_policy(args.policy, args.device, args.n_action_steps)
     robot = pick_robot(p, args, policy)
     rename_map = checkpoint_rename_map(args.policy) if args.rename_map is None else args.rename_map
     try:

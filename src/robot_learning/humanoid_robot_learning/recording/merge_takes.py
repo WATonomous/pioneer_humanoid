@@ -10,8 +10,7 @@ the Hugging Face Hub want one dataset, so merge first:
 Inputs can be session folders (all their takes, in order) or single take folders. The takes are
 only read; the merged copy is written to --output, which must not exist yet.
 
-Any LeRobot datasets merge the same way, e.g. RECAP rollout shards, corrections and demos into one
-training set; their RECAP sidecars (recap/) are renumbered to the merged episodes (recap/merge.py).
+RECAP datasets (rollouts, corrections, demos) merge the same way; their sidecars are renumbered (recap/merge.py).
 """
 
 from __future__ import annotations

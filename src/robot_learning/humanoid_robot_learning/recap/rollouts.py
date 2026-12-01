@@ -1,7 +1,5 @@
-"""Policy rollouts recorded for RECAP (``sim/evaluate.py --record``): a LeRobot dataset in the Quest teleop's
-single-arm format (pioneer_8dof_dataset_schema.yaml, left arm, ego + wrist_left at 640x480, per-frame step instruction
-as the task, ``subtask_index``), so rollouts, corrections and demos merge into one training set, plus the sidecar
-(recap/sidecar.py) with each episode's origin and every frame's sim state.
+"""RECAP rollouts (``sim/evaluate.py --record``): a LeRobot dataset in the teleop demos' single-arm schema, so they
+merge into one training set, plus the sidecar (recap/sidecar.py).
 """
 from __future__ import annotations
 
@@ -13,7 +11,7 @@ import numpy as np
 from humanoid_robot_learning.recap.sidecar import FrameMeta, SidecarWriter, capture
 
 RECORD_ARMS = ["left"]    # sim evaluation drives the left arm only
-# Appended to the policy's prompt (the per-step instruction): pi*0.6's binarised advantage token.
+# pi*0.6's advantage tag, appended to the prompt
 ADVANTAGES = {"none": "", "positive": " Advantage: positive", "negative": " Advantage: negative"}
 
 
@@ -32,18 +30,16 @@ def record_schema(root: str | Path, robot: str):
 
 
 class RolloutRecorder:
-    """Records rollouts one frame at a time; an episode is written (dataset, then sidecar) by finish().
-
-    `steps`: whether the scene has a multi-step progress() (adds the subtask_index feature)."""
+    """Records rollouts frame by frame; finish() writes the episode (dataset, then sidecar).
+    `steps`: the scene has a multi-step progress() (adds subtask_index)."""
 
     def __init__(self, root: str | Path, robot: str, fps: int, max_s: float, steps: bool):
         from humanoid_robot_learning.sim.sim_teleop_record import make_sim_recorder
 
         ns, schema = record_schema(root, robot)
-        # (height, width) of each recorded camera: the scene must mount these (SceneEnv's record_cameras).
+        # (height, width) per recorded camera; SceneEnv must mount these (record_cameras)
         self.cameras = {name: (int(spec["height"]), int(spec["width"])) for name, spec in schema.images.items()}
         extra = {"subtask_index": ["subtask_index"]} if steps else None
-        # One frame per policy step: the buffer holds the longest episode, plus a frame of margin.
         self.recorder, every = make_sim_recorder(ns, schema, device="cpu", sim_dt=1 / fps, extra_features=extra,
                                                  buffer_capacity_s=max_s + 1)
         if every != 1:
@@ -61,7 +57,7 @@ class RolloutRecorder:
         self.frames.append(meta)
 
     def finish(self, **row) -> int:
-        """Save the episode (blocking: the sidecar row is written only once the dataset holds it); returns its index."""
+        """Save the episode, then its sidecar row (only once the dataset holds it); returns its index."""
         self.recorder.save_episode()
         self.recorder.wait_saved()
         episode = self.sidecar.write(self.frames, source="rollout", **row)

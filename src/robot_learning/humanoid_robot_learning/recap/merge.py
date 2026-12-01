@@ -1,10 +1,7 @@
-"""Carry RECAP sidecars (recap/sidecar.py) through a dataset merge (recording/merge_takes.py).
+"""Carry RECAP sidecars through a dataset merge (recording/merge_takes.py).
 
-LeRobot's merge concatenates the inputs in order, so input i's episode e becomes episode offset_i + e, offset_i being
-the episode count of the inputs before it. The sidecar rows and frame files are renumbered the same way. A correction's
-parent (parent_episode in the dataset parent_root, "" = its own) is renumbered when that dataset is among the inputs,
-and its parent_root cleared: the parent is then in the merged dataset. Inputs without a sidecar (teleop demos)
-contribute no rows; recap/data.py treats their episodes as demos.
+LeRobot concatenates inputs in order, so input i's episode e becomes offset_i + e; sidecar rows, frame files and a
+correction's parent episode are renumbered to match. Inputs without a sidecar (teleop demos) add no rows.
 """
 from __future__ import annotations
 

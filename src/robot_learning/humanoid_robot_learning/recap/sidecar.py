@@ -1,16 +1,10 @@
-"""RECAP sidecar files: where each episode of a LeRobot dataset came from, and the full sim state of every frame.
+"""RECAP sidecar: each episode's origin and every frame's full sim state, stored beside a LeRobot dataset.
 
     <dataset>/recap/episodes.parquet                  one row per episode (EPISODE_COLUMNS)
-    <dataset>/recap/frames/episode_<NNNNNN>.parquet   one row per frame: episode_index, frame_index, time, progress,
-                                                      success, state (mj_getState with STATE_SPEC)
+    <dataset>/recap/frames/episode_<NNNNNN>.parquet   one row per frame: time, progress, success, state (mj_getState)
 
-They sit beside the dataset rather than in it, so the dataset keeps the teleop schema and merges with teleop demos.
-Frames get one file per episode: parquet cannot append to a file, so one frames.parquet would be rewritten whole on
-every episode. Rows are written only for frames the recorder actually saved, so frame_index matches the dataset's.
-
-Every frame is snapshotted. drawer_stow's state is 320 float64 (2.5 KB), 2.6 MB for a 40 s episode at 25 fps before
-compression, small next to its two 640x480 camera videos. A correction can then resume exactly at any frame, without
-replaying actions.
+Kept outside the dataset so it still merges with teleop demos; one frames file per episode because parquet can't
+append. ~2.5 KB per frame on drawer_stow, small next to the videos.
 """
 from __future__ import annotations
 
@@ -21,8 +15,7 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-# qpos, qvel, act, ctrl, applied forces, mocap, userdata (where scenes latch their step counter; drawer_stow also
-# keeps its colour order there) and the solver warmstart: restoring it continues the rollout bit for bit.
+# full integration state, incl. userdata (where scenes latch their step): a restore continues bit for bit
 STATE_SPEC = mujoco.mjtState.mjSTATE_INTEGRATION
 SOURCES = ("rollout", "correction", "demo")
 NO_PROGRESS = -1    # progress column of a scene without a multi-step progress()
@@ -41,14 +34,14 @@ EPISODE_COLUMNS = {
     "parent_episode": -1,   # corrections: the rollout episode they resume
     "parent_root": "",      # corrections: the dataset holding the parent, when not this one
     "resume_s": math.nan,   # corrections: the parent's time they resume from
-    "truncated": False,     # stopped before the task's end (a synthetic correction that only finishes its step)
+    "truncated": False,     # stopped before the task's end (a correction that only finishes its step)
     "state_spec": int(STATE_SPEC),
 }
 
 
 @dataclass
 class FrameMeta:
-    """What the sidecar keeps of one recorded frame, captured at the frame's instant (before its action)."""
+    """One frame's sidecar row, captured before its action."""
 
     time: float
     progress: int
@@ -82,8 +75,7 @@ def frames_path(root: str | Path, episode: int) -> Path:
 
 
 class SidecarWriter:
-    """Appends episodes to a dataset's sidecar. `first_episode`: the dataset's episode count when recording started
-    (the recorder saves episodes in order, so the n-th written here is dataset episode first_episode + n)."""
+    """Appends episodes to a dataset's sidecar, numbered from `first_episode` (the dataset's episode count)."""
 
     def __init__(self, root: str | Path, first_episode: int):
         self.root, self.next_episode = Path(root), int(first_episode)
@@ -158,8 +150,8 @@ def last_advance_time(frames) -> float:
 
 
 def stalled_frames(root: str | Path, stall_s: float, every_s: float) -> list[tuple[int, float, np.ndarray]]:
-    """(episode, time, state) every `every_s` through each failed episode's stall, from `stall_s` after its last
-    progress advance to its end: the states a policy gets stuck in, where corrections start."""
+    """(episode, time, state) every `every_s` from `stall_s` after a failed episode's last progress to its end:
+    where corrections start."""
     episodes = read_episodes(root)
     out = []
     for episode in episodes.loc[~episodes["success"].astype(bool), "episode_index"]:

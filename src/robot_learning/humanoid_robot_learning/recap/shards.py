@@ -3,15 +3,11 @@
     python -m humanoid_robot_learning.recap.shards --out datasets/recap/drawer_stow_r1_rollouts --shards 4 \\
         --episodes 40 --seed 1000 --round 1 --merge -- --scene drawer_stow --policy <run>/pretrained_model
 
-Shard i records episodes with layout seeds seed + i * per_shard ... (per_shard = ceil(episodes / shards)) into
-<out>/shard_<i> (log: <out>/shard_<i>.log). Arguments after `--` go to every shard's evaluate (scene, policy,
---max_s, --advantage, ...). --merge then merges the shards and their sidecars into <out>/merged
-(recording/merge_takes.py).
+Shard i records a contiguous seed range into <out>/shard_<i>; arguments after `--` go to every evaluate. --merge
+merges the shards into <out>/merged.
 
-Memory: a shard starts only while at least --reserve_gb + --shard_gb stay available, and if available memory drops
-below --reserve_gb the newest shard is stopped and no further shard starts (the seeds not recorded are reported;
-rerun them with a higher --shard_gb). Measure --shard_gb with one shard
-first (`/usr/bin/time -l`, maximum resident set size). On WATcloud use tools/slurm/rollouts.sbatch instead.
+Memory: a shard starts only if --reserve_gb + --shard_gb stay free; below --reserve_gb the newest shard is stopped
+and its unrecorded seeds are reported. Measure --shard_gb on one shard first (`/usr/bin/time -l`).
 """
 from __future__ import annotations
 
@@ -76,7 +72,7 @@ def guard_memory(running: list[Shard], reserve_gb: float) -> None:
 
 
 def unclaimed_gb(running: list[Shard], shard_gb: float) -> float:
-    """Memory the live shards are still expected to take: a shard ramps up over its first seconds (policy, renderers)."""
+    """Memory the live shards may still take while they ramp up (policy, renderers)."""
     import psutil
 
     total = 0.0
@@ -90,8 +86,7 @@ def unclaimed_gb(running: list[Shard], shard_gb: float) -> float:
 
 
 def run_shards(plan: list[Shard], args, evaluate_args: list[str]) -> None:
-    """Run the shards, at most args.parallel at a time and within the memory reserve. Once one is stopped for memory,
-    no more start: --shard_gb is too low for this machine."""
+    """Run the shards, at most args.parallel at once, within the memory reserve; after a memory stop, start no more."""
     pending, running = list(plan), []
     while pending or any(s.proc.poll() is None for s in running):
         if any(s.stopped for s in running):
@@ -110,7 +105,7 @@ def run_shards(plan: list[Shard], args, evaluate_args: list[str]) -> None:
 
 
 def report(plan: list[Shard]) -> list[Shard]:
-    """Print each shard's outcome (rerun the seeds of any that did not finish); returns the ones that finished."""
+    """Print each shard's outcome; returns the finished ones."""
     ok = []
     for s in plan:
         status = "not started" if s.proc is None else "stopped (memory)" if s.stopped else f"exit {s.proc.returncode}"
