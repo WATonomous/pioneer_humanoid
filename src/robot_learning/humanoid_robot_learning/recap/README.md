@@ -15,7 +15,7 @@ demos ─► SFT policy ─► rollouts (+ corrections) ─► value V(s) ─►
 | Step | Code (under `src/robot_learning/humanoid_robot_learning/` unless noted) | Output |
 |---|---|---|
 | Roll out + record | `sim/evaluate.py --record`, `recap/rollouts.py` | LeRobot dataset with the RECAP columns |
-| Merge datasets | `humanoid-merge-takes` (`recording/merge_takes.py`) | one dataset; inputs without RECAP columns get defaults |
+| Merge datasets | `recap/merge.py` (`humanoid-merge-takes` + defaults) | one dataset; inputs without RECAP columns get defaults |
 | Corrections (scripted) | `src/teleop/pioneer_leader_arm_teleop/synthetic/synthetic_teleop.py --resume_from` | scripted takes resuming failed rollouts |
 | Returns | `recap/data.py` | per-frame Monte Carlo return + value inputs |
 | Value (sim state) | `recap/value.py` | `value.pt` |
@@ -26,7 +26,7 @@ demos ─► SFT policy ─► rollouts (+ corrections) ─► value V(s) ─►
 
 **RECAP columns** (`recap/features.py`): two extra per-frame dataset features. `observation.sim_state` is the full
 MuJoCo state (the value reads it; corrections restart from it). `recap.episode` is [success, source, round, has_state], the same
-on every frame of an episode. Datasets without them (teleop demos, real data) get defaults at merge: successful
+on every frame of an episode. Datasets without them (teleop demos, real data) get defaults at merge (`recap/merge.py`): successful
 demo, no sim state.
 
 ## Key definitions
@@ -50,7 +50,8 @@ python -m humanoid_robot_learning.sim.evaluate --scene drawer_stow --policy <sft
 python -m humanoid_robot_learning.sim.evaluate --scene drawer_stow --policy <sft>/pretrained_model --round 1 \
   --episodes 50 --seed 1050 --record datasets/recap/r1_rollouts/b > outputs/recap/r1_b.log 2>&1 &
 wait
-humanoid-merge-takes datasets/<demos> datasets/recap/r1_rollouts/a datasets/recap/r1_rollouts/b --output datasets/recap/r1_all
+python -m humanoid_robot_learning.recap.merge datasets/<demos> datasets/recap/r1_rollouts/a datasets/recap/r1_rollouts/b \
+  --output datasets/recap/r1_all
 
 # 2. value, then labels + tagged training copy
 python -m humanoid_robot_learning.recap.value --dataset datasets/recap/r1_all --scene drawer_stow --out outputs/recap/value_r1
