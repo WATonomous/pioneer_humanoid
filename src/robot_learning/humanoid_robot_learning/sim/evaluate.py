@@ -7,8 +7,7 @@ Works for any scene that registers ``success`` or a multi-step ``progress``. Epi
 driven like the recorded teleop: state is the arm joints plus gripper closure, the action the joint targets plus the
 gripper command, held for one frame (1 / ``--fps``); cameras are rendered at the size the policy was trained on.
 
-Robot (``--robot``, default from the policy's action size): ``8dof`` = pioneer_bimanual_arm_8dof's left arm (7 joints +
-gripper, pioneer_8dof_dataset_schema.yaml), ``armv2`` = the old 6-DoF left arm (6 + gripper).
+Robot: pioneer_bimanual_arm_8dof's left arm (7 joints + gripper, pioneer_8dof_dataset_schema.yaml).
 """
 from __future__ import annotations
 
@@ -20,51 +19,27 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-# leader_mapping.py: the teleop's control period (scene step hooks run at this rate) and the wrist damping it adds.
+# leader_mapping.py: the teleop's control period (scene step hooks run at this rate).
 CONTROL_DT = 0.01
-WRIST_DAMPING = 2.5
 HOLD_S = 0.4    # success must last this long (a peg that drops in and bounces out is not inserted)
-# Left-arm action size (arm joints + gripper) per robot: how --robot is picked from the policy.
-ACTION_DIM = {"armv2": 7, "8dof": 8}
-
-
-def robot_params(robot: str):
-    """(params module, set_home, wrist actuator to give the teleop's damping or None) of a sim robot."""
-    if robot == "8dof":
-        from pioneer_humanoid import arm_8dof_params as params
-        from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
-        return params, set_home, None   # AK45-10 wrist PD group: no extra damping
-    if robot == "armv2":
-        from pioneer_humanoid import arm_params as params
-        from pioneer_humanoid.mujoco_bimanual_arm import set_home
-        return params, set_home, "joint6l"
-    raise ValueError(f"unknown robot {robot!r}; known: {list(ACTION_DIM)}")
-
-
-def robot_for_action_dim(dim: int) -> str:
-    for robot, n in ACTION_DIM.items():
-        if n == dim:
-            return robot
-    raise ValueError(f"policy action size {dim} matches no robot ({ACTION_DIM}); pass --robot")
+ACTION_DIM = 8  # the left arm's action: 7 joint targets + the gripper command
 
 
 class SceneEnv:
-    def __init__(self, scene: str, cameras: dict[str, tuple[int, int]], robot: str = "8dof"):
+    def __init__(self, scene: str, cameras: dict[str, tuple[int, int]]):
         from humanoid_mujoco_scenes import make_model, scene_progress, scene_reset, scene_step, scene_success
+        from pioneer_humanoid.arm_8dof_params import (LEFT_ARM_JOINTS, LEFT_GRIPPER_CLOSED, LEFT_GRIPPER_JOINTS,
+                                                      LEFT_GRIPPER_OPEN)
+        from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
 
-        params, self.set_home, wrist = robot_params(robot)
-        LEFT_ARM_JOINTS, LEFT_GRIPPER_JOINTS = params.LEFT_ARM_JOINTS, params.LEFT_GRIPPER_JOINTS
-        LEFT_GRIPPER_OPEN, LEFT_GRIPPER_CLOSED = params.LEFT_GRIPPER_OPEN, params.LEFT_GRIPPER_CLOSED
-        self.robot, self.n_arm = robot, len(LEFT_ARM_JOINTS)
+        self.set_home, self.n_arm = set_home, len(LEFT_ARM_JOINTS)
 
         self.success = scene_success(scene)
         if self.success is None:
             raise SystemExit(f"scene {scene!r} registers neither success nor progress: nothing to evaluate")
         self.randomise, self.hook, self.progress = scene_reset(scene), scene_step(scene), scene_progress(scene)
-        self.model = model = make_model(scene, cameras=cameras, robot=robot)
+        self.model = model = make_model(scene, cameras=cameras)
         self.data = mujoco.MjData(model)
-        if wrist is not None:
-            model.actuator_biasprm[model.actuator(wrist).id, 2] = -WRIST_DAMPING
         self.arm_acts = [model.actuator(j).id for j in LEFT_ARM_JOINTS]
         self.arm_qpos = [model.joint(j).qposadr[0] for j in LEFT_ARM_JOINTS]
         self.arm_lo, self.arm_hi = model.jnt_range[[model.joint(j).id for j in LEFT_ARM_JOINTS]].T
@@ -93,7 +68,7 @@ class SceneEnv:
 
     def step(self, action: np.ndarray, control_steps: int) -> None:
         if len(action) != self.n_arm + 1:
-            raise ValueError(f"{self.robot}: action has {len(action)} values, expected {self.n_arm} joints + gripper")
+            raise ValueError(f"action has {len(action)} values, expected {self.n_arm} joints + gripper")
         n = self.n_arm
         self.data.ctrl[self.arm_acts] = np.clip(action[:n], self.arm_lo, self.arm_hi)
         self.data.ctrl[self.grip_acts] = self.grip_open + np.clip(action[n], 0.0, 1.0) * (self.grip_closed - self.grip_open)
@@ -158,8 +133,6 @@ def main() -> None:
     p.add_argument("--task", default=None, help="task text (default: the scene's step instruction, else the training dataset's task)")
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--video_dir", default=None, help="write an mp4 per episode (cameras side by side)")
-    p.add_argument("--robot", choices=tuple(ACTION_DIM), default=None,
-                   help="sim arm (default: from the policy's action size: 8 = 8dof, 7 = armv2)")
     args = p.parse_args()
 
     control_steps = round(1 / (args.fps * CONTROL_DT))
@@ -168,14 +141,9 @@ def main() -> None:
     policy, pre, post = load_policy(args.policy, args.device)
     cameras = {key.removeprefix("observation.images."): tuple(ft.shape[1:]) for key, ft in policy.config.image_features.items()}
     action_dim = int(policy.config.output_features["action"].shape[0])
-    try:
-        robot = args.robot or robot_for_action_dim(action_dim)
-    except ValueError as exc:
-        p.error(str(exc))
-    if action_dim != ACTION_DIM[robot]:
-        p.error(f"the policy outputs {action_dim} actions; --robot {robot} takes {ACTION_DIM[robot]}")
-    print(f"[EVAL] robot {robot} ({action_dim} actions)", flush=True)
-    env = SceneEnv(args.scene, cameras, robot)
+    if action_dim != ACTION_DIM:
+        p.error(f"the policy outputs {action_dim} actions; the 8dof left arm takes {ACTION_DIM} (7 joints + gripper)")
+    env = SceneEnv(args.scene, cameras)
     task = args.task or training_task(args.policy)
     if task is None and env.progress is None:
         p.error("pass --task: the scene has no step instructions and the training dataset's task was not found")

@@ -2,7 +2,7 @@
 
 One-to-one: the leader is calibrated hanging straight down (calibrate_leader.py), which is also the
 URDF zero and the real arm's zero, so a joint target is just sign x leader angle. The arm starts at
-home (arm_params.DEFAULT_JOINT_POS, elbow bent 90 deg) and only follows the leader once every
+home (the arm's DEFAULT_JOINT_POS, elbow bent 90 deg) and only follows the leader once every
 leader joint is within ENGAGE_TOL_DEG of home with the gripper open -- at startup and after every
 reset -- so it never jumps to wherever the leader happens to be.
 
@@ -38,8 +38,8 @@ ROBOT_SIDE_SIGNS = {"armv2": SIDE_SIGNS, "8dof": SIDE_SIGNS_8DOF}
 DEFAULT_LEADER_ARM = Path(__file__).resolve().parent / "leader_arm.json"
 # The 8dof leader (one more servo, other signs) is calibrated into its own file, so the old arms' stays valid.
 DEFAULT_LEADER_ARMS = {"armv2": DEFAULT_LEADER_ARM, "8dof": DEFAULT_LEADER_ARM.with_name("leader_arm_8dof.json")}
-# The robot each --target drives by default; Isaac only has the 8dof arms, the real arm is still the old arms.
-DEFAULT_ROBOT = {"mujoco": "8dof", "isaac": "8dof", "real": "armv2"}
+# The leader each --target reads: the sims have the 8dof arms; the real-arm stack is still the old 6-DoF arms' (7 servos).
+TARGET_LAYOUT = {"mujoco": LAYOUTS["8dof"], "isaac": LAYOUTS["8dof"], "real": LAYOUTS["armv2"]}
 # Before leader_arm.json: the left board's zeros alone (calibrate_leader.py --from converts it).
 OLD_CALIBRATION = Path(__file__).resolve().parent / "leader_calibration.json"
 SIDES = ("left", "right")
@@ -47,9 +47,6 @@ SIDES = ("left", "right")
 ENGAGE_TOL_DEG = 15.0  # wide enough to reach by eye; the filter then ramps the arm onto the leader in ~0.1 s
 # ... and the gripper this close to open (closure fraction, 0 = open).
 ENGAGE_GRIP_TOL = 0.1
-# Stock wrist damping (18) caps joint6l near 2 deg/s at the GL40's 0.73 Nm, so the sim wrist
-# lags the leader. mujoco_sim.py lowers it for this teleop only; the shared arm config keeps 18.
-WRIST_DAMPING = 2.5
 # Control rate: one leader read and target update per 10 ms of sim time.
 CONTROL_DT = 0.01
 
@@ -59,24 +56,17 @@ def add_leader_args(parser: argparse.ArgumentParser, *, scene_help: str) -> None
         "--target",
         choices=("isaac", "mujoco", "real"),
         default="mujoco",
-        help="what the leader drives: mujoco (default) or isaac (the 8dof arms), or real (the old 6-DoF arms; dry "
-             "run, read-only)",
+        help="what the leader drives: mujoco (default) or isaac (the 8dof arms: 7-DoF + gripper, leader servos A..H, "
+             "G = wrist yaw, H = gripper), or real (the old 6-DoF arms, servos A..G; dry run, read-only)",
     )
     parser.add_argument("--scene", type=str, default="bare", help=scene_help)
-    parser.add_argument(
-        "--robot",
-        choices=tuple(LAYOUTS),
-        default=None,
-        help="arms to drive: 8dof (7-DoF + gripper, leader servos A..H: G = wrist yaw, H = gripper; the default, and "
-             "the only one for --target isaac) or armv2 (the old 6-DoF arms; MuJoCo, and the only one for --target real)",
-    )
     parser.add_argument("--baud", type=int, default=1_000_000, help="leader serial baud rate")
     parser.add_argument(
         "--leader-arm",
         type=Path,
         default=None,
-        help="leader boards file from calibrate_leader.py (default: leader_arm.json here, leader_arm_8dof.json for "
-             "--robot 8dof)",
+        help="leader boards file from calibrate_leader.py (default: leader_arm_8dof.json here; leader_arm.json for "
+             "--target real)",
     )
     parser.add_argument(
         "--filter-alpha",
@@ -90,14 +80,11 @@ def check_leader_args(parser: argparse.ArgumentParser, args: argparse.Namespace,
     """Validate the leader flags and load the boards that drive `sides`."""
     if not 0.0 < args.filter_alpha <= 1.0:
         parser.error("--filter-alpha must be in (0, 1]")
-    if args.robot is None:
-        args.robot = DEFAULT_ROBOT[args.target]
-    if args.target != "mujoco" and args.robot != DEFAULT_ROBOT[args.target]:
-        parser.error(f"--target {args.target} drives --robot {DEFAULT_ROBOT[args.target]} only")
+    layout = TARGET_LAYOUT[args.target]
     if args.leader_arm is None:
-        args.leader_arm = DEFAULT_LEADER_ARMS[args.robot]
+        args.leader_arm = DEFAULT_LEADER_ARMS[layout.robot]
     try:
-        return load_leader_boards(args.leader_arm, sides, LAYOUTS[args.robot])
+        return load_leader_boards(args.leader_arm, sides, layout)
     except ValueError as exc:
         parser.error(str(exc))
 

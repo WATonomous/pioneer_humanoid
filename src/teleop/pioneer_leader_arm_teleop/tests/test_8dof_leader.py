@@ -89,32 +89,28 @@ class Layout8dofTests(unittest.TestCase):
                     path.write_text(json.dumps(data))
                     lm.load_leader_boards(path, ["right"], EIGHT)
 
-    def test_robot_defaults_per_target(self):
+    def test_leader_layout_per_target(self):
         import argparse
+        # The sims have the 8dof arms; the real-arm stack is still the old arms' 7-servo leader.
         for target, robot, file in (("mujoco", "8dof", "leader_arm_8dof.json"), ("isaac", "8dof", "leader_arm_8dof.json"),
                                     ("real", "armv2", "leader_arm.json")):
-            args = argparse.Namespace(filter_alpha=0.35, robot=None, target=target, leader_arm=None)
+            args = argparse.Namespace(filter_alpha=0.35, target=target, leader_arm=None)
             with mock.patch.object(lm, "load_leader_boards", return_value={}) as load:
                 lm.check_leader_args(argparse.ArgumentParser(), args, ["right"])
-            self.assertEqual(args.robot, robot)
             self.assertEqual(args.leader_arm.name, file)
             self.assertEqual(load.call_args.args[2], LAYOUTS[robot])
-        for target, robot in (("real", "8dof"), ("isaac", "armv2")):   # the real arm is the old arm, Isaac the 8dof
-            args = argparse.Namespace(filter_alpha=0.35, robot=robot, target=target, leader_arm=None)
-            with self.assertRaises(SystemExit):
-                lm.check_leader_args(argparse.ArgumentParser(), args, ["right"])
 
 
 class Schema8dofTests(unittest.TestCase):
 
     def test_8dof_schema_records_seven_joints_and_gripper_per_arm(self):
         from humanoid_robot_learning.recording.schema import load_yaml, select_arms
-        from humanoid_robot_learning.sim.sim_teleop_record import DEFAULT_SCHEMAS
+        from humanoid_robot_learning.sim.sim_teleop_record import DEFAULT_SCHEMA
         from pioneer_humanoid import arm_8dof_params as P
-        cfg = select_arms(load_yaml(DEFAULT_SCHEMAS["8dof"]), ["left", "right"])
+        cfg = select_arms(load_yaml(DEFAULT_SCHEMA), ["left", "right"])
         self.assertEqual(cfg["joint_names"], P.LEFT_ARM_JOINTS + ["left_gripper"] + P.RIGHT_ARM_JOINTS + ["right_gripper"])
         self.assertEqual(cfg["robot_id"], "pioneer_8dof_bimanual")
-        old = load_yaml(DEFAULT_SCHEMAS["armv2"])
+        old = load_yaml(DEFAULT_SCHEMA.with_name("pioneer_humanoid_dataset_schema.yaml"))   # the old arms' (real arm)
         self.assertNotEqual(cfg["record"]["root"].split("_bimanual")[0], old["record"]["root"])
 
 
@@ -125,13 +121,13 @@ class Signs8dofTests(unittest.TestCase):
         try:
             import mujoco
             import numpy as np
-            from humanoid_mujoco_scenes import make_model
             from pioneer_humanoid import arm_8dof_params as B, arm_params as A
+            from pioneer_humanoid import mujoco_bimanual_arm as old_arm, mujoco_bimanual_arm_8dof as new_arm
         except ImportError as exc:
-            self.skipTest(f"needs mujoco and the scenes: {exc}")
+            self.skipTest(f"needs mujoco: {exc}")
         axes = {}
-        for robot, P in (("armv2", A), ("8dof", B)):
-            m = make_model("peg_insert", cameras={}, robot=robot)
+        for robot, P, arm in (("armv2", A, old_arm), ("8dof", B, new_arm)):
+            m = arm.arm_spec().compile()
             d = mujoco.MjData(m)
             mujoco.mj_forward(m, d)
             axes[robot] = {s: [d.xaxis[m.joint(j).id].copy() for j in J]

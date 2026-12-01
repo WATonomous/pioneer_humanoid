@@ -15,10 +15,10 @@ from isaaclab.sensors import CameraCfg
 from isaaclab.sim.converters import UrdfConverterCfg
 from isaaclab.sim.utils import clone
 
-from .arm_8dof_params import ACTUATOR_GROUPS, ARM_ARMATURE, CAMERAS, DEFAULT_JOINT_POS, GRIPPER_STROKE, TCP_LOCAL, URDF_PATH
-from .arm_params import vertical_aperture
+from .arm_8dof_params import (ACTUATOR_GROUPS, ARM_ARMATURE, CAMERAS, DEFAULT_JOINT_POS, GRIPPER_STROKE, TCP_LOCAL, URDF_PATH,
+                              vertical_aperture)
 
-# TPU fingers: estimates, not measured (as mujoco_bimanual_arm's FINGER_FRICTION). "max" so the TPU's friction holds
+# TPU fingers: estimates, not measured (as mujoco_bimanual_arm_8dof's FINGER_FRICTION). "max" so the TPU's friction holds
 # against any object, not its average with the object's (PhysX default 0.5).
 FINGER_MATERIAL = sim_utils.RigidBodyMaterialCfg(static_friction=1.0, dynamic_friction=1.0, friction_combine_mode="max")
 USD_DIR = URDF_PATH.rsplit("/urdf/", 1)[0] + "/usd"
