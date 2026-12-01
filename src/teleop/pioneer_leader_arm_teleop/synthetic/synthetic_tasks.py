@@ -44,24 +44,12 @@ def _finish(op, rest=None) -> None:
 
 
 # ----------------------------------------------------------------------------- drawer_stow
-# A botched grasp (--fumble), like the misses an eval policy gets stuck after: the jaws close this far beside the
-# block, or this far too high over the 4 cm block.
-FUMBLE_SIDE = (0.03, 0.045)     # m
-FUMBLE_HIGH = (0.035, 0.05)     # m
 # The jaws open along y, toward the cabinet. Once the drawer has been nudged partly shut, its front panel stands beside
 # a block this close to the cabinet side (y) and the outer finger lands on the panel's top edge, so the gripper never
 # gets down to the block (and each try pushes the drawer further in). For such a block the operator first pulls the
 # drawer fully open (within FULL_OPEN_SLACK of its travel, the same "all the way" as opening it).
 NEAR_CABINET = 0.08             # m
 FULL_OPEN_SLACK = 0.012         # m
-# Varied grasps (--vary_grasp), so a policy sees a block taken many ways: the jaws off square, the hand tilted, the
-# grip off centre or high on the block, and the last descent coming in from a side. (Jaws a quarter turn round the cube
-# were tried too: with the 30 deg grasp pitch along the other axis the grasps miss, 0/30 with vs 2/30 without, N=30.)
-VARY_SKEW = 15.0                # deg, off square
-VARY_TILT = 12.0                # deg, about world Y
-VARY_SHIFT = 0.006              # m, grip point off the block centre
-VARY_HIGH = 0.012               # m, grip higher up the 4 cm block
-VARY_SIDE = (0.02, 0.05)        # m, hover this far to one side before the descent
 # Corrections (--resume_from): the operator takes over where a policy got stuck and finishes that step. Stuck states
 # seen in Pioneer-1 rollouts (eval seeds 1000-1004), and what the take-over does in each:
 #   situation           trigger (at take-over)                          behaviour
@@ -180,23 +168,6 @@ def drawer_plan(op, model, data, notes) -> None:
         out = [c for c in S._order(data) if c == colour or not S.in_drawer(model, data, c)]   # it may have been knocked in
         return colour == max(out, key=lambda c: data.xpos[model.body(f"block_{c}").id][1])
 
-    def botch():
-        """Where a botched grasp closes (--fumble): FUMBLE_SIDE off-centre, or FUMBLE_HIGH above the block."""
-        if rng.random() < 0.5:
-            a = rng.uniform(0, 2 * math.pi)
-            return np.array([math.cos(a), math.sin(a), 0.0]) * rng.uniform(*FUMBLE_SIDE)
-        return np.array([0.0, 0.0, rng.uniform(*FUMBLE_HIGH)])
-
-    def variation():
-        """A varied grasp (--vary_grasp): extra yaw (rad), tilt (deg), grip offset (m) and hover offset (m) from it."""
-        if not op.vary_grasp:
-            return 0.0, 0.0, np.zeros(3), np.zeros(3)
-        yaw = math.radians(rng.uniform(-VARY_SKEW, VARY_SKEW))
-        grip = np.array([*rng.uniform(-VARY_SHIFT, VARY_SHIFT, 2), rng.uniform(0.0, VARY_HIGH)])
-        a = rng.uniform(0, 2 * math.pi)
-        side = np.array([math.cos(a), math.sin(a), 0.0]) * rng.uniform(*VARY_SIDE)
-        return yaw, rng.uniform(-VARY_TILT, VARY_TILT), grip, side
-
     def drawer_in_the_way(body) -> bool:
         """A block on the table beside the cabinet while the drawer is not fully open: its front panel blocks the outer
         finger. (A block already over the tray, e.g. stacked, is not beside the panel.)"""
@@ -206,8 +177,7 @@ def drawer_plan(op, model, data, notes) -> None:
 
     def grasp(colour):
         """Down onto the block, close, lift; if it did not come up, open and try again (up to 3 times). A drawer
-        slid partly shut beside the block is pulled fully open first. With op.fumble the first try may be botched
-        on purpose, so the take shows the miss and the regrasp."""
+        slid partly shut beside the block is pulled fully open first."""
         body = f"block_{colour}"
         by_drawer = " by the drawer" if nearest_drawer(colour) else ""
         steep = 0.0
@@ -218,18 +188,15 @@ def drawer_plan(op, model, data, notes) -> None:
             b = op.see(body)
             # what the block rests on: the table, or (stacked by a policy) the block under it
             base = T if data.xpos[model.body(body).id][2] < T + S.BLOCK else b[2] - S.BLOCK / 2
-            off = botch() if attempt == 0 and op.fumble > 0 and rng.random() < op.fumble else np.zeros(3)
-            vyaw, tilt, vgrip, side = variation()
-            off = off + vgrip
-            x, y = b[0] + off[0], b[1] + off[1]
-            yaw = op.see_yaw(body) * rng.uniform(0.4, 1.0) + vyaw    # roughly lines the jaws up with the block
-            R = op.down(yaw, tilt + steep)
+            x, y = b[0], b[1]
+            yaw = op.see_yaw(body) * rng.uniform(0.4, 1.0)    # roughly lines the jaws up with the block
+            R = op.down(yaw, steep)
             # Already over it (a correction from a hover, or a retry): re-centre and line up on the way down, no lift.
             # Lifting to the carrying height first taught the hovering policy to go up exactly where it should descend.
             above = np.linalg.norm(op.follower_tcp()[:2] - b[:2]) < OVER_BLOCK
-            op.arc((x + side[0], y + side[1], base + S.BLOCK + op.jaw_half + 0.015 + off[2]), 0.0 if above else high, R=R,
+            op.arc((x, y, base + S.BLOCK + op.jaw_half + 0.015), 0.0 if above else high, R=R,
                    grip=rng.uniform(*GRASP_OPEN), tol=0.005, axes=(1, 1, 0))         # over the block, lined up
-            if op.move((x, y, base + op.jaw_half + 0.004 + off[2]), R=R, tol=0.004) > BLOCKED:   # landed on something
+            if op.move((x, y, base + op.jaw_half + 0.004), R=R, tol=0.004) > BLOCKED:   # landed on something
                 notes.append(f"blocked over {colour}: wrist steeper")
                 steep = BLOCKED_TILT
                 op.move(op.follower_tcp() + (0, 0, 0.04), tol=0.02, via=True)

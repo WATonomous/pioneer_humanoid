@@ -174,9 +174,7 @@ class HumanOperator:
         a policy rollout's state that a correction resumes from."""
         self.m, self.observe, self._tick, self.dt, self.rng = model, observe, tick, dt, rng
         self.style = style or Style.sample(rng)
-        self.fumble = 0.0       # chance a plan botches a first grasp on purpose, for recovery demos (synthetic_teleop --fumble)
         self.until_step = None  # a correction (synthetic_teleop --resume_from): the plan stops once progress reaches this
-        self.vary_grasp = False # plans vary how they take an object (synthetic_teleop --vary_grasp)
         self.hand = model.body(hand).id
         self.qadr = [model.joint(j).qposadr[0] for j in joints]
         self.vadr = [model.joint(j).dofadr[0] for j in joints]
