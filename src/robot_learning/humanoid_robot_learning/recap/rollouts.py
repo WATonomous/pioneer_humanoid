@@ -1,5 +1,5 @@
 """RECAP rollouts (``sim/evaluate.py --record``): a LeRobot dataset in the teleop demos' single-arm schema plus the
-RECAP columns (recap/columns.py), so rollouts, corrections and demos merge into one training set.
+RECAP columns (recap/features.py), so rollouts, corrections and demos merge into one training set.
 """
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from humanoid_robot_learning.recap import columns
+from humanoid_robot_learning.recap import features
 
 RECORD_ARMS = ["left"]    # sim evaluation drives the left arm only
 # pi*0.6's advantage tag, appended to the prompt. One source for both sides: recap/label.py writes it into the training
@@ -42,7 +42,7 @@ class RolloutRecorder:
         # (height, width) per recorded camera; SceneEnv must mount these (record_cameras)
         self.cameras = {name: (int(spec["height"]), int(spec["width"])) for name, spec in schema.images.items()}
         self.steps = scene_progress(scene) is not None
-        extra = {**columns.extra_features(make_model(scene)), **({"subtask_index": ["subtask_index"]} if self.steps else {})}
+        extra = {**features.extra_features(make_model(scene)), **({"subtask_index": ["subtask_index"]} if self.steps else {})}
         self.recorder, every = make_sim_recorder(ns, schema, device="cpu", sim_dt=1 / fps, extra_features=extra,
                                                  buffer_capacity_s=max_s + 1)
         if every != 1:
@@ -52,14 +52,14 @@ class RolloutRecorder:
         """One frame: `obs` (env.observe()) and the action taken from it; `task`: the plain step instruction."""
         images = {name: obs[f"observation.images.{name}"] if env.cameras.get(name) == size else env.render(name, size)
                   for name, size in self.cameras.items()}
-        extras = {columns.STATE: columns.capture(env.model, env.data), columns.EPISODE: columns.episode_value(None, "rollout")}
+        extras = {features.STATE: features.capture(env.model, env.data), features.EPISODE: features.episode_value(None, "rollout")}
         if self.steps:
             extras["subtask_index"] = np.array([env.progress(env.model, env.data)[0]], np.float32)
         self.recorder.push_frame_to_buffer(action, obs["observation.state"], images, extras=extras, task=task)
 
     def finish(self, success: bool, round_: int) -> None:
         """Save the episode with its outcome."""
-        self.recorder.fill_extra(columns.EPISODE, columns.episode_value(success, "rollout", round_))
+        self.recorder.fill_extra(features.EPISODE, features.episode_value(success, "rollout", round_))
         self.recorder.save_episode()
         self.recorder.wait_saved()
 
