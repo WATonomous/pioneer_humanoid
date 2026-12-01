@@ -34,7 +34,7 @@ from isaaclab.sim.spawners.from_files.from_files_cfg import GroundPlaneCfg, UsdF
 from isaaclab.utils import configclass
 
 from pioneer_humanoid.arm_8dof_params import CAMERAS as _PIONEER_CAMERAS
-from pioneer_humanoid.arm_params import vertical_aperture as _pioneer_vertical_aperture
+from pioneer_humanoid.arm_8dof_params import vertical_aperture as _pioneer_vertical_aperture
 
 from humanoid_garment_fold.assets.scene import MARBLE_BEDROOM_USD_PATH, TABLE038_USD_PATH
 from humanoid_garment_fold.tasks.garment_pioneer_cfg import TABLE038_POS, GarmentPioneerEnvCfg

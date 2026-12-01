@@ -79,7 +79,7 @@ class Arm8dofTeleopTests(unittest.TestCase):
         import mujoco_sim as ms
         from humanoid_mujoco_scenes import make_model
         from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
-        model = make_model("bimanual_sorting", robot="8dof")
+        model = make_model("bimanual_sorting")
         errors = {}
         for feedforward in (False, True):
             data = mujoco.MjData(model)

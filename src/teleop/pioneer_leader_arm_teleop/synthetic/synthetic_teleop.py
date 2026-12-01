@@ -61,7 +61,7 @@ class TeleopSim:
         LEFT_GRIPPER_OPEN, LEFT_GRIPPER_CLOSED = params.LEFT_GRIPPER_OPEN, params.LEFT_GRIPPER_CLOSED
         self.mujoco, self.np = mujoco, np
         self.scene = scene
-        self.model = model = make_model(scene, cameras=cameras, robot=ROBOT)
+        self.model = model = make_model(scene, cameras=cameras)
         self.data = data = mujoco.MjData(model)
         self.hook, self.progress = scene_step(scene), scene_progress(scene)
         self.joints = LEFT_ARM_JOINTS
@@ -262,7 +262,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.self_test:
         return self_test()
-    record = load_record_schema(parser, args, arms=["left"], robot=ROBOT)
+    record = load_record_schema(parser, args, arms=["left"])
     os.environ.setdefault("MUJOCO_GL", "egl")
 
     from synthetic_tasks import TASKS
