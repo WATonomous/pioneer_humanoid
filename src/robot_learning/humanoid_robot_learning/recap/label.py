@@ -20,7 +20,7 @@ import numpy as np
 
 from humanoid_robot_learning.recap.data import Frames, load_frames, return_steps
 from humanoid_robot_learning.recap.rollouts import ADVANTAGES
-from humanoid_robot_learning.recap.columns import SOURCES
+from humanoid_robot_learning.recap.features import SOURCES
 
 DROPPED = -1    # `advantage` feature of a frame trained without the token
 

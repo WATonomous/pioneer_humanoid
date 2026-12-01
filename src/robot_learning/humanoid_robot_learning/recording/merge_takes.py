@@ -11,7 +11,7 @@ Inputs can be session folders (all their takes, in order) or single take folders
 only read; the merged copy is written to --output, which must not exist yet.
 
 RECAP datasets (rollouts, corrections, demos) merge the same way; inputs without the RECAP columns get their
-defaults (recap/columns.py).
+defaults (recap/features.py).
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     from lerobot.datasets.dataset_tools import merge_datasets
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
-    from humanoid_robot_learning.recap.columns import fill_missing
+    from humanoid_robot_learning.recap.features import fill_missing
 
     datasets = [LeRobotDataset(repo_id=f"local/{t.parent.name}_{t.name}", root=t) for t in takes]
     repo_id = args.push_to_hub or f"local/{args.output.name}"
