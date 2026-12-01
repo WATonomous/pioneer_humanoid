@@ -34,7 +34,7 @@ sys.path.insert(0, str(_SRC / "robot_learning"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # leader_mapping, arm_limits, servo_leader
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from humanoid_robot_learning.recap import columns  # noqa: E402
+from humanoid_robot_learning.recap import features  # noqa: E402
 from humanoid_robot_learning.sim.sim_teleop_record import add_record_args, load_record_schema, make_sim_recorder  # noqa: E402
 
 from arm_limits import GRIPPER_OPEN_DEG  # noqa: E402
@@ -98,7 +98,7 @@ class TeleopSim:
     def resume(self, state) -> None:
         """Continue from a recorded sim state (where a policy got stuck): the leader starts where the follower is,
         already engaged, so the operator takes over without a jump."""
-        from humanoid_robot_learning.recap.columns import restore
+        from humanoid_robot_learning.recap.features import restore
         restore(self.model, self.data, state)
         self.mapping.target = [float(self.data.qpos[q]) for q in self.arm_qpos]
         self.mapping.grip = self.closure()
@@ -124,7 +124,7 @@ class TeleopSim:
         data.ctrl[self.grip_acts] = [o + g * (c - o) for o, c in zip(self.grip_open, self.grip_closed)]
         if self.mapping.engaged and self.record_every and self.steps % self.record_every == 0:
             if self.frame_sink is not None:
-                from humanoid_robot_learning.recap.columns import capture
+                from humanoid_robot_learning.recap.features import capture
                 # Same features as mujoco_sim.py: the arm joints + mean finger closure / joint targets + leader grip.
                 state = np.append(data.qpos[self.arm_qpos], self.closure()).astype(np.float32)
                 action = np.append(target, g).astype(np.float32)
@@ -183,7 +183,7 @@ class _Recording:
 
     def __call__(self, action, state, task, extras, qpos, sim_state, success) -> None:
         self.success = success
-        extras = {**(extras or {}), columns.STATE: sim_state, columns.EPISODE: columns.episode_value(None, "demo")}
+        extras = {**(extras or {}), features.STATE: sim_state, features.EPISODE: features.episode_value(None, "demo")}
         self.pending.append((action, state, task, extras, self.pool.submit(_render_job, (*self.job, qpos))))
         self.drain(block=len(self.pending) > 64)   # bounded queue: images wait in the recorder, not here
 
@@ -425,7 +425,7 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     cameras = {n: (int(s["height"]), int(s["width"])) for n, s in record.images.items()}
     probe = TeleopSim(args.scene, seed, None)
     # Frame buffers sized to this take (not the default 120 s): ~0.9 GB per 10 s with two 640x480 cameras.
-    extra = {**columns.extra_features(probe.model), **({"subtask_index": ["subtask_index"]} if probe.progress else {})}
+    extra = {**features.extra_features(probe.model), **({"subtask_index": ["subtask_index"]} if probe.progress else {})}
     recorder, record_every = make_sim_recorder(args, record, device="cpu", sim_dt=probe.control_dt, extra_features=extra,
                                                buffer_capacity_s=take_s + 5.0)
     probe.close()
@@ -440,7 +440,7 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     finally:
         pool.shutdown(cancel_futures=True)
     if ok:
-        recorder.fill_extra(columns.EPISODE, take_outcome(rec.success, start))
+        recorder.fill_extra(features.EPISODE, take_outcome(rec.success, start))
         recorder.save_episode()
         recorder.wait_saved()
         with open(Path(recorder.dataset_root) / TAKES_FILE, "a") as f:
@@ -459,8 +459,8 @@ def take_outcome(success: bool, start):
     """recap.episode of a saved take: a demo, or a correction (--resume_from) whose outcome is unknown when it stopped
     after its step without finishing the task."""
     if start is None:
-        return columns.episode_value(success, "demo")
-    return columns.episode_value(True if success else None, "correction")
+        return features.episode_value(success, "demo")
+    return features.episode_value(True if success else None, "correction")
 
 
 class _Preview:
