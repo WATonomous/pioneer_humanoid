@@ -34,13 +34,16 @@ def record_schema(root: str | Path):
 class RolloutRecorder:
     """Records rollouts frame by frame; finish() writes the episode."""
 
-    def __init__(self, root: str | Path, fps: int, max_s: float, scene: str):
+    def __init__(self, root: str | Path, fps: int, max_s: float, scene: str, cameras: dict[str, tuple[int, int]]):
+        """`cameras`: the policy's, {name: (height, width)}; its images are recorded, so they must be the demos'."""
         from humanoid_mujoco_scenes import make_model, scene_progress
         from humanoid_robot_learning.sim.sim_teleop_record import make_sim_recorder
 
         ns, schema = record_schema(root)
-        # (height, width) per recorded camera; SceneEnv must mount these (record_cameras)
-        self.cameras = {name: (int(spec["height"]), int(spec["width"])) for name, spec in schema.images.items()}
+        recorded = {name: (int(spec["height"]), int(spec["width"])) for name, spec in schema.images.items()}
+        if any(cameras.get(name) != size for name, size in recorded.items()):
+            raise ValueError(f"the policy's cameras {cameras} are not the recorded {recorded}: rollouts would not merge with demos")
+        self.cameras = list(recorded)
         self.steps = scene_progress(scene) is not None
         extra = {**features.extra_features(make_model(scene)), **({"subtask_index": ["subtask_index"]} if self.steps else {})}
         self.recorder, every = make_sim_recorder(ns, schema, device="cpu", sim_dt=1 / fps, extra_features=extra,
@@ -50,8 +53,7 @@ class RolloutRecorder:
 
     def add(self, env, obs: dict[str, np.ndarray], action: np.ndarray, task: str) -> None:
         """One frame: `obs` (env.observe()) and the action taken from it; `task`: the plain step instruction."""
-        images = {name: obs[f"observation.images.{name}"] if env.cameras.get(name) == size else env.render(name, size)
-                  for name, size in self.cameras.items()}
+        images = {name: obs[f"observation.images.{name}"] for name in self.cameras}
         extras = {features.STATE: features.capture(env.model, env.data), features.EPISODE: features.episode_value(None, "rollout")}
         if self.steps:
             extras["subtask_index"] = np.array([env.progress(env.model, env.data)[0]], np.float32)
