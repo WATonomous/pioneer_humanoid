@@ -1,6 +1,6 @@
 """RECAP training data: every frame of a dataset with its episode's source, Monte Carlo return and value inputs.
 
-Episode source and outcome come from the RECAP columns (recap/columns.py); datasets without them read as successful
+Episode source and outcome come from the RECAP columns (recap/features.py); datasets without them read as successful
 demos with no sim state.
 
 Value inputs per frame: observation.state, progress (subtask_index), elapsed (time / limit), and privileged sim state
@@ -22,7 +22,7 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from humanoid_robot_learning.recap import columns
+from humanoid_robot_learning.recap import features
 
 # mjtState bits in mj_getState's order: the fields STATE_SPEC packs, in sequence.
 _STATE_BITS = sorted({int(m) for m in mujoco.mjtState.__members__.values() if int(m) > 0 and int(m) & (int(m) - 1) == 0})
@@ -37,7 +37,7 @@ class Frames:
     frame: np.ndarray
     valued: np.ndarray          # bool: has a snapshot and a full return
     task_index: np.ndarray
-    source: np.ndarray          # columns.SOURCES
+    source: np.ndarray          # features.SOURCES
     returns: np.ndarray         # normalised Monte Carlo return, [-1, 0]
     inputs: np.ndarray          # value inputs (float32)
     episodes: object            # pandas DataFrame, one row per episode (episode_table)
@@ -52,11 +52,11 @@ class SnapshotDecoder:
         model = make_model(scene)
         offset, self.slices = 0, {}
         for bit in _STATE_BITS:
-            if int(columns.STATE_SPEC) & bit:
+            if int(features.STATE_SPEC) & bit:
                 size = mujoco.mj_stateSize(model, mujoco.mjtState(bit))
                 self.slices[bit] = slice(offset, offset + size)
                 offset += size
-        self.size = mujoco.mj_stateSize(model, columns.STATE_SPEC)
+        self.size = mujoco.mj_stateSize(model, features.STATE_SPEC)
         if offset != self.size:
             raise RuntimeError(f"state fields add up to {offset}, mj_stateSize says {self.size}")
         self.dim = mujoco.mj_stateSize(model, mujoco.mjtState.mjSTATE_QPOS) + model.nuserdata
@@ -75,12 +75,12 @@ def episode_table(data):
     import pandas as pd
 
     first = data.groupby("episode_index", sort=True).head(1)
-    default = columns.default_columns(1)[columns.EPISODE]
-    values = (np.stack(first[columns.EPISODE].map(np.asarray).to_numpy()) if columns.EPISODE in data
+    default = features.default_columns(1)[features.EPISODE]
+    values = (np.stack(first[features.EPISODE].map(np.asarray).to_numpy()) if features.EPISODE in data
               else np.tile(default, (len(first), 1)))
     table = pd.DataFrame({"episode_index": first["episode_index"].to_numpy(), "success": values[:, 0] == 1.0,
-                          "judged": values[:, 0] != columns.UNKNOWN, "round": values[:, 2].astype(int),
-                          "source": [columns.SOURCES[int(v)] for v in values[:, 1]]})
+                          "judged": values[:, 0] != features.UNKNOWN, "round": values[:, 2].astype(int),
+                          "source": [features.SOURCES[int(v)] for v in values[:, 1]]})
     return table.set_index("episode_index", drop=False)
 
 
@@ -113,9 +113,9 @@ def _column(frames, name: str) -> np.ndarray:
 
 def episode_inputs(rows, decoder: SnapshotDecoder, max_s: float) -> np.ndarray | None:
     """Value inputs of one episode's dataset rows (module docstring); None without a sim state."""
-    if columns.STATE not in rows or not np.asarray(rows[columns.EPISODE].iloc[0])[3]:
+    if features.STATE not in rows or not np.asarray(rows[features.EPISODE].iloc[0])[3]:
         return None
-    state = _column(rows, columns.STATE)
+    state = _column(rows, features.STATE)
     progress = _column(rows, "subtask_index")[:, 0] if "subtask_index" in rows else np.full(len(rows), -1.0)
     time = rows["timestamp"].to_numpy(np.float64)
     return np.column_stack([_column(rows, "observation.state"), progress, time / max_s, decoder(state)]).astype(np.float32)
@@ -147,8 +147,8 @@ def stalled_frames(root: str | Path, stall_s: float, every_s: float) -> list[tup
     where corrections start."""
     out = []
     for episode, rows in read_dataset_frames(Path(root)).groupby("episode_index", sort=True):
-        success, source = np.asarray(rows[columns.EPISODE].iloc[0])[:2]
-        if success != 0.0 or columns.SOURCES[int(source)] != "rollout":
+        success, source = np.asarray(rows[features.EPISODE].iloc[0])[:2]
+        if success != 0.0 or features.SOURCES[int(source)] != "rollout":
             continue
         times = rows["timestamp"].to_numpy()
         progress = (np.array([np.asarray(v).ravel()[0] for v in rows["subtask_index"]]) if "subtask_index" in rows
@@ -157,6 +157,6 @@ def stalled_frames(root: str | Path, stall_s: float, every_s: float) -> list[tup
         t = times[rises[-1] + 1 if len(rises) else 0] + stall_s
         while t <= times[-1]:
             i = int(max(0, np.searchsorted(times, t, side="right") - 1))
-            out.append((int(episode), float(times[i]), np.asarray(rows[columns.STATE].iloc[i], np.float64)))
+            out.append((int(episode), float(times[i]), np.asarray(rows[features.STATE].iloc[i], np.float64)))
             t += every_s
     return out

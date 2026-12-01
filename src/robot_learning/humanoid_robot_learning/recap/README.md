@@ -25,7 +25,7 @@ demos ─► SFT policy ─► rollouts (+ corrections) ─► value V(s) ─►
 | Fine-tune | `train.py` (any LeRobot policy: Pioneer-1, pi0.5, …) | checkpoint |
 | Eval | `sim/evaluate.py --advantage positive` | success rate |
 
-**RECAP columns** (`recap/columns.py`): two extra per-frame dataset features. `observation.sim_state` is the full
+**RECAP columns** (`recap/features.py`): two extra per-frame dataset features. `observation.sim_state` is the full
 MuJoCo state (the value reads it; corrections restart from it). `recap.episode` is [success, source, round, has_state], the same
 on every frame of an episode. Datasets without them (teleop demos, real data) get defaults at merge: successful
 demo, no sim state.
