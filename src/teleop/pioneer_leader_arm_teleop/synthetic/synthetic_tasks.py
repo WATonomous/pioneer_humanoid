@@ -621,7 +621,6 @@ def matcha_plan(op, model, data, notes) -> None:
 
 TASKS: dict[str, Task] = {
     "drawer_stow": Task(drawer_plan, "put the blocks in the drawer", grasp_pitch_deg=30.0),
-    "drawer_stow_two": Task(drawer_plan, "put the blocks in the drawer", grasp_pitch_deg=30.0),
     "peg_insert": Task(peg_plan, "insert the peg into the hole", limit_avoid=0.0),   # null space hurt the insert
     "zip_tie": Task(zip_plan, "pull the zip tie tight"),
     "duplo": Task(duplo_plan, "stack the duplo bricks", grasp_pitch_deg=30.0, limit_avoid=0.02),
