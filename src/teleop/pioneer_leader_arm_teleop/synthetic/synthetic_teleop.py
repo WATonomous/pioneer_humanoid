@@ -34,6 +34,7 @@ sys.path.insert(0, str(_SRC / "robot_learning"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # leader_mapping, arm_limits, servo_leader
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from humanoid_robot_learning.recap import columns  # noqa: E402
 from humanoid_robot_learning.sim.sim_teleop_record import add_record_args, load_record_schema, make_sim_recorder  # noqa: E402
 
 from arm_limits import GRIPPER_OPEN_DEG  # noqa: E402
@@ -91,13 +92,13 @@ class TeleopSim:
         self.cameras = dict(cameras or {})
         self.renderers = {size: mujoco.Renderer(model, *size) for size in set(self.cameras.values())}
         self.record_every, self.steps = 0, 0
-        self.frame_sink = None        # frame_sink(action, state, task, extras, qpos, meta) on every recorded frame
+        self.frame_sink = None        # frame_sink(action, state, task, extras, qpos, sim_state, success) per recorded frame
         self.on_frame = None          # optional callback(sim) on every recorded/preview frame
 
     def resume(self, state) -> None:
-        """Continue from a snapshot (recap sidecar, e.g. where a policy got stuck): the leader is taken to be where
-        the follower is, already engaged, so the operator takes over without a jump."""
-        from humanoid_robot_learning.recap.sidecar import restore
+        """Continue from a recorded sim state (where a policy got stuck): the leader starts where the follower is,
+        already engaged, so the operator takes over without a jump."""
+        from humanoid_robot_learning.recap.columns import restore
         restore(self.model, self.data, state)
         self.mapping.target = [float(self.data.qpos[q]) for q in self.arm_qpos]
         self.mapping.grip = self.closure()
@@ -123,7 +124,7 @@ class TeleopSim:
         data.ctrl[self.grip_acts] = [o + g * (c - o) for o, c in zip(self.grip_open, self.grip_closed)]
         if self.mapping.engaged and self.record_every and self.steps % self.record_every == 0:
             if self.frame_sink is not None:
-                from humanoid_robot_learning.recap.sidecar import capture
+                from humanoid_robot_learning.recap.columns import capture
                 # Same features as mujoco_sim.py: the arm joints + mean finger closure / joint targets + leader grip.
                 state = np.append(data.qpos[self.arm_qpos], self.closure()).astype(np.float32)
                 action = np.append(target, g).astype(np.float32)
@@ -131,8 +132,8 @@ class TeleopSim:
                 if self.progress is not None:
                     index, _, task = self.progress(model, data)
                     extras = {"subtask_index": np.array([index], dtype=np.float32)}
-                # meta: the RECAP sidecar's snapshot of the frame (recap/sidecar.py), for the value function.
-                self.frame_sink(action, state, task, extras, data.qpos.copy(), capture(model, data, self.progress, self.success))
+                success = bool(self.success(model, data)) if self.success is not None else False
+                self.frame_sink(action, state, task, extras, data.qpos.copy(), capture(model, data), success)
             if self.on_frame is not None:
                 self.on_frame(self)
         if self.hook is not None:
@@ -178,10 +179,11 @@ class _Recording:
     def __init__(self, recorder, pool, scene: str, seed: int, cameras):
         self.recorder, self.pool, self.job = recorder, pool, (scene, seed, cameras)
         self.pending = []
-        self.metas = []           # sidecar snapshot of every frame, in recording order
+        self.success = False      # the scene's success at the last recorded frame
 
-    def __call__(self, action, state, task, extras, qpos, meta) -> None:
-        self.metas.append(meta)
+    def __call__(self, action, state, task, extras, qpos, sim_state, success) -> None:
+        self.success = success
+        extras = {**(extras or {}), columns.STATE: sim_state, columns.EPISODE: columns.episode_value(None, "demo")}
         self.pending.append((action, state, task, extras, self.pool.submit(_render_job, (*self.job, qpos))))
         self.drain(block=len(self.pending) > 64)   # bounded queue: images wait in the recorder, not here
 
@@ -259,8 +261,8 @@ _STARTS: dict = {}
 
 
 def _starts(args) -> list[tuple[str, int, float, object]]:
-    """--resume_from: (rollouts root, episode, sim time, state) of every stalled frame (recap sidecar), in order."""
-    from humanoid_robot_learning.recap.sidecar import stalled_frames
+    """--resume_from: (rollouts root, episode, sim time, state) of every stalled frame, in order."""
+    from humanoid_robot_learning.recap.data import stalled_frames
     key = (tuple(args.resume_from), args.resume_stall, args.resume_every)
     if key not in _STARTS:
         _STARTS[key] = [(root, *f) for root in args.resume_from for f in stalled_frames(root, args.resume_stall, args.resume_every)]
@@ -322,7 +324,7 @@ def main() -> None:
                         help="operator tempo: 1 a practised operator, 0.5 a slow careful beginner, 1.5 brisk")
     parser.add_argument("--resume_from", nargs="+", default=None, metavar="ROLLOUTS",
                         help="corrections: take over from where a policy got stuck, in these RECAP rollout datasets "
-                             "(sim/evaluate.py --record; their recap/ sidecar), and finish the step it was stuck on. "
+                             "(sim/evaluate.py --record), and finish the step it was stuck on. "
                              "Starts are frames of failed episodes from --resume_stall s after their last progress, every "
                              "--resume_every s; seed n takes over from start n mod (number of starts)")
     parser.add_argument("--resume_stall", type=float, default=5.0, help="s after an episode's last progress before taking over")
@@ -425,8 +427,8 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     cameras = {n: (int(s["height"]), int(s["width"])) for n, s in record.images.items()}
     probe = TeleopSim(args.scene, seed, None)
     # Frame buffers sized to this take (not the default 120 s): ~0.9 GB per 10 s with two 640x480 cameras.
-    recorder, record_every = make_sim_recorder(args, record, device="cpu", sim_dt=probe.control_dt,
-                                               extra_features={"subtask_index": ["subtask_index"]} if probe.progress else None,
+    extra = {**columns.extra_features(probe.model), **({"subtask_index": ["subtask_index"]} if probe.progress else {})}
+    recorder, record_every = make_sim_recorder(args, record, device="cpu", sim_dt=probe.control_dt, extra_features=extra,
                                                buffer_capacity_s=take_s + 5.0)
     probe.close()
     episode = recorder.dataset.meta.total_episodes
@@ -440,9 +442,9 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     finally:
         pool.shutdown(cancel_futures=True)
     if ok:
+        recorder.fill_extra(columns.EPISODE, take_outcome(rec.success, start))
         recorder.save_episode()
         recorder.wait_saved()
-        write_sidecar(recorder.dataset_root, episode, rec.metas, args.scene, seed, start)
         with open(Path(recorder.dataset_root) / TAKES_FILE, "a") as f:
             f.write(json.dumps({"episode_index": episode, "scene": args.scene, "robot": ROBOT, "seed": seed,
                                 "pace": args.pace, "take_s": round(sim_t, 2),
@@ -455,19 +457,12 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     result.put((ok, sim_t, notes))
 
 
-def write_sidecar(root, episode: int, metas: list, scene: str, seed: int, start) -> None:
-    """The take's RECAP sidecar (recap/sidecar.py): every frame's sim state, so the value function can read it. A fresh
-    take is a demo; a --resume_from take is a correction of the rollout it took over (forced positive in the labels),
-    truncated when it stopped after its step without finishing the task (its return is unknown: no value target)."""
-    from humanoid_robot_learning.recap.sidecar import SidecarWriter
-
-    success = bool(metas[-1].success)
-    row = dict(source="demo", scene=scene, seed=seed, success=success)
-    if start is not None:
-        root_of_parent, parent, resume_s, _ = start
-        row.update(source="correction", parent_episode=int(parent), parent_root=str(root_of_parent),
-                   resume_s=float(resume_s), truncated=not success)
-    SidecarWriter(root, episode).write(metas, **row)
+def take_outcome(success: bool, start):
+    """recap.episode of a saved take: a demo, or a correction (--resume_from) whose outcome is unknown when it stopped
+    after its step without finishing the task."""
+    if start is None:
+        return columns.episode_value(success, "demo")
+    return columns.episode_value(True if success else None, "correction")
 
 
 class _Preview:
