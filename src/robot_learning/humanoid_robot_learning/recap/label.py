@@ -8,7 +8,7 @@ A_t = G_t - V(o_t). Positive when A_t > eps, the (1 - --positive_frac) quantile 
 (an all-frames quantile lands among stuck failure frames and labels them positive). Corrections and frames the value
 can't judge are forced positive.
 
-Writes <dataset>/recap/labels_r<round>.parquet. --training_copy OUT: a copy whose task text gets " Advantage:
+Writes <dataset>/recap_labels_r<round>.parquet. --training_copy OUT: a copy whose task text gets " Advantage:
 positive/negative", left off on --dropout of frames (static, 30%) so the plain prompt is learned too.
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ import numpy as np
 
 from humanoid_robot_learning.recap.data import Frames, load_frames, return_steps
 from humanoid_robot_learning.recap.rollouts import ADVANTAGES
-from humanoid_robot_learning.recap.sidecar import SOURCES, recap_dir
+from humanoid_robot_learning.recap.columns import SOURCES
 
 DROPPED = -1    # `advantage` feature of a frame trained without the token
 
@@ -114,7 +114,7 @@ def training_copy(dataset: str, labels, out: Path, dropout: float, seed: int) ->
     src = LeRobotDataset(repo_id=f"local/{Path(dataset).name}", root=dataset)
     if not np.array_equal(labels["index"].to_numpy(), np.arange(src.meta.total_frames)):
         raise ValueError("labels do not cover the dataset's frames 0..N-1: relabel this dataset")
-    feature = {"dtype": "int64", "shape": [1], "names": None}
+    feature = {"dtype": "int64", "shape": (1,), "names": None}   # a tuple: LeRobot maps (1,) to a scalar column
     modify_features(src, add_features={"advantage": (codes, feature)}, output_dir=out, repo_id=f"local/{out.name}")
     n_tasks = retask(out, dict(zip(labels["index"].to_numpy().tolist(), codes.tolist())))
     print(f"[LABEL] training copy {out}: {n_tasks} tasks, token dropped on {np.mean(codes == DROPPED):.0%} of frames",
@@ -124,9 +124,9 @@ def training_copy(dataset: str, labels, out: Path, dropout: float, seed: int) ->
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=__doc__.split("\n\n", 2)[2],
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--dataset", required=True, help="LeRobot dataset with its recap/ sidecar")
+    p.add_argument("--dataset", required=True, help="LeRobot dataset with the RECAP columns")
     p.add_argument("--value", required=True, help="value.pt from recap.value (its scene, robot, fps, time limit apply)")
-    p.add_argument("--round", type=int, required=True, help="RECAP round k: writes recap/labels_r<k>.parquet")
+    p.add_argument("--round", type=int, required=True, help="RECAP round k: writes recap_labels_r<k>.parquet")
     p.add_argument("--horizon", type=int, default=50, help="N, steps of the advantage (50 = 2 s at 25 fps)")
     p.add_argument("--positive_frac", type=float, default=0.7, help="fraction of (non-forced) frames labelled positive")
     p.add_argument("--eps_from", choices=("success", "all"), default="success",
@@ -148,12 +148,11 @@ def main(argv=None) -> None:
     args.fps, args.max_s, args.fail_s = cfg.fps, cfg.max_s, cfg.fail_s
     frames = load_frames(args.dataset, cfg.scene, cfg.robot, cfg.fps, cfg.max_s, cfg.fail_s)
     labels, eps = label_frames(frames, model.value(frames.inputs), args)
-    path = recap_dir(args.dataset) / f"labels_r{args.round}.parquet"
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path = Path(args.dataset) / f"recap_labels_r{args.round}.parquet"
     labels.to_parquet(path, index=False)
     by_source = labels.groupby("source")["positive"].agg(["mean", "size"]).round(3).to_dict("index")
     print(f"[LABEL] eps {eps:.4f}; positive {labels['positive'].mean():.1%} of {len(labels)} frames; by source {by_source}; "
-          f"{int((~frames.valued).sum())} frames forced positive without a value (no snapshot, or truncated)")
+          f"{int((~frames.valued).sum())} frames forced positive without a value (no sim state, or unknown outcome)")
     print(f"[LABEL] wrote {path}", flush=True)
     if args.training_copy:
         training_copy(args.dataset, labels, Path(args.training_copy), args.dropout, args.seed)

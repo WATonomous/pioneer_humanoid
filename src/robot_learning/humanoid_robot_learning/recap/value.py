@@ -153,7 +153,7 @@ def resolve_fail_s(args) -> float:
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=__doc__.split("\n\n", 2)[2],
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--dataset", required=True, help="LeRobot dataset with its recap/ sidecar (all data so far, merged)")
+    p.add_argument("--dataset", required=True, help="LeRobot dataset with the RECAP columns (all data so far, merged)")
     p.add_argument("--scene", required=True, help="humanoid_mujoco_scenes scene of the snapshots")
     p.add_argument("--robot", default="8dof", help="sim robot of the snapshots")
     p.add_argument("--out", required=True, help="output folder (value.pt, metrics.json)")
@@ -177,7 +177,7 @@ def main(argv=None) -> None:
     frames = load_frames(args.dataset, args.scene, args.robot, args.fps, args.max_s, args.fail_s)
     if not frames.valued.any():
         raise SystemExit(f"{args.dataset}: no episode has a sim snapshot and a full return to train the value on")
-    print(f"[VALUE] {int((~frames.valued).sum())} frames left out (no snapshot, or truncated)", flush=True)
+    print(f"[VALUE] {int((~frames.valued).sum())} frames left out (no sim state, or unknown outcome)", flush=True)
     episode = frames.episode[frames.valued]
     val = split_episodes(episode, args.val_frac, args.seed)
     x = torch.as_tensor(frames.inputs[frames.valued])
