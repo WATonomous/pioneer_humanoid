@@ -205,8 +205,7 @@ class _Recording:
 def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, on_frame=None, pace: float = 1.0,
                 start=None):
     """Play one synthetic take; returns (success, sim seconds, notes, the operator's style as a dict).
-    ``start``: a sim state to take over from (a correction, --resume_from); the take then succeeds once it finishes
-    the step it started in, and the plan stops there."""
+    ``start``: a sim state to take over from (--resume_from); the take succeeds once it finishes that step."""
     import dataclasses
 
     import numpy as np
@@ -239,8 +238,7 @@ def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, o
 
 def make_operator(sim: TeleopSim, rng, style=None, resume: bool = False):
     """The simulated person on `sim`'s leader: the left hand and fingers, the task's grasp pitch and null-space pull.
-    ``resume``: take over the leader where the follower is now (a correction), not at home; the plan is told the step
-    to finish (op.until_step)."""
+    ``resume``: start the leader where the follower is (a correction), not at home, and stop after the current step."""
     import math
 
     from human_operator import HumanOperator

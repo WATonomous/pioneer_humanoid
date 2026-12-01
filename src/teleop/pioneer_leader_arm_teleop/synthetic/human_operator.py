@@ -170,8 +170,8 @@ class HumanOperator:
                  fingers: tuple[str, str] = ("left_finger_a", "left_finger_b"), hand: str = "left_link7",
                  grasp_pitch: float = GRASP_PITCH,
                  limit_avoid: float = LIMIT_AVOID_GAIN, q_start=None, grip_start: float = 0.0):
-        """``q_start`` / ``grip_start``: where the leader is when the operator takes over (default home, open), e.g.
-        a policy rollout's state that a correction resumes from."""
+        """``q_start`` / ``grip_start``: leader pose when the operator takes over (default home, open; a correction: the
+        follower's pose)."""
         self.m, self.observe, self._tick, self.dt, self.rng = model, observe, tick, dt, rng
         self.style = style or Style.sample(rng)
         self.until_step = None  # a correction (synthetic_teleop --resume_from): the plan stops once progress reaches this

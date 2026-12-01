@@ -130,8 +130,7 @@ def drawer_plan(op, model, data, notes) -> None:
         return "over target" if near == colour else f"over wrong {near}"
 
     def take_over(colour) -> None:
-        """A correction's first moves: let go of anything held; lift clear of the blocks only when leaving a wrong
-        block or a held one. Over the target or elsewhere, grasp() goes from where the hand is."""
+        """A correction's first moves: let go of anything held; lift clear only when leaving a wrong or held block."""
         case = situation(colour)
         notes.append(f"take over: {case}")
         if op.grip.goal()[0] > 0.6:
@@ -160,8 +159,7 @@ def drawer_plan(op, model, data, notes) -> None:
             x, y = b[0], b[1]
             yaw = op.see_yaw(body) * rng.uniform(0.4, 1.0)    # roughly lines the jaws up with the block
             R = op.down(yaw, steep)
-            # Already over it (a correction from a hover, or a retry): re-centre and line up on the way down, no lift.
-            # Lifting to the carrying height first taught the hovering policy to go up exactly where it should descend.
+            # Already over it (a hover, a retry): re-centre on the way down, no lift up to carrying height first.
             above = np.linalg.norm(op.follower_tcp()[:2] - b[:2]) < OVER_BLOCK
             op.arc((x, y, base + S.BLOCK + op.jaw_half + 0.015), 0.0 if above else high, R=R,
                    grip=rng.uniform(*GRASP_OPEN), tol=0.005, axes=(1, 1, 0))         # over the block, lined up
@@ -179,9 +177,7 @@ def drawer_plan(op, model, data, notes) -> None:
         raise TaskFailed(f"grasp {colour}")
 
     def landed_in_drawer(colour) -> bool:
-        # Watch it drop and settle. A block can hang in the opening jaws for over a second: after a 1 s watch, 14
-        # "missed" calls in 30 takes were blocks still in the hand or falling, which then landed in the tray and the
-        # operator went back to grasp them out of the drawer, banging and pushing it shut.
+        # A block can hang in the opening jaws for over a second: wait before calling it a miss.
         for _ in range(DROP_WATCH):
             op.run(0.1)
             if S.in_drawer(model, data, colour):
@@ -189,9 +185,8 @@ def drawer_plan(op, model, data, notes) -> None:
         return False
 
     def drop_spot(k) -> tuple[float, float]:
-        """Where to let go of the k-th block (drawer frame: x back from the front face, y from the tab): spots[k], or,
-        with blocks already in the tray (a policy may have put one anywhere), the spot farthest from them. At a fixed
-        spot the block landed on top of a policy-placed one in 25 of 40 corrections, then tipped out of reach."""
+        """Drop point of the k-th block (drawer frame): spots[k], or, with blocks already in the tray (a policy may
+        have put one anywhere), the spot farthest from them so it doesn't land on top."""
         placed = [(data.xpos[model.body(f"block_{c}").id][0] - front(), data.xpos[model.body(f"block_{c}").id][1] - tab_y)
                   for c in S._order(data) if S.in_drawer(model, data, c)]
         if not placed:
