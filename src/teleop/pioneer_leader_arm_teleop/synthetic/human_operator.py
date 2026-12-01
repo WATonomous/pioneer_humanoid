@@ -181,10 +181,7 @@ class HumanOperator:
         self.lim = np.array([model.jnt_range[model.joint(j).id] for j in joints])
         self.kin = mujoco.MjData(model)
         self.q_home = np.array(q_home, float)
-        self.kin.qpos[self.qadr] = self.q_home
-        mujoco.mj_kinematics(model, self.kin)
-        hand_home = self.kin.xpos[self.hand].copy(), self.kin.xmat[self.hand].reshape(3, 3).copy()
-        self.q = np.array(self.q_home if q_start is None else q_start, float)   # leader joint angles (= follower targets)
+        self.q = np.array(q_home if q_start is None else q_start, float)   # leader joint angles (= follower targets)
         self.kin.qpos[self.qadr] = self.q
         mujoco.mj_kinematics(model, self.kin)
         R = self.kin.xmat[self.hand].reshape(3, 3).copy()
@@ -210,9 +207,8 @@ class HumanOperator:
         self.R_down = (np.column_stack([fingers_down, GRASP_JAWS, np.cross(fingers_down, GRASP_JAWS)])
                        @ np.column_stack([f, a, np.cross(f, a)]).T)
         self.t = 0.0
-        self.home_tcp = hand_home[0] + hand_home[1] @ self.tcp_off
         self.pos = _Channel(self._tcp(self.kin))
-        self.rot = _Channel(np.zeros(3))                 # rotation vector, world frame, applied to R_home (the start pose)
+        self.rot = _Channel(np.zeros(3))                 # rotation vector, world frame, applied to R_home
         self.grip = _Channel([grip_start])
         s = self.style
         self.pos_noise = _Noise(rng, 3, s.tremor, s.drift, tau=1.5)

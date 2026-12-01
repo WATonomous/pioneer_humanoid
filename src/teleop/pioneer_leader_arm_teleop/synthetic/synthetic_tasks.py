@@ -44,15 +44,11 @@ def _finish(op, rest=None) -> None:
 
 
 # ----------------------------------------------------------------------------- drawer_stow
-# Corrections (--resume_from): the operator takes over where a policy got stuck (opening the jaws if closed), then
-# runs the plan from that step and stops once the step's block is in the drawer.
-GRASP_OPEN = (0.15, 0.25)       # grip closure on the way down; wider let a finger land on the 4 cm block
+# Corrections (--resume_from): the plan runs from the step the policy got stuck on and stops once that step is done.
 # Beside the open drawer's panel the outer finger lands on its top edge: if the descent stops BLOCKED short, retry
 # with the wrist BLOCKED_TILT steeper (completed 39/65 resumed steps vs 23/65 without).
 BLOCKED = 0.02                  # m
 BLOCKED_TILT = 30.0             # deg, about world Y
-
-
 def drawer_plan(op, model, data, notes) -> None:
     import humanoid_mujoco_scenes.drawer_stow.scene as S
 
@@ -92,15 +88,10 @@ def drawer_plan(op, model, data, notes) -> None:
         raise TaskFailed("drawer stuck")
 
     op.pause(0.3, 0.8)                     # takes a moment to start after pressing S
-    start = op.home_tcp
+    start = op.follower_tcp()
 
     def done() -> bool:                    # a correction stops once the step it took over is done
         return op.until_step is not None and S.progress(model, data)[0] >= op.until_step
-
-    def take_over() -> None:
-        notes.append("take over")
-        if op.grip.goal()[0] > 0.6:
-            op.set_grip(rng.uniform(*GRASP_OPEN))
 
     def open_drawer():
         grab_tab()
@@ -109,27 +100,25 @@ def drawer_plan(op, model, data, notes) -> None:
         op.move(op.follower_tcp() + (0, 0, 0.03), tol=0.02, via=True)   # off the tab before moving away
 
     def grasp(colour):
-        """Down onto the block, close, lift; if it did not come up, open and try again (up to 3 times)."""
         body = f"block_{colour}"
         steep = 0.0
         for attempt in range(3):
             b = op.see(body)
-            x, y = b[0], b[1]
             yaw = op.see_yaw(body) * rng.uniform(0.4, 1.0)    # roughly lines the jaws up with the block
             R = op.down(yaw, steep)
-            op.arc((x, y, T + S.BLOCK + op.jaw_half + 0.015), high, R=R,
-                   grip=rng.uniform(*GRASP_OPEN), tol=0.005, axes=(1, 1, 0))         # over the block, lined up
-            if op.move((x, y, T + op.jaw_half + 0.004), R=R, tol=0.004) > BLOCKED:   # landed on something
+            op.arc((b[0], b[1], T + S.BLOCK + op.jaw_half + 0.015), high, R=R, grip=rng.uniform(0.35, 0.45),
+                   tol=0.005, axes=(1, 1, 0))                                     # over the block, lined up
+            if op.move((b[0], b[1], T + op.jaw_half + 0.004), R=R, tol=0.004) > BLOCKED:   # landed on something
                 notes.append(f"blocked over {colour}: wrist steeper")
                 steep = BLOCKED_TILT
                 op.move(op.follower_tcp() + (0, 0, 0.04), tol=0.02, via=True)
                 continue
             op.set_grip(1.0)
-            op.move((x, y, T + 0.10), tol=0.02, corrections=0, axes=(0, 0, 1), via=True)   # up off what it rests on
+            op.move((b[0], b[1], T + 0.10), tol=0.02, corrections=0, axes=(0, 0, 1), via=True)   # up off the table
             if data.xpos[model.body(body).id][2] > T + 0.03:    # it came up with the gripper
                 return
             notes.append(f"regrasp {colour}")
-            op.set_grip(rng.uniform(*GRASP_OPEN))
+            op.set_grip(0.4)
         raise TaskFailed(f"grasp {colour}")
 
     def landed_in_drawer(colour) -> bool:
@@ -148,8 +137,6 @@ def drawer_plan(op, model, data, notes) -> None:
     # 2-4. blocks, in the announced order. Drop spots far enough back that the jaws (wider than a block) stay clear
     # of the drawer front: catching it pushes the drawer shut.
     spots = [(0.06, -0.027), (0.06, 0.027), (0.105, 0.0)]
-    if op.until_step is not None:
-        take_over()
     for k, colour in enumerate(S._order(data)):
         if S.in_drawer(model, data, colour):   # a correction: already stowed
             continue
@@ -159,11 +146,10 @@ def drawer_plan(op, model, data, notes) -> None:
                 notes.append("drawer pushed in: open again")
                 open_drawer()
             grasp(colour)
-            spot = spots[k]
-            sx = min(front() + spot[0], S.CAB_X - S.BLOCK / 2 - 0.012) + rng.normal(0, 0.004)   # over the open part
-            sy = tab_y + spot[1] + rng.normal(0, 0.003)
+            sx = min(front() + spots[k][0], S.CAB_X - S.BLOCK / 2 - 0.012) + rng.normal(0, 0.004)   # over the open part
+            sy = tab_y + spots[k][1] + rng.normal(0, 0.003)
             op.arc((sx, sy, T + 0.127), high, R=op.down(rng.normal(0, 0.05)), tol=0.006, land=0.75)   # over the front, in
-            op.set_grip(rng.uniform(*GRASP_OPEN))   # let go: as wide as for the grasp, or the block can stay wedged in the jaws
+            op.set_grip(rng.uniform(0.35, 0.45))
             op.move((sx, sy, T + 0.16), tol=0.03, via=True)
             if landed_in_drawer(colour):
                 if done():

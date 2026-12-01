@@ -63,7 +63,7 @@ class TeleopSim:
         """``cameras``: {name: (height, width)} to render with ``render_at`` (the recording's render workers)."""
         import mujoco
         import numpy as np
-        from humanoid_mujoco_scenes import make_model, scene_progress, scene_reset, scene_step, scene_success
+        from humanoid_mujoco_scenes import make_model, scene_progress, scene_reset, scene_step
         from pioneer_humanoid import arm_8dof_params as params
         from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
 
@@ -73,7 +73,7 @@ class TeleopSim:
         self.scene = scene
         self.model = model = make_model(scene, cameras=cameras)
         self.data = data = mujoco.MjData(model)
-        self.hook, self.progress, self.success = scene_step(scene), scene_progress(scene), scene_success(scene)
+        self.hook, self.progress = scene_step(scene), scene_progress(scene)
         self.joints = LEFT_ARM_JOINTS
         self.arm_acts = [model.actuator(j).id for j in LEFT_ARM_JOINTS]
         self.grip_acts = [model.actuator(j).id for j in LEFT_GRIPPER_JOINTS]
@@ -101,23 +101,18 @@ class TeleopSim:
         self.cameras = dict(cameras or {})
         self.renderers = {size: mujoco.Renderer(model, *size) for size in set(self.cameras.values())}
         self.record_every, self.steps = 0, 0
-        self.frame_sink = None        # frame_sink(action, state, task, extras, qpos, sim_state, success) per recorded frame
+        self.frame_sink = None        # frame_sink(action, state, task, extras, qpos) on every recorded frame
         self.on_frame = None          # optional callback(sim) on every recorded/preview frame
 
     def resume(self, state) -> None:
         """Continue from a recorded sim state (where a policy got stuck): the leader starts where the follower is,
         already engaged, so the operator takes over without a jump."""
-        from humanoid_robot_learning.recap.features import restore
-        restore(self.model, self.data, state)
-        self.mapping.target = [float(self.data.qpos[q]) for q in self.arm_qpos]
-        self.mapping.grip = self.closure()
-        self.mapping.engaged = True
-
-    def closure(self) -> float:
-        """Mean finger closure, 0 open .. 1 closed."""
+        features.restore(self.model, self.data, state)
         data = self.data
-        c = sum((data.qpos[q] - o) / (c - o) for q, o, c in zip(self.grip_qpos, self.grip_open, self.grip_closed)) / len(self.grip_qpos)
-        return min(max(float(c), 0.0), 1.0)
+        closure = sum((data.qpos[q] - o) / (c - o) for q, o, c in zip(self.grip_qpos, self.grip_open, self.grip_closed)) / len(self.grip_qpos)
+        self.mapping.target = [float(data.qpos[q]) for q in self.arm_qpos]
+        self.mapping.grip = min(max(float(closure), 0.0), 1.0)
+        self.mapping.engaged = True
 
     def leader_angles(self, q_arm, grip: float) -> tuple[float, ...]:
         """Servo readings that LeaderMapping turns into exactly ``q_arm`` (rad) and ``grip`` (0..1)."""
@@ -133,16 +128,15 @@ class TeleopSim:
         data.ctrl[self.grip_acts] = [o + g * (c - o) for o, c in zip(self.grip_open, self.grip_closed)]
         if self.mapping.engaged and self.record_every and self.steps % self.record_every == 0:
             if self.frame_sink is not None:
-                from humanoid_robot_learning.recap.features import capture
                 # Same features as mujoco_sim.py: the arm joints + mean finger closure / joint targets + leader grip.
-                state = np.append(data.qpos[self.arm_qpos], self.closure()).astype(np.float32)
+                closure = sum((data.qpos[q] - o) / (c - o) for q, o, c in zip(self.grip_qpos, self.grip_open, self.grip_closed)) / len(self.grip_qpos)
+                state = np.append(data.qpos[self.arm_qpos], min(max(closure, 0.0), 1.0)).astype(np.float32)
                 action = np.append(target, g).astype(np.float32)
-                task, extras = None, None
+                task, extras = None, {features.STATE: features.capture(model, data)}
                 if self.progress is not None:
                     index, _, task = self.progress(model, data)
-                    extras = {"subtask_index": np.array([index], dtype=np.float32)}
-                success = bool(self.success(model, data)) if self.success is not None else False
-                self.frame_sink(action, state, task, extras, data.qpos.copy(), capture(model, data), success)
+                    extras["subtask_index"] = np.array([index], dtype=np.float32)
+                self.frame_sink(action, state, task, extras, data.qpos.copy())
             if self.on_frame is not None:
                 self.on_frame(self)
         if self.hook is not None:
@@ -188,11 +182,9 @@ class _Recording:
     def __init__(self, recorder, pool, scene: str, seed: int, cameras):
         self.recorder, self.pool, self.job = recorder, pool, (scene, seed, cameras)
         self.pending = []
-        self.success = False      # the scene's success at the last recorded frame
 
-    def __call__(self, action, state, task, extras, qpos, sim_state, success) -> None:
-        self.success = success
-        extras = {**(extras or {}), features.STATE: sim_state, features.EPISODE: features.episode_value(None, "demo")}
+    def __call__(self, action, state, task, extras, qpos) -> None:
+        extras = {**extras, features.EPISODE: features.episode_value(None, "demo")}   # the outcome is set at save
         self.pending.append((action, state, task, extras, self.pool.submit(_render_job, (*self.job, qpos))))
         self.drain(block=len(self.pending) > 64)   # bounded queue: images wait in the recorder, not here
 
@@ -256,7 +248,7 @@ def make_operator(sim: TeleopSim, rng, style=None, resume: bool = False):
     pitch, avoid = (task.grasp_pitch_deg, task.limit_avoid) if task is not None else (GRASP_PITCH_DEG, 0.0)
     pitch = float(os.environ.get("SYNTH_GRASP_PITCH_DEG", pitch))   # overrides for tuning runs
     avoid = float(os.environ.get("SYNTH_LIMIT_AVOID_GAIN", avoid))
-    start = dict(q_start=list(sim.mapping.target), grip_start=sim.closure()) if resume else {}
+    start = dict(q_start=list(sim.mapping.target), grip_start=sim.mapping.grip) if resume else {}
     op = HumanOperator(sim.model, lambda: sim.data, sim.tick, sim.joints, sim.home, sim.control_dt, rng, style=style,
                        fingers=FINGERS, hand=HAND, grasp_pitch=math.radians(pitch), limit_avoid=avoid, **start)
     if resume and sim.progress is not None:
@@ -441,7 +433,7 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     finally:
         pool.shutdown(cancel_futures=True)
     if ok:
-        recorder.fill_extra(features.EPISODE, take_outcome(rec.success, start))
+        recorder.fill_extra(features.EPISODE, take_outcome(start))
         recorder.save_episode()
         recorder.wait_saved()
         with open(Path(recorder.dataset_root) / TAKES_FILE, "a") as f:
@@ -456,12 +448,10 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     result.put((ok, sim_t, notes))
 
 
-def take_outcome(success: bool, start: Start | None):
-    """recap.episode of a saved take: a demo (saved only when it succeeded), or a correction (--resume_from) whose
-    outcome is unknown when it stopped after its step without finishing the task."""
-    if start is None:
-        return features.episode_value(True, "demo")
-    return features.episode_value(True if success else None, "correction")
+def take_outcome(start: Start | None):
+    """recap.episode of a saved take: a successful demo (only those are saved), or a correction (--resume_from), whose
+    task outcome is unknown: it stops once the step it took over is done."""
+    return features.episode_value(True, "demo") if start is None else features.episode_value(None, "correction")
 
 
 class _Preview:
