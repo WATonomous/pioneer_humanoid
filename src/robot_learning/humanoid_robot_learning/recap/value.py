@@ -177,7 +177,8 @@ def main(argv=None) -> None:
         raise SystemExit(f"{args.dataset}: no episode has a sim snapshot and a full return to train the value on")
     print(f"[VALUE] {int((~frames.valued).sum())} frames left out (no sim state, or unknown outcome)", flush=True)
     episode = frames.episode[frames.valued]
-    val = split_episodes(episode, args.val_frac, args.seed)
+    # drawn over all the dataset's episodes, as value_image.py draws it: both hold out the same episodes (--compare)
+    val = split_episodes(frames.episode, args.val_frac, args.seed)[frames.valued]
     x = torch.as_tensor(frames.inputs[frames.valued])
     r = torch.as_tensor(frames.returns[frames.valued], dtype=torch.float32)
     std = x[~val].std(0)
