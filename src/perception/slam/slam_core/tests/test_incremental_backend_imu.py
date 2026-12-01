@@ -15,7 +15,8 @@ from gtsam.symbol_shorthand import B, V, X  # noqa: E402
 from imu_synthetic import G_WORLD, IMU_RATE, KF_DT, N_KEYFRAMES, T_world_cam, make_imu, make_keyframes, tilt_error_deg  # noqa: E402
 from slam_core.backend.imu_fusion.imu import imu_between  # noqa: E402
 from slam_core.backend.imu_fusion.preintegration import T_CAM_IMU, make_params, preintegrate  # noqa: E402
-from slam_core.backend.incremental import ImuNotReadyError, IncrementalBackend, still_start_gyro_bias  # noqa: E402
+from slam_core.backend.incremental import (ImuNotReadyError, IncrementalBackend, gyro_bias_from_rotations,  # noqa: E402
+                                           still_start_gyro_bias)
 from slam_core.loop_closure import LoopConstraint, LoopUpdate  # noqa: E402
 from slam_core.types import Keyframe  # noqa: E402
 from slam_core.types.pose import covariance_from_sigmas, rotation_angle  # noqa: E402
@@ -231,6 +232,41 @@ def test_backend_starts_from_the_still_start_gyro_bias(run):
     last = kfs[-1].id
     assert np.allclose(backend.estimate.atConstantBias(B(last)).gyroscope(), bias, atol=2e-3)
     assert tilt_error_deg(backend.pose(last), run["truth"][0]) < 0.5         # levelled and not rotating away
+    assert backend.start_gyro_bias_source == "still"
+
+
+# A gyro bias the size of EuRoC's (0.08 rad/s about one axis, 4.6 deg/s), on the synthetic run that moves from the start
+BIG_GYRO_BIAS = np.array([0.003, -0.021, 0.078])
+
+
+def test_gyro_bias_from_rotations_with_true_rotations(run):
+    # With exact camera rotations the bias comes out exactly, though the camera never stops moving
+    stamp, gyro, accel = run["imu"]
+    kf_stamps = np.array([kf.stamp for kf in run["keyframes"][:4]])
+    rotations = [T[:3, :3] for T in run["truth"][:4]]
+    b = gyro_bias_from_rotations(stamp, gyro + BIG_GYRO_BIAS, accel, kf_stamps, rotations, make_params(T_CAM_IMU))
+    assert np.allclose(b, BIG_GYRO_BIAS, atol=1e-4)
+    # an absurd answer (VO wildly wrong) is refused rather than used
+    wrong = [rotations[0]] + [R @ gtsam.Rot3.Rz(0.5 * (k + 1)).matrix() for k, R in enumerate(rotations[1:])]
+    assert gyro_bias_from_rotations(stamp, gyro, accel, kf_stamps, wrong, make_params(T_CAM_IMU)) is None
+
+
+def test_big_gyro_bias_without_a_still_start(run):
+    # Regression for EuRoC: starting the bias at zero, a 0.08 rad/s bias is 4 sigma outside the bias prior and the IMU
+    # dragged the trajectory 7 m off. Now the backend starts from the bias VO's rotations imply. The synthetic VO drifts
+    # 0.1 deg in pitch per keyframe (0.009 rad/s), which shows up in that first estimate; the graph then refines it
+    stamp, gyro, accel = run["imu"]
+    imu = (stamp, gyro + BIG_GYRO_BIAS, accel)
+    backend = IncrementalBackend(use_imu=True)
+    for kf in run["keyframes"]:
+        backend.add_keyframe(kf, imu)
+    assert backend.start_gyro_bias_source == "vo" and backend.still_start_bias is None
+    assert np.linalg.norm(backend.bias0.gyroscope() - BIG_GYRO_BIAS) < 0.015
+    last = run["keyframes"][-1].id
+    assert np.linalg.norm(backend.estimate.atConstantBias(B(last)).gyroscope() - BIG_GYRO_BIAS) < 0.005
+    assert tilt_error_deg(backend.pose(last), run["truth"][-1]) < 1.0
+    pos = max(np.linalg.norm(backend.pose(kf.id)[:3, 3] - t[:3, 3]) for kf, t in zip(run["keyframes"], run["truth"]))
+    assert pos < 0.5
 
 
 # ---- Step 3: live IMU buffer

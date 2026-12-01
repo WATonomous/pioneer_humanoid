@@ -31,7 +31,7 @@ from gtsam.symbol_shorthand import B, V, X
 
 from slam_core.backend.imu_fusion.gravity import gravity_in_frame, level_rotation
 from slam_core.backend.imu_fusion.imu import imu_between
-from slam_core.backend.imu_fusion.preintegration import ACCEL_RANDOM_WALK, GYRO_RANDOM_WALK, T_CAM_IMU, make_params, preintegrate
+from slam_core.backend.imu_fusion.preintegration import D455_NOISE, T_CAM_IMU, make_params, preintegrate
 from slam_core.loop_closure.gate import CHI2_6_999
 from slam_core.loop_closure.se3 import mahalanobis2, pose_error
 from slam_core.loop_closure.types import LoopUpdate
@@ -79,6 +79,30 @@ def still_start_gyro_bias(stamp, gyro, accel, t0, t1):
     return gyro[inside].mean(axis=0)
 
 
+MAX_GYRO_BIAS = 0.3     # rad/s (17 deg/s): a bigger estimate from VO's rotations means VO was wrong there, not the gyro
+
+
+# Gyro bias from VO's rotations, for a start that was not still (the way VIO systems initialize it): between consecutive
+# keyframes, the gyro integrated with the right bias turns the camera as much as VO says it turned. Gauss-Newton on that
+# rotation difference over all the keyframe pairs, with numerical derivatives. rotations: 3x3 camera rotations of the
+# keyframes (in any one frame). Returns the 3-vector, or None if the estimate is implausible
+def gyro_bias_from_rotations(stamp, gyro, accel, kf_stamps, rotations, params, iters=4, eps=1e-4):
+    segments = [imu_between(stamp, gyro, accel, kf_stamps[k], kf_stamps[k + 1]) for k in range(len(kf_stamps) - 1)]
+    R_vo = [gtsam.Rot3(rotations[k].T @ rotations[k + 1]) for k in range(len(rotations) - 1)]
+
+    def residuals(b):
+        bias = gtsam.imuBias.ConstantBias(np.zeros(3), b)
+        return np.concatenate([gtsam.Rot3.Logmap(R.between(preintegrate(*seg, params, bias).deltaRij()))
+                               for seg, R in zip(segments, R_vo)])
+
+    b = np.zeros(3)
+    for _ in range(iters):
+        r = residuals(b)
+        J = np.column_stack([(residuals(b + eps * e) - r) / eps for e in np.eye(3)])
+        b = b - np.linalg.lstsq(J, r, rcond=None)[0]
+    return b if np.linalg.norm(b) <= MAX_GYRO_BIAS else None
+
+
 class ImuNotReadyError(RuntimeError):
     """live_imu: the IMU has not reached this keyframe's stamp yet. Nothing was changed; add_imu more, then retry."""
 
@@ -88,9 +112,11 @@ class IncrementalBackend:
     # big correction the trajectory has not finished bending; checking a loop before it settles rejects true loops.
     # use_imu: every add_keyframe then needs the IMU data. R_level (3x3) levels the graph's frame; None estimates it from
     # the first gravity_keyframes keyframes. live_imu: the IMU comes through add_imu instead (implies use_imu).
+    # imu_noise: the IMU's four noise terms (preintegration.ImuNoise); the default is our D455's Kalibr values.
     # loop_kernel: the robust loss on loop edges, "huber" or "cauchy", with scale loop_kernel_scale.
     def __init__(self, loop_kernel="huber", loop_kernel_scale=1.345, max_loop_chi2=CHI2_6_999, relinearize_threshold=0.05,
-                 settle_iters=3, use_imu=False, R_level=None, T_cam_imu=T_CAM_IMU, gravity_keyframes=4, live_imu=False):
+                 settle_iters=3, use_imu=False, R_level=None, T_cam_imu=T_CAM_IMU, gravity_keyframes=4, live_imu=False,
+                 imu_noise=D455_NOISE):
         use_imu = use_imu or live_imu
         params = gtsam.ISAM2Params()
         params.setRelinearizeThreshold(relinearize_threshold)
@@ -116,6 +142,7 @@ class IncrementalBackend:
         self.pending = []           # (keyframe, imu) held back until gravity is known
         self.pending_loops = []     # loops touching a held-back keyframe, added once it is in the graph
         self.still_start_bias = None
+        self.start_gyro_bias_source = None     # "still", "vo" (from VO's rotations) or None (started at zero)
         self.live_imu = live_imu
         self.imu_chunks = []        # live_imu: (stamp, gyro, accel) chunks as add_imu got them, joined when a keyframe needs them
         if use_imu:
@@ -126,8 +153,9 @@ class IncrementalBackend:
             if R_level is not None:
                 self.T_level = np.eye(4)
                 self.T_level[:3, :3] = np.asarray(R_level, dtype=float)
-            self.imu_params = make_params(np.asarray(T_cam_imu, dtype=float))
-            self.bias0 = gtsam.imuBias.ConstantBias()   # starting bias: zero, or the still-start gyro bias
+            self.imu_noise = imu_noise
+            self.imu_params = make_params(np.asarray(T_cam_imu, dtype=float), imu_noise)
+            self.bias0 = gtsam.imuBias.ConstantBias()   # starting bias: zero, or the gyro bias found while holding back
 
     # Pose of keyframe i in the graph's frame (4x4): the odom frame, levelled when the IMU is used
     def pose(self, i):
@@ -210,7 +238,8 @@ class IncrementalBackend:
         return rejected
 
     # Gravity not known yet: keep the keyframe back. Once there are gravity_keyframes of them, estimate the starting gyro
-    # bias (if the start was still) and gravity, then insert them all levelled and add the loops that waited for them
+    # bias (from the stillness if the start was still, else from VO's rotations) and then gravity with that bias, insert
+    # them all levelled and add the loops that waited for them
     def _hold_back(self, kf, imu):
         held = {k.id for k, _ in self.pending}
         if kf.id in held or (not kf.is_first and kf.prev_id not in held):
@@ -220,13 +249,17 @@ class IncrementalBackend:
             return []
         kfs = [k for k, _ in self.pending]
         stamp, gyro, accel = imu                    # the newest IMU data covers every held-back keyframe
+        kf_stamps = np.array([k.stamp for k in kfs])
         bias = still_start_gyro_bias(stamp, gyro, accel, kfs[0].stamp, kfs[1].stamp)
         if bias is not None:
-            self.still_start_bias = bias
+            self.still_start_bias, self.start_gyro_bias_source = bias, "still"
+        else:
+            bias = gyro_bias_from_rotations(stamp, gyro, accel, kf_stamps, [k.T_odom_kf[:3, :3] for k in kfs], self.imu_params)
+            self.start_gyro_bias_source = "vo" if bias is not None else None
+        if bias is not None:
             self.bias0 = gtsam.imuBias.ConstantBias(np.zeros(3), bias)
         T0_inv = np.linalg.inv(kfs[0].T_odom_kf)
-        g_kf0 = gravity_in_frame(stamp, gyro, accel, np.array([k.stamp for k in kfs]),
-                                 [T0_inv @ k.T_odom_kf for k in kfs], self.imu_params)
+        g_kf0 = gravity_in_frame(stamp, gyro, accel, kf_stamps, [T0_inv @ k.T_odom_kf for k in kfs], self.imu_params, self.bias0)
         self.T_level = np.eye(4)
         self.T_level[:3, :3] = level_rotation(kfs[0].T_odom_kf[:3, :3] @ g_kf0)
         for k in kfs:
@@ -274,7 +307,7 @@ class IncrementalBackend:
         graph.add(gtsam.ImuFactor(X(last), V(last), X(kf.id), V(kf.id), B(last), pim))
         sq = np.sqrt(t1 - t0)
         graph.add(gtsam.BetweenFactorConstantBias(B(last), B(kf.id), gtsam.imuBias.ConstantBias(),   # expected change: none
-                                                  bias_sigmas(ACCEL_RANDOM_WALK * sq, GYRO_RANDOM_WALK * sq)))
+                                                  bias_sigmas(self.imu_noise.accel_random_walk * sq, self.imu_noise.gyro_random_walk * sq)))
 
     # Applies a LoopUpdate from the detector. Returns the ids of loops this backend rejected after optimizing. A loop that
     # touches a keyframe still held back for the gravity estimate waits in pending_loops until that keyframe is in

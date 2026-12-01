@@ -21,6 +21,7 @@ import cv2
 import numpy as np
 import yaml
 
+from slam_core.backend.imu_fusion.preintegration import ImuNoise
 from slam_core.types.frame import Frame
 from slam_core.types.pose import inv_T, make_T, quat_to_rot, to_tum
 
@@ -146,6 +147,13 @@ def load_imu(root):
     stamp = np.array([int(r[0]) for r in rows]) * NS          # int first: ns stamps lose digits as floats
     values = np.array([r[1:7] for r in rows], dtype=float)
     return stamp, values[:, :3], values[:, 3:]
+
+
+# The IMU's four noise terms from imu0/sensor.yaml (EuRoC's own values, as given: not inflated)
+def load_imu_noise(root):
+    s = read_sensor_yaml(os.path.join(_mav0(root), "imu0", "sensor.yaml"))
+    return ImuNoise(gyro_noise=s["gyroscope_noise_density"], accel_noise=s["accelerometer_noise_density"],
+                    gyro_random_walk=s["gyroscope_random_walk"], accel_random_walk=s["accelerometer_random_walk"])
 
 
 # Ground truth as TUM rows (stamp tx ty tz qx qy qz qw) of the rectified left camera in the world, for ATE

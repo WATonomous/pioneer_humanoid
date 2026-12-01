@@ -21,8 +21,10 @@ def estimate_gravity(stamp, gyro, accel, keyframes, params):
 
 # Gravity in the frame the keyframe poses (4x4, T_frame_kf) are expressed in, averaged over these
 # keyframes. In a level odom frame it's [0, ~9.81, 0]; any tilt means the poses aren't level.
-def gravity_in_frame(stamp, gyro, accel, kf_stamps, poses, params):
-    bias = gtsam.imuBias.ConstantBias()   # gyro/accel bias assumed 0 here; the graph estimates it
+# bias: the IMU bias to preintegrate with (zero if None; a known gyro bias makes the rotations, and so this, better)
+def gravity_in_frame(stamp, gyro, accel, kf_stamps, poses, params, bias=None):
+    if bias is None:
+        bias = gtsam.imuBias.ConstantBias()
 
     dv_sum = np.zeros(3)
     for k in range(len(kf_stamps) - 1):

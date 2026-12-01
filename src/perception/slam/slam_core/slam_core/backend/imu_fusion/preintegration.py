@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from .imu import read_imu, imu_between
 import numpy as np
 import gtsam
@@ -15,6 +17,19 @@ GYRO_RANDOM_WALK = 2.57e-6   # rad/s^2/sqrt(Hz), as measured
 # the accel bias drift only ~0.001 m/s^2 over a whole run, so errors the model leaves out bend the trajectory instead. data/run1 end-to-start gap: VO only
 # 0.210 m, raw 0.266 m (worse than VO), x10 0.123 m, x30 0.123 m, x100 0.140 m.
 ACCEL_RANDOM_WALK = 1.41e-4 * 10   # m/s^3/sqrt(Hz)
+
+
+# The four IMU noise terms of one sensor (continuous-time densities, as Kalibr and EuRoC's sensor.yaml give them)
+@dataclass(frozen=True)
+class ImuNoise:
+    gyro_noise: float           # rad/s/sqrt(Hz)
+    accel_noise: float          # m/s^2/sqrt(Hz)
+    gyro_random_walk: float     # rad/s^2/sqrt(Hz)
+    accel_random_walk: float    # m/s^3/sqrt(Hz)
+
+
+D455_NOISE = ImuNoise(GYRO_NOISE_DENSITY, ACCEL_NOISE_DENSITY, GYRO_RANDOM_WALK, ACCEL_RANDOM_WALK)
+
 INTEGRATION_SIGMA_SQ = 1e-8  # covariance added for integration error (a fudge term)
 GRAVITY = 9.81               # m/s^2
 
@@ -40,11 +55,11 @@ def preintegrate(gyro_seg, accel_seg, dt, params, bias):
     return pim
 
 
-def make_params(T_cam_imu):
+def make_params(T_cam_imu, noise=D455_NOISE):
     params = gtsam.PreintegrationParams(np.array([0, GRAVITY, 0]))
 
-    params.setGyroscopeCovariance(GYRO_NOISE_DENSITY**2 * np.eye(3))
-    params.setAccelerometerCovariance(ACCEL_NOISE_DENSITY**2 * np.eye(3))
+    params.setGyroscopeCovariance(noise.gyro_noise**2 * np.eye(3))
+    params.setAccelerometerCovariance(noise.accel_noise**2 * np.eye(3))
     params.setIntegrationCovariance(INTEGRATION_SIGMA_SQ * np.eye(3))
 
     params.setBodyPSensor(gtsam.Pose3(T_cam_imu))

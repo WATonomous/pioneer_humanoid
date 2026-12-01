@@ -6,7 +6,7 @@ import pytest
 
 cv2 = pytest.importorskip("cv2")
 
-from slam_core.io.euroc import EuRoCDataset, load_groundtruth, load_imu, stereo_calibration  # noqa: E402
+from slam_core.io.euroc import EuRoCDataset, load_groundtruth, load_imu, load_imu_noise, stereo_calibration  # noqa: E402
 from slam_core.types.pose import from_tum, make_T, rot_to_quat  # noqa: E402
 
 FX, CX, CY, SIZE = 450.0, 376.0, 240.0, (752, 480)
@@ -23,6 +23,9 @@ def write_sensor(path, T_BS, camera=True):
     if camera:
         lines += [f"resolution: {list(SIZE)}", "camera_model: pinhole", f"intrinsics: [{FX}, {FX}, {CX}, {CY}]",
                   "distortion_model: radial-tangential", "distortion_coefficients: [0.0, 0.0, 0.0, 0.0]"]
+    else:       # EuRoC's own IMU values, as in its imu0/sensor.yaml
+        lines += ["rate_hz: 200", "gyroscope_noise_density: 1.6968e-04", "gyroscope_random_walk: 1.9393e-05",
+                  "accelerometer_noise_density: 2.0000e-3", "accelerometer_random_walk: 3.0000e-3"]
     with open(os.path.join(path, "sensor.yaml"), "w") as f:
         f.write("\n".join(lines) + "\n")
 
@@ -95,6 +98,11 @@ def test_groundtruth_and_T_cam_imu_agree(tmp_path):
     assert gt.shape == (1, 8) and gt[0, 0] == pytest.approx(t_ns * 1e-9, abs=1e-6)
     T_world_cam = from_tum(gt[0, 1:])
     assert np.allclose(T_world_cam @ stereo_calibration(root).T_cam_imu, T_world_B, atol=1e-9)
+
+
+def test_imu_noise_values(tmp_path):
+    n = load_imu_noise(fake_sequence(str(tmp_path), T_C0_C1_REAL, T_B_C0))
+    assert (n.gyro_noise, n.accel_noise, n.gyro_random_walk, n.accel_random_walk) == (1.6968e-04, 2.0e-3, 1.9393e-05, 3.0e-3)
 
 
 def test_imu_columns_and_units(tmp_path):

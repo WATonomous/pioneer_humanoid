@@ -1,12 +1,14 @@
 """Replay VO keyframes through the incremental GTSAM pose-graph backend."""
 
 import argparse
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
 from slam_core.backend import IncrementalBackend
 from slam_core.backend.imu_fusion.imu import read_imu
+from slam_core.backend.imu_fusion.preintegration import ImuNoise
 from slam_core.loop_closure import LoopUpdate
 from slam_core.types.pose import to_tum
 
@@ -24,15 +26,23 @@ def main():
         help="4x4 pose of the IMU in the camera frame the keyframes are in (text file, row-major, # comments allowed); "
              "needs --imu. Default: the left IR camera calibration. Use the matching matrix if the VO ran on another camera.",
     )
+    parser.add_argument("--imu-noise", type=Path,
+                        help="the IMU's noise terms as one line: gyro_noise accel_noise gyro_random_walk accel_random_walk "
+                             "(# comments allowed); needs --imu. Default: our D455's Kalibr values.")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if args.t_cam_imu and not args.imu:
-        parser.error("--t-cam-imu needs --imu")
+    if (args.t_cam_imu or args.imu_noise) and not args.imu:
+        parser.error("--t-cam-imu and --imu-noise need --imu")
     imu = read_imu(args.imu) if args.imu else None   # (stamp, gyro, accel), the whole recording
 
     keyframes = load_vo_keyframes(args.keyframes, args.kf_vo)
     if not keyframes:
         raise ValueError("no keyframes were loaded")
+    if imu is not None:
+        # keyframes.txt rounds stamps to the microsecond, which can put the first keyframe a fraction of a microsecond
+        # before the first IMU sample (EuRoC starts both together); the IMU is taken to cover it. A real gap still raises
+        t_imu = imu[0][0]
+        keyframes = [replace(k, stamp=t_imu) if 0 < t_imu - k.stamp < 1e-5 else k for k in keyframes]
     loops = load_vo_loops(args.loops) if args.loops else []
     loops_by_new_id = {}
     for loop in loops:
@@ -41,6 +51,8 @@ def main():
     options = dict(use_imu=imu is not None)
     if args.t_cam_imu:
         options["T_cam_imu"] = np.loadtxt(args.t_cam_imu)
+    if args.imu_noise:
+        options["imu_noise"] = ImuNoise(*np.loadtxt(args.imu_noise, ndmin=1))
     backend = IncrementalBackend(**options)
     rejected = []
     for keyframe in keyframes:
