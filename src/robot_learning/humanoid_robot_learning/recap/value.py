@@ -152,7 +152,7 @@ def resolve_fail_s(args) -> float:
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=__doc__.split("\n\n", 2)[2],
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--dataset", required=True, help="LeRobot dataset with the RECAP columns (all data so far, merged)")
+    p.add_argument("--dataset", required=True, help="LeRobot dataset with the RECAP features (all data so far, merged)")
     p.add_argument("--scene", required=True, help="humanoid_mujoco_scenes scene of the snapshots")
     p.add_argument("--out", required=True, help="output folder (value.pt, metrics.json)")
     p.add_argument("--fps", type=int, default=25)

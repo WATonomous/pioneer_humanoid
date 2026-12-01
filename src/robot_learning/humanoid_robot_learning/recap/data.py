@@ -1,6 +1,6 @@
 """RECAP training data: every frame of a dataset with its episode's source, Monte Carlo return and value inputs.
 
-Episode source and outcome come from the RECAP columns (recap/features.py); datasets without them read as successful
+Episode source and outcome come from the RECAP features (recap/features.py); datasets without them read as successful
 demos with no sim state.
 
 Value inputs per frame: observation.state, progress (subtask_index), elapsed (time / limit), and privileged sim state
