@@ -55,9 +55,9 @@ assert tuple(SERVO_IDS_8DOF) == ARM_SERVOS_8DOF + (GRIPPER_SERVO_8DOF,)
 
 @dataclass(frozen=True)
 class LeaderLayout:
-    """Which servos a leader has and which arm joints they drive, in joint order, for one sim robot."""
+    """Which servos a leader has and which arm joints they drive, in joint order, for one robot."""
 
-    robot: str  # humanoid_mujoco_scenes.make_model(robot=)
+    robot: str  # "8dof" (pioneer_bimanual_arm_8dof) or "armv2" (the old 6-DoF arms: today's real-arm stack)
     servo_ids: dict  # label -> bus ID, in reading order: the arm servos in joint order, then the gripper
     arm_servos: tuple[str, ...]
     wrist_servos: tuple[str, ...]  # what --lock-wrist freezes

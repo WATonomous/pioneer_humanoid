@@ -44,12 +44,12 @@ class Frames:
 
 
 class SnapshotDecoder:
-    """Reads qpos and userdata out of mj_getState(STATE_SPEC) vectors of one scene + robot."""
+    """Reads qpos and userdata out of mj_getState(STATE_SPEC) vectors of one scene."""
 
-    def __init__(self, scene: str, robot: str):
+    def __init__(self, scene: str):
         from humanoid_mujoco_scenes import make_model
 
-        model = make_model(scene, robot=robot)
+        model = make_model(scene)
         offset, self.slices = 0, {}
         for bit in _STATE_BITS:
             if int(columns.STATE_SPEC) & bit:
@@ -64,7 +64,7 @@ class SnapshotDecoder:
     def __call__(self, states: np.ndarray) -> np.ndarray:
         """(frames, state size) snapshots -> (frames, dim) privileged features."""
         if states.shape[1] != self.size:
-            raise ValueError(f"snapshots have {states.shape[1]} values, this scene + robot {self.size}: wrong --scene/--robot")
+            raise ValueError(f"snapshots have {states.shape[1]} values, this scene {self.size}: wrong --scene")
         qpos = states[:, self.slices[int(mujoco.mjtState.mjSTATE_QPOS)]]
         userdata = states[:, self.slices[int(mujoco.mjtState.mjSTATE_USERDATA)]]
         return np.concatenate([qpos, userdata], axis=1)
@@ -121,12 +121,12 @@ def episode_inputs(rows, decoder: SnapshotDecoder, max_s: float) -> np.ndarray |
     return np.column_stack([_column(rows, "observation.state"), progress, time / max_s, decoder(state)]).astype(np.float32)
 
 
-def load_frames(root: str | Path, scene: str, robot: str, fps: int, max_s: float, fail_s: float) -> Frames:
+def load_frames(root: str | Path, scene: str, fps: int, max_s: float, fail_s: float) -> Frames:
     """Every frame of the dataset at `root` with its return and value inputs (`max_s`, `fail_s` in seconds)."""
     root = Path(root)
     data = read_dataset_frames(root)
     episodes = episode_table(data)
-    decoder, (max_steps, fail_steps) = SnapshotDecoder(scene, robot), return_steps(fps, max_s, fail_s)
+    decoder, (max_steps, fail_steps) = SnapshotDecoder(scene), return_steps(fps, max_s, fail_s)
     width = np.asarray(data["observation.state"].iloc[0]).size + 2 + decoder.dim   # arm, progress, elapsed, privileged
     inputs, returns, sources, valued = [], [], [], []
     for episode, rows in data.groupby("episode_index", sort=True):

@@ -32,7 +32,7 @@ ARUCO_DICT = cv2.aruco.DICT_5X5_100
 PRINT_DPI = 300
 PAGES_MM = {"letter": (279.4, 215.9), "a4": (297.0, 210.0)}  # landscape
 
-SIM_H_APERTURE_MM = 20.955  # horizontal aperture of the sim wrist cams (arm_params.CAMERAS)
+SIM_H_APERTURE_MM = 20.955  # horizontal aperture of the sim wrist cams (arm_8dof_params.CAMERAS)
 PINHOLE_MARGIN = 1.03     # pinhole focal this much above the widest the real image fully covers
 
 MIN_CORNERS = 12          # of (SQUARES_X-1)*(SQUARES_Y-1) = 40; fewer is too weak a view

@@ -1,15 +1,15 @@
 # pioneer_leader_arm_teleop
 
-The leader arm (STS3215 servos, torque always off: 8 for the default 8dof arms, 7 for the old arms) drives the Pioneer
+The leader arm (STS3215 servos, torque always off: 8 for the 8dof arms, 7 for the old arms) drives the Pioneer
 arms joint to joint, with no IK, in any registered scene: plain MuJoCo (default, CPU) or Isaac Sim (`--target isaac`),
-both the 8dof arms by default.
+both the 8dof arms.
 `--target real` compares the leader with the real arm (dry run, publishes nothing); `--live` then drives it (#327).
 Optional recording (`--record`) in the robot's schema: `pioneer_8dof_dataset_schema.yaml` by default.
 
 Angles map **one-to-one** from a shared zero: arm hanging straight down under gravity, gripper open.
 That is the URDF zero, the real arm's calibrated zero, and the leader's (`calibrate_leader.py`).
 
-Old arms (`--robot armv2`, 7 servos):
+Old 6-DoF arms (`--target real` only, until the real-arm stack is ported to 8dof; 7 servos):
 
 | Servo | Bus ID | Sim joint | Default sign |
 |-------|--------|-----------|--------------|
@@ -21,10 +21,10 @@ Old arms (`--robot armv2`, 7 servos):
 | F | 7 | `joint6l` wrist | −1 |
 | G | 6 | gripper (41.5° open → 0° closed) | +1 |
 
-### The 8dof arms (`--robot 8dof`, MuJoCo and Isaac)
+### The 8dof arms (MuJoCo and Isaac)
 
-`--target mujoco` and `--target isaac` drive `pioneer_bimanual_arm_8dof` (7-DoF + gripper per arm) by default; MuJoCo
-keeps the old arms with `--robot armv2`. Isaac has only the 8dof arms, the real arm only the old arms. The 8dof arms add a 7th joint, wrist yaw, after wrist pitch:
+`--target mujoco` and `--target isaac` drive `pioneer_bimanual_arm_8dof` (7-DoF + gripper per arm); `--target real` is
+still the old arms. The 8dof arms add a 7th joint, wrist yaw, after wrist pitch:
 the leader drives it with an **eighth servo on bus ID 8**. Labels follow joint order: **G = wrist yaw (new), H = gripper**
 (the old leader's G, same bus ID 6).
 
@@ -132,10 +132,10 @@ Scenes: `bare`, `peg_insert`, `zip_tie`, `drawer_stow`, `matcha`, `duplo`, or an
 - **Both arms:** `--arms bimanual`, once both boards are calibrated (`calibrate_leader.py --side left` / `right`).
   Recording waits for every leader at home; frames are the left arm's 7 values then the right's, into
   `<repo>/datasets/pioneer_8dof_bimanual/sim/` (`pioneer_8dof_left_arm` for the left arm alone), with both wrist cameras.
-- Other flags: `--baud`, `--leader-arm` (default `leader_arm.json` here), `--filter-alpha` (target smoothing, default 0.35).
-  `"lock_wrist": true` under an arm in `leader_arm.json` freezes that arm's wrist (F) rigidly at home (MuJoCo: motor off, joint pinned every physics step; Isaac: its joint limits closed onto home) and ignores the leader's wrist; `false` lets it follow the leader. `--lock-wrist` / `--no-lock-wrist` override it for one run. Recalibrating keeps the setting.
+- Other flags: `--baud`, `--leader-arm` (default `leader_arm_8dof.json` here), `--filter-alpha` (target smoothing, default 0.35).
+  `"lock_wrist": true` under an arm in `leader_arm_8dof.json` freezes that arm's wrist (F and G) rigidly at home (MuJoCo: motor off, joint pinned every physics step; Isaac: its joint limits closed onto home) and ignores the leader's wrist; `false` lets it follow the leader. `--lock-wrist` / `--no-lock-wrist` override it for one run. Recalibrating keeps the setting.
 
-Targets are clamped to the arm's URDF limits. The old arm's wrist damping is lowered to 2.5 in this teleop only (MuJoCo `--robot armv2`), so the sim wrist keeps up with the leader.
+Targets are clamped to the arm's URDF limits.
 
 ## Synthetic demos (MuJoCo, no leader)
 
