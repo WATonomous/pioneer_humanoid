@@ -33,12 +33,12 @@ class ValueConfig:
     robot: str
     fps: int
     max_s: float                # time limit (s)
+    fail_s: float               # failure penalty C_fail (s); returns normalised by max_s + fail_s
     num_inputs: int
     bins: int = BINS
     hidden: tuple[int, ...] = HIDDEN
     mean: list[float] = field(default_factory=list)     # input standardisation (training frames)
     std: list[float] = field(default_factory=list)
-    fail_s: float | None = None  # failure penalty C_fail (s), returns normalised by max_s + fail_s; None: clipped returns
 
 
 def make_mlp(num_inputs: int, hidden: tuple[int, ...], bins: int) -> nn.Sequential:
@@ -145,14 +145,9 @@ def evaluate(model: ValueFunction, x: torch.Tensor, target: torch.Tensor, return
             "val_mae": (value - returns).abs().mean().item(), "val_mae_constant": (returns.mean() - returns).abs().mean().item()}
 
 
-def fail_seconds(text: str) -> float | str:
-    """--fail_s: seconds, or 'clip'."""
-    return text if text == "clip" else float(text)
-
-
-def resolve_fail_s(args) -> float | None:
-    """args.fail_s as load_frames takes it: --max_s by default, None for 'clip'."""
-    return args.max_s if args.fail_s is None else None if args.fail_s == "clip" else args.fail_s
+def resolve_fail_s(args) -> float:
+    """--fail_s, defaulting to --max_s."""
+    return args.max_s if args.fail_s is None else args.fail_s
 
 
 def parse_args(argv=None):
@@ -164,9 +159,8 @@ def parse_args(argv=None):
     p.add_argument("--out", required=True, help="output folder (value.pt, metrics.json)")
     p.add_argument("--fps", type=int, default=25)
     p.add_argument("--max_s", type=float, default=40.0, help="rollout time limit (s)")
-    p.add_argument("--fail_s", type=fail_seconds, default=None,
-                   help="failure penalty C_fail (s; default: --max_s, so successes are worth (-0.5, 0] and failures [-1, -0.5]); "
-                        "'clip': the earlier returns, normalised by --max_s with every failing frame at -1")
+    p.add_argument("--fail_s", type=float, default=None,
+                   help="failure penalty C_fail (s; default: --max_s, so successes are worth (-0.5, 0] and failures [-1, -0.5])")
     p.add_argument("--steps", type=int, default=5000)
     p.add_argument("--batch_size", type=int, default=1024)
     p.add_argument("--lr", type=float, default=1e-3)
@@ -189,8 +183,8 @@ def main(argv=None) -> None:
     x = torch.as_tensor(frames.inputs[frames.valued])
     r = torch.as_tensor(frames.returns[frames.valued], dtype=torch.float32)
     std = x[~val].std(0)
-    config = ValueConfig(args.scene, args.robot, args.fps, args.max_s, x.shape[1], mean=x[~val].mean(0).tolist(),
-                         std=torch.where(std > 1e-6, std, torch.ones_like(std)).tolist(), fail_s=args.fail_s)
+    config = ValueConfig(args.scene, args.robot, args.fps, args.max_s, args.fail_s, x.shape[1], mean=x[~val].mean(0).tolist(),
+                         std=torch.where(std > 1e-6, std, torch.ones_like(std)).tolist())
     model, target = ValueFunction(config), two_hot(r, BINS)
     print(f"[VALUE] {len(x)} frames, {len(np.unique(episode))} episodes, {x.shape[1]} inputs; "
           f"{int(val.sum())} frames held out", flush=True)

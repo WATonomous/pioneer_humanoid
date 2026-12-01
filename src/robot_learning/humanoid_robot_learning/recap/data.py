@@ -11,8 +11,7 @@ Return (pi*0.6 eq. 5), T = time limit, C_fail = failure penalty, both in steps:
     success   G_t = -(steps left) / (T + C_fail)              in (-T / (T + C_fail), 0]
     failure   G_t = -(steps left + C_fail) / (T + C_fail)     in [-1, -C_fail / (T + C_fail)]
 
-so every failing frame is worth less than every successful one. Default C_fail = T. C_fail None: the older clipped
-convention (failures = -1).
+so every failing frame is worth less than every successful one. Default C_fail = T.
 """
 from __future__ import annotations
 
@@ -94,18 +93,16 @@ def read_dataset_frames(root: Path):
     return frames.sort_values(["episode_index", "frame_index"]).reset_index(drop=True)
 
 
-def mc_returns(num_frames: int, success: bool, max_steps: int, fail_steps: int | None) -> np.ndarray:
+def mc_returns(num_frames: int, success: bool, max_steps: int, fail_steps: int) -> np.ndarray:
     """Normalised Monte Carlo return of every frame of one episode."""
-    if fail_steps is None and not success:
-        return np.full(num_frames, -1.0)
     steps_left = np.arange(num_frames - 1, -1, -1, dtype=np.float64)
     penalty = 0 if success else fail_steps
-    return np.clip(-(steps_left + penalty) / (max_steps + (fail_steps or 0)), -1.0, 0.0)
+    return np.clip(-(steps_left + penalty) / (max_steps + fail_steps), -1.0, 0.0)
 
 
-def return_steps(fps: int, max_s: float, fail_s: float | None) -> tuple[int, int | None]:
-    """(T, C_fail) in steps: the time limit and the failure penalty (None: clipped returns), given in seconds."""
-    return int(round(max_s * fps)), None if fail_s is None else int(round(fail_s * fps))
+def return_steps(fps: int, max_s: float, fail_s: float) -> tuple[int, int]:
+    """(T, C_fail) in steps, from the time limit and failure penalty in seconds."""
+    return int(round(max_s * fps)), int(round(fail_s * fps))
 
 
 def _column(frames, name: str) -> np.ndarray:
@@ -125,7 +122,7 @@ def episode_inputs(root: Path, episode: int, rows, decoder: SnapshotDecoder, max
     return np.column_stack([_column(rows, "observation.state"), progress, time / max_s, privileged]).astype(np.float32)
 
 
-def load_frames(root: str | Path, scene: str, robot: str, fps: int, max_s: float, fail_s: float | None) -> Frames:
+def load_frames(root: str | Path, scene: str, robot: str, fps: int, max_s: float, fail_s: float) -> Frames:
     """Every frame of the dataset at `root` with its return and value inputs (`max_s`, `fail_s` in seconds)."""
     root = Path(root)
     data = read_dataset_frames(root)

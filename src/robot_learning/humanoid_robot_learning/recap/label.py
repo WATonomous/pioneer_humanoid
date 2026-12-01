@@ -26,13 +26,7 @@ DROPPED = -1    # `advantage` feature of a frame trained without the token
 
 
 def episode_advantages(values: np.ndarray, returns: np.ndarray, horizon: int, norm_steps: int) -> np.ndarray:
-    """N-step advantages of one episode; a step costs 1 / `norm_steps` (T + C_fail).
-
-    A clipped failure (returns all -1) bootstraps everywhere, padded with its end state, so a stuck tail isn't A = 0."""
-    if returns[-1] <= -1.0:
-        # clipped failure (G = -1 everywhere): bootstrap every frame, V = -1 past the end, so a stuck tail scores < 0
-        ahead = np.concatenate([values, np.full(horizon, returns[-1])])[horizon:]
-        return -horizon / norm_steps + ahead - values
+    """N-step advantages of one episode; a step costs 1 / `norm_steps` (T + C_fail)."""
     advantage = returns - values                    # within `horizon` of the end: Monte Carlo
     head = len(values) - horizon
     if head > 0:
@@ -62,7 +56,7 @@ def label_frames(frames: Frames, values: np.ndarray, args):
     import pandas as pd
 
     max_steps, fail_steps = return_steps(args.fps, args.max_s, args.fail_s)
-    adv = advantages(frames, values, args.horizon, max_steps + (fail_steps or 0))
+    adv = advantages(frames, values, args.horizon, max_steps + fail_steps)
     reference = np.ones(len(adv), dtype=bool)
     if args.eps_from == "success":
         ok = dict(zip(frames.episodes["episode_index"].astype(int), frames.episodes["success"].astype(bool)))
