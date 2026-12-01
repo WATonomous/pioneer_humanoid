@@ -6,8 +6,8 @@
 Shard i records a contiguous seed range into <out>/shard_<i>; arguments after `--` go to every evaluate. --merge
 merges the shards into <out>/merged.
 
-Memory: a shard starts only if --reserve_gb + --shard_gb stay free; below --reserve_gb the newest shard is stopped
-and its unrecorded seeds are reported. Measure --shard_gb on one shard first (`/usr/bin/time -l`).
+Memory: a shard starts only when --shard_gb is still free after the running shards reach theirs; otherwise it waits.
+Measure --shard_gb on one shard first (`/usr/bin/time -l`).
 """
 from __future__ import annotations
 
@@ -30,7 +30,6 @@ class Shard:
     episodes: int
     root: Path
     proc: subprocess.Popen | None = None
-    stopped: bool = False
 
 
 def available_gb() -> float:
@@ -61,16 +60,6 @@ def start(shard: Shard, cmd: list[str]) -> None:
           flush=True)
 
 
-def guard_memory(running: list[Shard], reserve_gb: float) -> None:
-    """Stop the newest running shard while available memory is under the reserve."""
-    live = [s for s in running if s.proc.poll() is None]
-    if live and available_gb() < reserve_gb:
-        newest = live[-1]
-        newest.proc.terminate()
-        newest.stopped = True
-        print(f"[SHARDS] {available_gb():.1f} GB available < {reserve_gb} GB: stopped shard {newest.index}", flush=True)
-
-
 def unclaimed_gb(running: list[Shard], shard_gb: float) -> float:
     """Memory the live shards may still take while they ramp up (policy, renderers)."""
     import psutil
@@ -86,21 +75,17 @@ def unclaimed_gb(running: list[Shard], shard_gb: float) -> float:
 
 
 def run_shards(plan: list[Shard], args, evaluate_args: list[str]) -> None:
-    """Run the shards, at most args.parallel at once, within the memory reserve; after a memory stop, start no more."""
+    """Run the shards, at most args.parallel at once, each started only when its --shard_gb fits."""
     pending, running = list(plan), []
     while pending or any(s.proc.poll() is None for s in running):
-        if any(s.stopped for s in running):
-            pending = []
         live = sum(s.proc.poll() is None for s in running)
-        fits = available_gb() - unclaimed_gb(running, args.shard_gb) >= args.reserve_gb + args.shard_gb
+        fits = available_gb() - unclaimed_gb(running, args.shard_gb) >= args.shard_gb
         if pending and not live and not fits:
-            raise SystemExit(f"{available_gb():.1f} GB available: no room for a {args.shard_gb} GB shard "
-                             f"plus the {args.reserve_gb} GB reserve")
+            raise SystemExit(f"{available_gb():.1f} GB available: no room for a {args.shard_gb} GB shard")
         if pending and live < args.parallel and fits:
             shard = pending.pop(0)
             start(shard, shard_command(shard, args.round, evaluate_args))
             running.append(shard)
-        guard_memory(running, args.reserve_gb)
         time.sleep(POLL_S)
 
 
@@ -108,9 +93,9 @@ def report(plan: list[Shard]) -> list[Shard]:
     """Print each shard's outcome; returns the finished ones."""
     ok = []
     for s in plan:
-        status = "not started" if s.proc is None else "stopped (memory)" if s.stopped else f"exit {s.proc.returncode}"
+        status = "not started" if s.proc is None else f"exit {s.proc.returncode}"
         print(f"[SHARDS] shard {s.index} (seeds {s.seed}..{s.seed + s.episodes - 1}): {status}", flush=True)
-        if s.proc is not None and s.proc.returncode == 0 and not s.stopped:
+        if s.proc is not None and s.proc.returncode == 0:
             ok.append(s)
     return ok
 
@@ -128,7 +113,6 @@ def parse_args(argv=None):
     p.add_argument("--seed", type=int, default=1000, help="layout seed of the first episode")
     p.add_argument("--round", type=int, default=0, help="RECAP round stored with the rollouts")
     p.add_argument("--shard_gb", type=float, default=4.0, help="expected peak memory of one shard (GB)")
-    p.add_argument("--reserve_gb", type=float, default=5.0, help="memory that must stay available (GB)")
     p.add_argument("--merge", action="store_true", help="merge the finished shards into <out>/merged")
     args = p.parse_args(argv[:split])
     args.parallel = args.parallel or args.shards
