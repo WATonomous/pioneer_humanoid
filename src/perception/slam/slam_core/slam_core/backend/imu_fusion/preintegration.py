@@ -27,6 +27,11 @@ class ImuNoise:
     gyro_random_walk: float     # rad/s^2/sqrt(Hz)
     accel_random_walk: float    # m/s^3/sqrt(Hz)
 
+    # All four terms times k. Allan-variance values come from a still IMU at constant temperature; on a moving robot
+    # (vibration, temperature, calibration and timing errors) the usual practice is to inflate all four, ~5-20x
+    def scaled(self, k):
+        return ImuNoise(self.gyro_noise * k, self.accel_noise * k, self.gyro_random_walk * k, self.accel_random_walk * k)
+
 
 D455_NOISE = ImuNoise(GYRO_NOISE_DENSITY, ACCEL_NOISE_DENSITY, GYRO_RANDOM_WALK, ACCEL_RANDOM_WALK)
 

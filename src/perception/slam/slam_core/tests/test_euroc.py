@@ -146,3 +146,10 @@ def test_unpaired_images_are_dropped(tmp_path):
     with open(os.path.join(root, "mav0", "cam1", "data.csv"), "w") as f:    # right camera: the 2nd image 10 ms late
         f.write("#timestamp [ns],filename\n1000000000,1000000000.png\n1060000000,1050000000.png\n")
     assert [p[0] for p in EuRoCDataset(root).pairs] == pytest.approx([1.0])
+
+
+def test_scaling_inflates_all_four_noise_terms(tmp_path):
+    n = load_imu_noise(fake_sequence(str(tmp_path), T_C0_C1_REAL, T_B_C0))
+    s = n.scaled(10)
+    assert np.allclose([s.gyro_noise, s.accel_noise, s.gyro_random_walk, s.accel_random_walk],
+                       [10 * n.gyro_noise, 10 * n.accel_noise, 10 * n.gyro_random_walk, 10 * n.accel_random_walk])
