@@ -24,7 +24,7 @@ import math
 import sys
 import time
 
-from servo_leader import LAYOUTS, ServoLeader
+from servo_leader import SERVO_IDS, ServoLeader
 
 POLL_PERIOD = 0.02  # 50 Hz
 
@@ -53,16 +53,14 @@ def main() -> int:
     parser.add_argument(
         "--ids",
         default=None,
-        help="comma-separated bus IDs to watch (default: all of --robot's servos)",
+        help="comma-separated bus IDs to watch (default: all eight servos, A..H)",
     )
-    parser.add_argument("--robot", choices=tuple(LAYOUTS), default="8dof",
-                        help="leader layout: 8dof (default; A..H, 8 servos) or armv2 (A..G, 7 servos, the old arms)")
     parser.add_argument(
         "--raw", action="store_true", help="also show raw encoder counts"
     )
     args = parser.parse_args()
 
-    servos = _select_servos(args.ids, LAYOUTS[args.robot].servo_ids)
+    servos = _select_servos(args.ids, SERVO_IDS)
 
     try:
         leader = ServoLeader(args.port, args.baud, servo_ids=servos)

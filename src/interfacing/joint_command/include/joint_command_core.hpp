@@ -18,8 +18,8 @@ struct JointConfig {
   int direction{1};
   double zero_offset{0.0};
   bool limit_range{false};
-  // false: direction / zero_offset are null in the YAML (legs only). Allowed while the joint is
-  // inactive; loadSafetyFromYaml refuses it active.
+  // false: direction / zero_offset are null in the YAML (not calibrated yet). Allowed while the
+  // joint is inactive; loadSafetyFromYaml refuses it active.
   bool calibrated{true};
 };
 
@@ -184,7 +184,8 @@ public:
 
   // The gripper (GL40, gripper.open_close) is joint kGripperJoint, present only when
   // arm_actuators.yaml has a block for it. gripper_position 0 (open) -> cmd 0, 1 -> upper_limit.
-  static constexpr size_t kGripperJoint = 6;
+  static constexpr size_t kGripperJoint =
+      7; // after the 7 arm joints (gravity_model.hpp kArmJoints)
   bool hasGripper() const {
     return !is_leg_ && joints_.size() > kGripperJoint;
   }

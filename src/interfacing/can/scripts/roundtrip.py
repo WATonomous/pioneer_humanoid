@@ -5,16 +5,16 @@ Publishes ArmPose on /arm/<side>/joint_targets (--limb arm, the default) or LegP
 /leg/<side>/joint_targets (--limb leg) exactly like teleop, so joint_command's clamp, velocity
 limits and MIT watchdog all apply. Nothing here bypasses them.
 --side both drives both sides in one run: joints are named left.<joint> / right.<joint>
-and --offset / --pose take twelve degrees, the left side's six then the right's.
-Slot order: arm shoulder p,r,y, elbow p,y, wrist p; leg hip p,r,y, knee p, ankle p,r.
+and --offset / --pose then take the left side's values followed by the right's.
+Slot order: arm (seven) shoulder p,r,y, elbow p,y, wrist p,y; leg (six) hip p,r,y, knee p, ankle p,r.
 
 Run (joint_command container; joint_command_node and can_node running; nothing else
 publishing that topic)::
 
-  python3 /opt/humanoid_scripts/roundtrip.py --joints elbow.yaw --offset "0,0,0,0,5,0"
-  python3 /opt/humanoid_scripts/roundtrip.py --pose "0,0,10,20,0,0" --max-delta 25
+  python3 /opt/humanoid_scripts/roundtrip.py --joints elbow.yaw --offset "0,0,0,0,5,0,0"
+  python3 /opt/humanoid_scripts/roundtrip.py --pose "0,0,10,20,0,0,0" --max-delta 25
   python3 /opt/humanoid_scripts/roundtrip.py --side both \
-      --joints left.elbow.yaw,right.elbow.yaw --offset "0,0,0,0,5,0,0,0,0,0,5,0"
+      --joints left.elbow.yaw,right.elbow.yaw --offset "0,0,0,0,5,0,0,0,0,0,0,5,0,0"
   python3 /opt/humanoid_scripts/roundtrip.py --limb leg --joints knee.pitch \
       --offset "0,0,0,5,0,0" --vel 5
   tools/roundtrip.sh ...        # the same from the host, plus plots
@@ -23,7 +23,7 @@ Dry run first: start joint_command with motor_cmd_topic:=/dry_run/motorCMD (can_
 listen there, so nothing moves) and pass --motor-cmd-topic /dry_run/motorCMD here. The seed
 check and the setpoints then run against the real feedback.
 
-Uncalibrated joints (null direction / zero_offset, legs only) are never moved; listing one in
+Uncalibrated joints (null direction / zero_offset) are never moved; listing one in
 --joints, or giving it a non-zero --offset, is refused.
 
 Sequence (command-frame degrees):
@@ -40,7 +40,7 @@ Sequence (command-frame degrees):
 --exercise-limits sends the request as given (past limits, faster than velocity_max) over
 --duration; the summary checks joint_command clamped both::
 
-  roundtrip.py --exercise-limits --joints elbow.yaw --pose "0,0,0,0,200,0" --duration 2
+  roundtrip.py --exercise-limits --joints elbow.yaw --pose "0,0,0,0,200,0,0" --duration 2
 
 Stopping: Ctrl-C or tracking error > --max-track-err ramps back to the origin; a second Ctrl-C
 stops streaming; lost feedback freezes in place. Then joint_command's stale-stream handling
@@ -90,10 +90,12 @@ class RoundTripNode(TelemetryRecorder):
             first_peak[1] = max(first_peak[1], temp)
 
     def publish_pose(self, pose: List[float]) -> None:
-        """pose: six degrees per limb, in arm_sides order; one ArmPose / LegPose per limb."""
+        """pose: one value per pose slot of each limb (arm seven, leg six), in arm_sides order; one
+        ArmPose / LegPose per limb."""
         stamp = self.get_clock().now().to_msg()
+        n = len(jc.pose_joints(self.limb))
         for k, (side, pub) in enumerate(zip(self.arm_sides, self.pubs)):
-            q = [float(v) for v in pose[6 * k:6 * k + 6]]
+            q = [float(v) for v in pose[n * k:n * k + n]]
             if self.limb == "leg":
                 msg = LegPose()
                 msg.hip.position = q[0:3]
@@ -103,7 +105,7 @@ class RoundTripNode(TelemetryRecorder):
                 msg = ArmPose()
                 msg.shoulder.position = q[0:3]
                 msg.elbow.position = q[3:5]
-                msg.wrist.position = q[5:6]
+                msg.wrist.position = q[5:7]
                 msg.include_hand_pose = False
             msg.header.stamp = stamp
             msg.name = "roundtrip"
@@ -175,11 +177,11 @@ def main(argv=None) -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog=__doc__)
     where = ap.add_mutually_exclusive_group(required=True)
-    where.add_argument("--offset", help="six degrees RELATIVE to the current pose (arm: "
-                                        "shoulder p,r,y, elbow p,y, wrist p; leg: hip p,r,y, "
-                                        "knee p, ankle p,r); twelve with --side both, left "
-                                        "then right")
-    where.add_argument("--pose", help="six ABSOLUTE command-frame degrees (twelve with both)")
+    where.add_argument("--offset", help="degrees RELATIVE to the current pose, one per slot "
+                                        "(arm, seven: shoulder p,r,y, elbow p,y, wrist p,y; leg, "
+                                        "six: hip p,r,y, knee p, ankle p,r); with --side both, "
+                                        "the left side's then the right's")
+    where.add_argument("--pose", help="ABSOLUTE command-frame degrees, one per slot as --offset")
     ap.add_argument("--joints", help="comma-separated joints to move, e.g. elbow.yaw, or "
                                      "left.elbow.yaw with --arm-side both (default: every "
                                      "joint with a non-zero move)")
@@ -236,7 +238,7 @@ def main(argv=None) -> int:
         """With both arms every joint is "<side>.<group>.<joint>"."""
         return f"{side}.{name}" if len(sides) > 1 else name
 
-    # One entry per pose slot: each side's six, in `sides` order (publish_pose's layout).
+    # One entry per pose slot: each side's slots, in `sides` order (publish_pose's layout).
     joint_map: Dict[int, dict] = {}
     names: List[str] = []
     slot_motor: List[int] = []

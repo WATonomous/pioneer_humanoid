@@ -37,8 +37,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from humanoid_robot_learning.sim.sim_teleop_record import add_record_args, load_record_schema, make_sim_recorder  # noqa: E402
 
 from arm_limits import GRIPPER_OPEN_DEG  # noqa: E402
-from leader_mapping import CONTROL_DT, ROBOT_SIDE_SIGNS, LeaderMapping  # noqa: E402
-from servo_leader import LAYOUTS, parse_signs  # noqa: E402
+from leader_mapping import CONTROL_DT, SIDE_SIGNS, LeaderMapping  # noqa: E402
+from servo_leader import LAYOUT, parse_signs  # noqa: E402
 
 ROBOT = "8dof"   # pioneer_bimanual_arm_8dof, the only robot synthetic demos use
 # The operator's hand (the left arm's last link) and its fingers.
@@ -77,8 +77,8 @@ class TeleopSim:
             randomise(model, data, np.random.default_rng([seed, 0]))
         mujoco.mj_forward(model, data)
         self.home = [data.ctrl[a] for a in self.arm_acts]
-        layout = LAYOUTS[ROBOT]
-        self.signs = parse_signs(ROBOT_SIDE_SIGNS[ROBOT]["left"], layout.servo_ids)
+        layout = LAYOUT
+        self.signs = parse_signs(SIDE_SIGNS["left"], layout.servo_ids)
         self.mapping = LeaderMapping(
             self.signs, filter_alpha,
             home_rad=self.home,

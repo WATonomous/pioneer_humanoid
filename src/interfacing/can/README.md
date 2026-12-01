@@ -63,7 +63,7 @@ ros2 run can can_node --ros-args --params-file $(ros2 pkg prefix can)/share/can/
 ## MIT mode
 
 `config/mit_profiles.yaml` sets each motor's `family`:
-- **gl2**: GL40 wrist (22) / gripper (21) on a GL II drive. Standard frame on the node id,
+- **gl2**: a GL40 on a GL II drive (the old arm's wrist and gripper; no motor uses it now). Standard frame on the node id,
   `MIT_ENTER` before commands, feedback on the master id (`mit_master_id`, default `0x000`)
   ([manual §5](https://www.cubemars.com/images/file/20241231/1735633965678815.pdf)).
 - **akv2**: AK V2 drive. Same command frame as gl2 (standard frame on the node id, `MIT_ENTER`
@@ -116,28 +116,27 @@ publishes `ArmPose` (or `LegPose` with `--limb leg`) like teleop, so the clamp, 
 and MIT watchdog all apply.
 
 ```bash
-tools/roundtrip.sh --joints elbow.yaw --offset "0,0,0,0,5,0"    # one joint, +5 deg
-tools/roundtrip.sh --offset "3,1.5,5,5,5,10" --dwell 5            # all six at once
+tools/roundtrip.sh --joints elbow.yaw --offset "0,0,0,0,5,0,0"    # one joint, +5 deg
+tools/roundtrip.sh --offset "3,1.5,5,5,5,5,5" --dwell 5            # all seven at once
 tools/roundtrip.sh --arm-side both --joints left.elbow.yaw,right.elbow.yaw \
-  --offset "0,0,0,0,5,0,0,0,0,0,5,0"                                  # both arms, one run
+  --offset "0,0,0,0,5,0,0,0,0,0,0,5,0,0"                              # both arms, one run
 tools/roundtrip.sh --limb leg --joints knee.pitch --offset "0,0,0,5,0,0" --vel 5   # left knee
 ```
 
 `--limb leg` reads `leg_calibration.yaml` / `leg_actuators.yaml` and needs the leg in
-`joint_command`'s `legs`. With both arms listed it refuses to start (the right wrist's dummy id 42
-is the left hip yaw's), so for a leg bench start it with
+`joint_command`'s `legs`. For a leg bench start it with
 `ros2 run joint_command joint_command_node --ros-args --params-file
 $(ros2 pkg prefix joint_command)/share/joint_command/config/joint_command.yaml
 -p "legs:=['left']" -p "arms:=['left']"`.
 Leg slots: hip pitch, roll, yaw, knee pitch, ankle pitch, roll.
-Uncalibrated leg joints (null `zero_offset`) are never moved. For a dry run, start
+Uncalibrated joints (null `zero_offset`) are never moved. For a dry run, start
 `joint_command` with `motor_cmd_topic:=/dry_run/motorCMD` and pass
 `--motor-cmd-topic /dry_run/motorCMD`.
 
 It holds at the origin, ramps out (cosine, ≤ `--vel` and `velocity_max`), dwells, returns and
 rests. `--arm-side` (default `left`) picks the arm and its topic, `/arm/<side>/joint_targets`.
 `--arm-side both` drives both arms together: joints are prefixed `left.`/`right.` and
-`--offset`/`--pose` take twelve values, the left arm's six then the right's.
+`--offset`/`--pose` take fourteen values, the left arm's seven then the right's.
 It refuses to start if something else publishes that topic, a moving joint is
 silent or near a limit, a move exceeds `--max-delta`, or `joint_command`'s installed configs
 differ from the repo's (rebuild after every calibration or limits edit). Ctrl-C ramps back, a
