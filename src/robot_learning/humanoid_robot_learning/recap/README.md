@@ -14,17 +14,17 @@ demos ─► SFT policy ─► rollouts (+ corrections) ─► value V(s) ─►
 
 | Step | Code (under `src/robot_learning/humanoid_robot_learning/` unless noted) | Output |
 |---|---|---|
-| Roll out + record | `sim/evaluate.py --record`, `recap/rollouts.py` | LeRobot dataset with the RECAP columns |
-| Merge datasets | `recap/merge.py` (`humanoid-merge-takes` + defaults) | one dataset; inputs without RECAP columns get defaults |
+| Roll out + record | `sim/evaluate.py --record`, `recap/rollouts.py` | LeRobot dataset with the RECAP features |
+| Merge datasets | `recap/merge.py` (`humanoid-merge-takes` + defaults) | one dataset; inputs without RECAP features get defaults |
 | Corrections (scripted) | `src/teleop/pioneer_leader_arm_teleop/synthetic/synthetic_teleop.py --resume_from` | scripted takes resuming failed rollouts |
 | Returns | `recap/data.py` | per-frame Monte Carlo return + value inputs |
 | Value (sim state) | `recap/value.py` | `value.pt` |
 | Value (images) | `recap/value_image.py`, `recap/image_encoders.py` | `value_image.pt`, `values.npy` |
 | Labels | `recap/label.py` | `recap_labels_r<k>.parquet`, tagged training copy |
-| Fine-tune | `train.py` (any LeRobot policy: Pioneer-1, pi0.5, …) | checkpoint |
+| Fine-tune | `train.py` (any LeRobot policy whose cameras are the dataset's size, e.g. Pioneer-1) | checkpoint |
 | Eval | `sim/evaluate.py --advantage positive` | success rate |
 
-**RECAP columns** (`recap/features.py`): two extra per-frame dataset features. `observation.sim_state` is the full
+**RECAP features** (`recap/features.py`): two extra per-frame dataset features. `observation.sim_state` is the full
 MuJoCo state (the value reads it; corrections restart from it). `recap.episode` is [success, source, round, has_state], the same
 on every frame of an episode. Datasets without them (teleop demos, real data) get defaults at merge (`recap/merge.py`): successful
 demo, no sim state.
@@ -89,7 +89,8 @@ Still sim-only: `label.py` only judges frames that have a sim state; the rest ar
 ## What we know
 
 **Rubik's cube, Pioneer-1, 19 teleop demos, one round** (100 rollouts of the SFT policy; eval on the same 100 unseen
-seeds; paired exact McNemar):
+seeds; paired exact McNemar). Run with a scratch script that calls this package's returns, value, advantage, labelling
+and tag code, not through the commands above; the guidance row used guidance code that is not in the repo.
 
 | Policy | Success |
 |---|---|

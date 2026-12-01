@@ -1,5 +1,5 @@
 """RECAP rollouts (``sim/evaluate.py --record``): a LeRobot dataset in the teleop demos' single-arm schema plus the
-RECAP columns (recap/features.py), so rollouts, corrections and demos merge into one training set.
+RECAP features (recap/features.py), so rollouts, corrections and demos merge into one training set.
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ ADVANTAGES = {"none": "", "positive": " Advantage: positive", "negative": " Adva
 
 def advantage_prompt(task: str, advantage: str) -> str:
     """The prompt of an advantage-conditioned policy: `task` plus ADVANTAGES[advantage].
-    Called by sim/evaluate.py's rollout() every control step, with --advantage."""
+    Called by sim/evaluate.py every control step, with --advantage."""
     return task + ADVANTAGES[advantage]
 
 
