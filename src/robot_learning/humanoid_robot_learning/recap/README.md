@@ -15,7 +15,6 @@ demos ─► SFT policy ─► rollouts (+ corrections) ─► value V(s) ─►
 | Step | Code (under `src/robot_learning/humanoid_robot_learning/` unless noted) | Output |
 |---|---|---|
 | Roll out + record | `sim/evaluate.py --record`, `recap/rollouts.py` | LeRobot dataset with the RECAP columns |
-| …in parallel | `recap/shards.py` | K evaluate processes, merged |
 | Merge datasets | `humanoid-merge-takes` (`recording/merge_takes.py`) | one dataset; inputs without RECAP columns get defaults |
 | Corrections (scripted) | `src/teleop/pioneer_leader_arm_teleop/synthetic/synthetic_teleop.py --resume_from` | scripted takes resuming failed rollouts |
 | Returns | `recap/data.py` | per-frame Monte Carlo return + value inputs |
@@ -43,10 +42,15 @@ demo, no sim state.
 ## Run one round
 
 ```bash
-# 1. rollouts of the current policy (4 processes), merged with the demos
-python -m humanoid_robot_learning.recap.shards --out datasets/recap/r1_rollouts --shards 4 --episodes 100 --seed 1000 \
-  --round 1 --merge -- --scene drawer_stow --policy <sft>/pretrained_model
-humanoid-merge-takes datasets/<demos> datasets/recap/r1_rollouts/merged --output datasets/recap/r1_all
+# 1. rollouts of the current policy, two processes in parallel on disjoint seeds (`&` backgrounds each one, `wait`
+#    blocks until both exit; check both logs end with their `[EVAL] ... success` line), merged with the demos
+mkdir -p outputs/recap
+python -m humanoid_robot_learning.sim.evaluate --scene drawer_stow --policy <sft>/pretrained_model --round 1 \
+  --episodes 50 --seed 1000 --record datasets/recap/r1_rollouts/a > outputs/recap/r1_a.log 2>&1 &
+python -m humanoid_robot_learning.sim.evaluate --scene drawer_stow --policy <sft>/pretrained_model --round 1 \
+  --episodes 50 --seed 1050 --record datasets/recap/r1_rollouts/b > outputs/recap/r1_b.log 2>&1 &
+wait
+humanoid-merge-takes datasets/<demos> datasets/recap/r1_rollouts/a datasets/recap/r1_rollouts/b --output datasets/recap/r1_all
 
 # 2. value, then labels + tagged training copy
 python -m humanoid_robot_learning.recap.value --dataset datasets/recap/r1_all --scene drawer_stow --out outputs/recap/value_r1
@@ -63,7 +67,7 @@ Optional scripted corrections between 1 and 2 (then merge them in too):
 
 ```bash
 python src/teleop/pioneer_leader_arm_teleop/synthetic/synthetic_teleop.py --scene drawer_stow --record \
-  --resume_from datasets/recap/r1_rollouts/merged
+  --resume_from datasets/recap/r1_rollouts/a datasets/recap/r1_rollouts/b
 ```
 
 ## Value from images (real robot)
