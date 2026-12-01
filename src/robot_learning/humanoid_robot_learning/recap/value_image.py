@@ -60,11 +60,10 @@ def loader(dataset, indices: np.ndarray, args, shuffle: bool, seed: int = 0):
 @torch.no_grad()
 def predict(model, dataset, rows: np.ndarray, args) -> np.ndarray:
     model.eval()
-    support, out = torch.linspace(-1.0, 0.0, VF.BINS, device="cuda"), []
+    device, out = next(model.parameters()).device.type, []
     for k, b in enumerate(loader(dataset, rows, args, shuffle=False)):
-        with torch.autocast("cuda", dtype=torch.bfloat16):
-            logits = model(b)
-        out.append((torch.softmax(logits.float(), -1) @ support).cpu())
+        with torch.autocast(device, dtype=torch.bfloat16):
+            out.append(model.value(b).cpu())
         if k % 500 == 0 and len(rows) > 100_000:
             print(f"[VALUE_IMAGE] values: {k * args.batch_size} / {len(rows)} frames", flush=True)
     return torch.cat(out).numpy()

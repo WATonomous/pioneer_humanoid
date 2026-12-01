@@ -28,7 +28,18 @@ def joints_norm(batch: dict, mean: torch.Tensor, std: torch.Tensor) -> torch.Ten
     return (batch["observation.state"].to(mean.device) - mean) / std
 
 
-class DinoValue(nn.Module):
+class ValueHead(nn.Module):
+    """An image value network: forward(batch) gives (B, bins) logits over returns in [-1, 0]."""
+
+    @torch.no_grad()
+    def value(self, batch: dict) -> torch.Tensor:
+        """Expected normalised return per sample (B,), as recap/value.py's ValueFunction.value."""
+        logits = self(batch).float()
+        support = torch.linspace(-1.0, 0.0, logits.shape[-1], device=logits.device)
+        return torch.softmax(logits, -1) @ support
+
+
+class DinoValue(ValueHead):
     def __init__(self, args, joint_mean: torch.Tensor, joint_std: torch.Tensor, tasks: int, bins: int):
         super().__init__()
         from transformers import AutoModel
@@ -85,7 +96,7 @@ class GemmaProjector(nn.Module):
         return self.proj(self.norm(self.pool(grid).flatten(2).transpose(1, 2)))
 
 
-class GemmaValue(nn.Module):
+class GemmaValue(ValueHead):
     def __init__(self, args, joint_mean: torch.Tensor, joint_std: torch.Tensor, tasks: int, bins: int):
         super().__init__()
         from transformers import AutoModelForImageTextToText, AutoTokenizer, Gemma3ForCausalLM
