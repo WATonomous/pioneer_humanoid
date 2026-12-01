@@ -44,18 +44,8 @@ def _finish(op, rest=None) -> None:
 
 
 # ----------------------------------------------------------------------------- drawer_stow
-# Corrections (--resume_from): the operator takes over where a policy got stuck and finishes that step.
-#   case           trigger                                     behaviour
-#   stacked        block resting on another (in the tray)      grasp it at its height, drop it at the free spot
-#   holding        jaws closed / block up off the table        open, lift clear, then as below
-#   over wrong     hand within OVER_BLOCK of another block     lift clear, go to the asked block, grasp
-#   over target    hand within OVER_BLOCK of the asked block   re-centre and grasp from there (no lift)
-#   elsewhere      none of the above                           reach the asked block, grasp
-# The take ends once that step's block is in the drawer.
-OVER_BLOCK = 0.05               # m
-HELD = 0.02                     # m, a block this far up off the table is in the hand
-CLEAR = 0.05                    # m, lift this far above the blocks before moving across
-DROP_WATCH = 30                 # x 0.1 s, longest wait for a released block to settle in the drawer
+# Corrections (--resume_from): the operator takes over where a policy got stuck (opening the jaws if closed), then
+# runs the plan from that step and stops once the step's block is in the drawer.
 GRASP_OPEN = (0.15, 0.25)       # grip closure on the way down; wider let a finger land on the 4 cm block
 # Beside the open drawer's panel the outer finger lands on its top edge: if the descent stops BLOCKED short, retry
 # with the wrist BLOCKED_TILT steeper (completed 39/65 resumed steps vs 23/65 without).
@@ -107,40 +97,10 @@ def drawer_plan(op, model, data, notes) -> None:
     def done() -> bool:                    # a correction stops once the step it took over is done
         return op.until_step is not None and S.progress(model, data)[0] >= op.until_step
 
-    def on_block(colour) -> bool:
-        """Resting on top of another block (a policy dropped it there): centred within a block width, one block up."""
-        p = data.xpos[model.body(f"block_{colour}").id]
-        others = (data.xpos[model.body(f"block_{c}").id] for c in S._order(data) if c != colour)
-        return any(np.linalg.norm(p[:2] - q[:2]) < S.BLOCK and 0.5 * S.BLOCK < p[2] - q[2] < 1.5 * S.BLOCK for q in others)
-
-    def situation(colour) -> str:
-        """Where the policy left things, for a correction's notes (the case table above)."""
-        tool = op.follower_tcp()
-        stacked = [c for c in S._order(data) if on_block(c)]
-        if stacked:
-            return f"stacked {stacked[0]}"
-        held = [c for c in S._order(data) if not S.in_drawer(model, data, c)
-                and data.xpos[model.body(f"block_{c}").id][2] > T + S.BLOCK / 2 + HELD]
-        if held or op.grip.goal()[0] > 0.6:
-            return f"holding {held[0] if held else 'nothing'}"
-        out = [c for c in S._order(data) if not S.in_drawer(model, data, c)]
-        near = min(out, key=lambda c: np.linalg.norm(data.xpos[model.body(f"block_{c}").id][:2] - tool[:2]))
-        if np.linalg.norm(data.xpos[model.body(f"block_{near}").id][:2] - tool[:2]) > OVER_BLOCK:
-            return "elsewhere"
-        return "over target" if near == colour else f"over wrong {near}"
-
-    def take_over(colour) -> None:
-        """A correction's first moves: let go of anything held; lift clear only when leaving a wrong or held block."""
-        case = situation(colour)
-        notes.append(f"take over: {case}")
+    def take_over() -> None:
+        notes.append("take over")
         if op.grip.goal()[0] > 0.6:
             op.set_grip(rng.uniform(*GRASP_OPEN))
-        if case in ("over target", "elsewhere") or case.startswith("stacked"):
-            return
-        tool = op.follower_tcp()
-        clear = T + S.BLOCK + op.jaw_half + CLEAR
-        if tool[2] < clear:
-            op.move((tool[0], tool[1], clear + rng.uniform(0.0, 0.02)), tol=0.02, via=True)
 
     def open_drawer():
         grab_tab()
@@ -154,44 +114,30 @@ def drawer_plan(op, model, data, notes) -> None:
         steep = 0.0
         for attempt in range(3):
             b = op.see(body)
-            # what the block rests on: the table, or (stacked by a policy) the block under it
-            base = T if data.xpos[model.body(body).id][2] < T + S.BLOCK else b[2] - S.BLOCK / 2
             x, y = b[0], b[1]
             yaw = op.see_yaw(body) * rng.uniform(0.4, 1.0)    # roughly lines the jaws up with the block
             R = op.down(yaw, steep)
-            # Already over it (a hover, a retry): re-centre on the way down, no lift up to carrying height first.
-            above = np.linalg.norm(op.follower_tcp()[:2] - b[:2]) < OVER_BLOCK
-            op.arc((x, y, base + S.BLOCK + op.jaw_half + 0.015), 0.0 if above else high, R=R,
+            op.arc((x, y, T + S.BLOCK + op.jaw_half + 0.015), high, R=R,
                    grip=rng.uniform(*GRASP_OPEN), tol=0.005, axes=(1, 1, 0))         # over the block, lined up
-            if op.move((x, y, base + op.jaw_half + 0.004), R=R, tol=0.004) > BLOCKED:   # landed on something
+            if op.move((x, y, T + op.jaw_half + 0.004), R=R, tol=0.004) > BLOCKED:   # landed on something
                 notes.append(f"blocked over {colour}: wrist steeper")
                 steep = BLOCKED_TILT
                 op.move(op.follower_tcp() + (0, 0, 0.04), tol=0.02, via=True)
                 continue
             op.set_grip(1.0)
-            op.move((x, y, base + 0.10), tol=0.02, corrections=0, axes=(0, 0, 1), via=True)   # up off what it rests on
-            if data.xpos[model.body(body).id][2] > base + 0.03:    # it came up with the gripper
+            op.move((x, y, T + 0.10), tol=0.02, corrections=0, axes=(0, 0, 1), via=True)   # up off what it rests on
+            if data.xpos[model.body(body).id][2] > T + 0.03:    # it came up with the gripper
                 return
             notes.append(f"regrasp {colour}")
             op.set_grip(rng.uniform(*GRASP_OPEN))
         raise TaskFailed(f"grasp {colour}")
 
     def landed_in_drawer(colour) -> bool:
-        # A block can hang in the opening jaws for over a second: wait before calling it a miss.
-        for _ in range(DROP_WATCH):
+        for _ in range(10):                # watch it drop and settle
             op.run(0.1)
             if S.in_drawer(model, data, colour):
                 return True
         return False
-
-    def drop_spot(k) -> tuple[float, float]:
-        """Drop point of the k-th block (drawer frame): spots[k], or, with blocks already in the tray (a policy may
-        have put one anywhere), the spot farthest from them so it doesn't land on top."""
-        placed = [(data.xpos[model.body(f"block_{c}").id][0] - front(), data.xpos[model.body(f"block_{c}").id][1] - tab_y)
-                  for c in S._order(data) if S.in_drawer(model, data, c)]
-        if not placed:
-            return spots[k]
-        return max(spots, key=lambda s: min(math.hypot(s[0] - p[0], s[1] - p[1]) for p in placed))
 
     # 1. open
     if S.progress(model, data)[0] == 0:
@@ -203,7 +149,7 @@ def drawer_plan(op, model, data, notes) -> None:
     # of the drawer front: catching it pushes the drawer shut.
     spots = [(0.06, -0.027), (0.06, 0.027), (0.105, 0.0)]
     if op.until_step is not None:
-        take_over(next(c for c in S._order(data) if not S.in_drawer(model, data, c)))
+        take_over()
     for k, colour in enumerate(S._order(data)):
         if S.in_drawer(model, data, colour):   # a correction: already stowed
             continue
@@ -213,7 +159,7 @@ def drawer_plan(op, model, data, notes) -> None:
                 notes.append("drawer pushed in: open again")
                 open_drawer()
             grasp(colour)
-            spot = drop_spot(k)
+            spot = spots[k]
             sx = min(front() + spot[0], S.CAB_X - S.BLOCK / 2 - 0.012) + rng.normal(0, 0.004)   # over the open part
             sy = tab_y + spot[1] + rng.normal(0, 0.003)
             op.arc((sx, sy, T + 0.127), high, R=op.down(rng.normal(0, 0.05)), tol=0.006, land=0.75)   # over the front, in
