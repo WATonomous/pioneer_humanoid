@@ -27,7 +27,7 @@ EVAL_FRAMES = 2048          # fixed held-out sample for picking the best step
 SCORE_SAMPLE = 8192         # random held-out frames for MAE / bias (plus every rollout frame at 10 / 15 / 20 s)
 
 
-def frame_table(root: Path, max_s: float, fail_s: float | None, fps: int):
+def frame_table(root: Path, max_s: float, fail_s: float, fps: int):
     """Per dataset frame: episode, frame, source, success, return; and the joint states."""
     import pandas as pd
 
@@ -155,7 +155,7 @@ def parse_args(argv=None):
     p.add_argument("--out", required=True, help="output folder")
     p.add_argument("--fps", type=int, default=25)
     p.add_argument("--max_s", type=float, default=40.0, help="rollout time limit (s)")
-    p.add_argument("--fail_s", type=VF.fail_seconds, default=None, help="failure penalty C_fail (s; default --max_s) or 'clip', as recap/value.py")
+    p.add_argument("--fail_s", type=float, default=None, help="failure penalty C_fail (s; default --max_s), as recap/value.py")
     p.add_argument("--steps", type=int, default=8000)
     p.add_argument("--batch_size", type=int, default=64)
     p.add_argument("--lr", type=float, default=3e-4, help="new layers (reader / projector, joints, query, head)")
