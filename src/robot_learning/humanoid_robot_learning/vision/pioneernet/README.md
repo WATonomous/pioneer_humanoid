@@ -17,7 +17,12 @@ in %, 100 episodes clean, 50 per shift. Unseen environments are scenes no encode
 | DINOv3 ViT-B/16 (Pioneer-1's default) | 77 | 0 | 1 | 2 | 4 | 9 | 1 | 0 |
 
 On fresh validation layouts v13 gets 60% in the unseen environments. Its weak spots are a wet lens, a new background
-and recoloured objects. Not yet tested: other tasks, other policy heads (e.g. Pioneer-1's flow matching), the real robot.
+and recoloured objects.
+
+Inside Pioneer-1 (a teammate's tests, one run each, same policy weights, data and settings, Pioneer-1's stock DINOv3 RGB
+encoder as the baseline): cube pick-and-place 11/12 vs 6/12 after 5,120 updates (both near saturation by 6,144), and
+drawer stow 30/50 vs 19/50 full-task success. Not yet tested: robustness to scene shifts on tasks other than peg insertion,
+the real robot.
 
 ## Use
 
