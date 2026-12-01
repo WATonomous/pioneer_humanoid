@@ -149,6 +149,7 @@ class IncrementalBackend:
             if gravity_keyframes < 3:
                 raise ValueError("gravity_keyframes must be at least 3")
             self.gravity_keyframes = gravity_keyframes
+            self.holding_back = True                    # until the first gravity_keyframes keyframes are in
             self.T_level = None
             if R_level is not None:
                 self.T_level = np.eye(4)
@@ -223,12 +224,13 @@ class IncrementalBackend:
         newest = self.pending[-1][0].stamp if self.pending else self.stamps.get(self.last_id)
         if newest is not None and kf.stamp <= newest:
             raise ValueError(f"keyframe {kf.id}: stamp {kf.stamp} is not after the newest keyframe's")
-        if not self.use_imu or self.T_level is not None:    # (held-back keyframes are checked in _hold_back)
+        holding = self.use_imu and self.holding_back
+        if not holding:                                     # (held-back keyframes are checked in _hold_back)
             if kf.id in self.stamps or (not kf.is_first and kf.prev_id not in self.stamps):
                 raise ValueError(f"keyframe {kf.id}: already added, or its previous keyframe {kf.prev_id} was not")
         if self.live_imu:
             imu = self._buffered_imu(kf)            # may raise ImuNotReadyError; nothing has changed yet
-        if self.use_imu and self.T_level is None:
+        if holding:
             rejected = self._hold_back(kf, imu)
         else:
             self._insert(kf, imu)
@@ -237,9 +239,9 @@ class IncrementalBackend:
             self._trim_imu()
         return rejected
 
-    # Gravity not known yet: keep the keyframe back. Once there are gravity_keyframes of them, estimate the starting gyro
-    # bias (from the stillness if the start was still, else from VO's rotations) and then gravity with that bias, insert
-    # them all levelled and add the loops that waited for them
+    # The first keyframes wait. Once there are gravity_keyframes of them, estimate the starting gyro bias (from the
+    # stillness if the start was still, else from VO's rotations) and, unless R_level was given, gravity with that bias;
+    # then insert them all levelled and add the loops that waited for them
     def _hold_back(self, kf, imu):
         held = {k.id for k, _ in self.pending}
         if kf.id in held or (not kf.is_first and kf.prev_id not in held):
@@ -258,10 +260,13 @@ class IncrementalBackend:
             self.start_gyro_bias_source = "vo" if bias is not None else None
         if bias is not None:
             self.bias0 = gtsam.imuBias.ConstantBias(np.zeros(3), bias)
-        T0_inv = np.linalg.inv(kfs[0].T_odom_kf)
-        g_kf0 = gravity_in_frame(stamp, gyro, accel, kf_stamps, [T0_inv @ k.T_odom_kf for k in kfs], self.imu_params, self.bias0)
-        self.T_level = np.eye(4)
-        self.T_level[:3, :3] = level_rotation(kfs[0].T_odom_kf[:3, :3] @ g_kf0)
+        if self.T_level is None:
+            T0_inv = np.linalg.inv(kfs[0].T_odom_kf)
+            g_kf0 = gravity_in_frame(stamp, gyro, accel, kf_stamps, [T0_inv @ k.T_odom_kf for k in kfs], self.imu_params,
+                                     self.bias0)
+            self.T_level = np.eye(4)
+            self.T_level[:3, :3] = level_rotation(kfs[0].T_odom_kf[:3, :3] @ g_kf0)
+        self.holding_back = False
         for k in kfs:
             self._insert(k, imu)
         self.pending = []

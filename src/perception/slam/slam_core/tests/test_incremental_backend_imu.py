@@ -269,6 +269,19 @@ def test_big_gyro_bias_without_a_still_start(run):
     assert pos < 0.5
 
 
+def test_given_levelling_still_estimates_the_starting_bias(run):
+    # R_level only says which way is down; the gyro bias is still unknown and is estimated the same way
+    stamp, gyro, accel = run["imu"]
+    backend = IncrementalBackend(use_imu=True, R_level=run["R_level"])
+    for kf in run["keyframes"][:3]:
+        backend.add_keyframe(kf, (stamp, gyro + BIG_GYRO_BIAS, accel))
+    assert backend.keys() == []                                               # waiting for the bias estimate
+    backend.add_keyframe(run["keyframes"][3], (stamp, gyro + BIG_GYRO_BIAS, accel))
+    assert backend.keys() == [0, 1, 2, 3] and backend.start_gyro_bias_source == "vo"
+    assert np.linalg.norm(backend.bias0.gyroscope() - BIG_GYRO_BIAS) < 0.015
+    assert np.allclose(backend.T_level[:3, :3], run["R_level"])               # the given levelling is kept
+
+
 # ---- Step 3: live IMU buffer
 
 def test_streaming_imu_matches_whole_recording(run, levelled):
