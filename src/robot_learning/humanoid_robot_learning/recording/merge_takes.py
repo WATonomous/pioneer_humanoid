@@ -9,9 +9,6 @@ the Hugging Face Hub want one dataset, so merge first:
 
 Inputs can be session folders (all their takes, in order) or single take folders. The takes are
 only read; the merged copy is written to --output, which must not exist yet.
-
-RECAP datasets (rollouts, corrections, demos) merge the same way; inputs without the RECAP columns get their
-defaults (recap/features.py).
 """
 
 from __future__ import annotations
@@ -19,7 +16,6 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-import tempfile
 from pathlib import Path
 
 from humanoid_robot_learning.recording.recorder import take_dirs
@@ -76,13 +72,10 @@ def main(argv: list[str] | None = None) -> int:
     from lerobot.datasets.dataset_tools import merge_datasets
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
-    from humanoid_robot_learning.recap.features import fill_missing
-
     datasets = [LeRobotDataset(repo_id=f"local/{t.parent.name}_{t.name}", root=t) for t in takes]
     repo_id = args.push_to_hub or f"local/{args.output.name}"
     logger.info("Merging %d takes into %s", len(takes), args.output)
-    with tempfile.TemporaryDirectory() as work:
-        merged = merge_datasets(fill_missing(datasets, Path(work)), output_repo_id=repo_id, output_dir=args.output)
+    merged = merge_datasets(datasets, output_repo_id=repo_id, output_dir=args.output)
     print(f"Merged {merged.meta.total_episodes} episodes ({merged.meta.total_frames} frames) into {args.output}")
 
     if args.push_to_hub:

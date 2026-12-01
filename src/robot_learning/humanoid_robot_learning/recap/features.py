@@ -3,7 +3,7 @@
     observation.sim_state   full MuJoCo state (mj_getState, STATE_SPEC): value inputs and correction restarts
     recap.episode           [success, source, round, has_state], constant over an episode; success UNKNOWN if not judged
 
-Datasets without them (teleop demos, real data) get default_columns() at merge: successful demo, has_state 0 (zero
+Datasets without them (teleop demos, real data) get default_columns() at merge (recap/merge.py): successful demo, has_state 0 (zero
 state: Arrow stores NaN as null, which LeRobot's batched reads can't turn into tensors).
 """
 from __future__ import annotations
