@@ -169,16 +169,19 @@ class HumanOperator:
                  joints: list[str], q_home, dt: float, rng: np.random.Generator, style: Style | None = None,
                  fingers: tuple[str, str] = ("left_finger_a", "left_finger_b"), hand: str = "left_link7",
                  grasp_pitch: float = GRASP_PITCH,
-                 limit_avoid: float = LIMIT_AVOID_GAIN):
+                 limit_avoid: float = LIMIT_AVOID_GAIN, q_start=None, grip_start: float = 0.0):
+        """``q_start`` / ``grip_start``: leader pose when the operator takes over (default home, open; a correction: the
+        follower's pose)."""
         self.m, self.observe, self._tick, self.dt, self.rng = model, observe, tick, dt, rng
         self.style = style or Style.sample(rng)
+        self.until_step = None  # a correction (synthetic_teleop --resume_from): the plan stops once progress reaches this
         self.hand = model.body(hand).id
         self.qadr = [model.joint(j).qposadr[0] for j in joints]
         self.vadr = [model.joint(j).dofadr[0] for j in joints]
         self.lim = np.array([model.jnt_range[model.joint(j).id] for j in joints])
         self.kin = mujoco.MjData(model)
-        self.q = np.array(q_home, float)                 # leader joint angles (= follower targets)
-        self.q_home = self.q.copy()
+        self.q_home = np.array(q_home, float)
+        self.q = np.array(q_home if q_start is None else q_start, float)   # leader joint angles (= follower targets)
         self.kin.qpos[self.qadr] = self.q
         mujoco.mj_kinematics(model, self.kin)
         R = self.kin.xmat[self.hand].reshape(3, 3).copy()
@@ -206,7 +209,7 @@ class HumanOperator:
         self.t = 0.0
         self.pos = _Channel(self._tcp(self.kin))
         self.rot = _Channel(np.zeros(3))                 # rotation vector, world frame, applied to R_home
-        self.grip = _Channel([0.0])
+        self.grip = _Channel([grip_start])
         s = self.style
         self.pos_noise = _Noise(rng, 3, s.tremor, s.drift, tau=1.5)
         self.rot_noise = _Noise(rng, 3, math.radians(0.02), math.radians(s.wobble_deg), tau=2.0)

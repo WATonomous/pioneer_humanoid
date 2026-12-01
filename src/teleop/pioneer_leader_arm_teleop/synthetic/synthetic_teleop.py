@@ -34,8 +34,10 @@ sys.path.insert(0, str(_SRC / "robot_learning"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # leader_mapping, arm_limits, servo_leader
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from humanoid_robot_learning.recap import features  # noqa: E402
 from humanoid_robot_learning.sim.sim_teleop_record import add_record_args, load_record_schema, make_sim_recorder  # noqa: E402
 
+import corrections  # noqa: E402
 from arm_limits import GRIPPER_OPEN_DEG  # noqa: E402
 from leader_mapping import CONTROL_DT, ROBOT_SIDE_SIGNS, LeaderMapping  # noqa: E402
 from servo_leader import LAYOUTS, parse_signs  # noqa: E402
@@ -112,10 +114,10 @@ class TeleopSim:
                 closure = sum((data.qpos[q] - o) / (c - o) for q, o, c in zip(self.grip_qpos, self.grip_open, self.grip_closed)) / len(self.grip_qpos)
                 state = np.append(data.qpos[self.arm_qpos], min(max(closure, 0.0), 1.0)).astype(np.float32)
                 action = np.append(target, g).astype(np.float32)
-                task, extras = None, None
+                task, extras = None, {features.STATE: features.capture(model, data)}
                 if self.progress is not None:
                     index, _, task = self.progress(model, data)
-                    extras = {"subtask_index": np.array([index], dtype=np.float32)}
+                    extras["subtask_index"] = np.array([index], dtype=np.float32)
                 self.frame_sink(action, state, task, extras, data.qpos.copy())
             if self.on_frame is not None:
                 self.on_frame(self)
@@ -164,18 +166,29 @@ class _Recording:
         self.pending = []
 
     def __call__(self, action, state, task, extras, qpos) -> None:
+        extras = {**extras, features.EPISODE: features.episode_value(None, "demo")}   # the outcome is set at save
         self.pending.append((action, state, task, extras, self.pool.submit(_render_job, (*self.job, qpos))))
         self.drain(block=len(self.pending) > 64)   # bounded queue: images wait in the recorder, not here
 
     def drain(self, block: bool = False) -> None:
         while self.pending and (block or self.pending[0][4].done()):
-            action, state, task, extras, fut = self.pending.pop(0)
-            self.recorder.push_frame_to_buffer(action, state, fut.result(), extras=extras, task=task)
+            self._push()
             block = block and len(self.pending) > 32
 
+    def flush(self) -> None:
+        """Push every pending frame (drain(block=True) stops waiting with 32 left: a take's last ~1.3 s)."""
+        while self.pending:
+            self._push()
 
-def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, on_frame=None, pace: float = 1.0):
-    """Play one synthetic take; returns (success, sim seconds, notes, the operator's style as a dict)."""
+    def _push(self) -> None:
+        action, state, task, extras, fut = self.pending.pop(0)
+        self.recorder.push_frame_to_buffer(action, state, fut.result(), extras=extras, task=task)
+
+
+def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, on_frame=None, pace: float = 1.0,
+                start: corrections.Start | None = None):
+    """Play one synthetic take; returns (success, sim seconds, notes, the operator's style as a dict).
+    ``start``: where a correction takes over (corrections.py); the take then succeeds once it finishes that step."""
     import dataclasses
 
     import numpy as np
@@ -184,24 +197,30 @@ def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, o
     from synthetic_tasks import TASKS, TaskFailed
 
     sim = TeleopSim(scene, seed)
+    corrections.restore(sim, start)
+    t0, step0 = sim.data.time, sim.progress(sim.model, sim.data)[0] if sim.progress else 0
     sim.frame_sink, sim.record_every, sim.on_frame = frame_sink, record_every, on_frame
     rng = np.random.default_rng([seed, 1])
-    op = make_operator(sim, rng, style=Style.sample(rng, pace))
+    op = make_operator(sim, rng, style=Style.sample(rng, pace), start=start)
     task = TASKS[scene]
     notes = []
     try:
         task.plan(op, sim.model, sim.data, notes)
     except TaskFailed as exc:
         notes.append(f"gave up: {exc}")
-    ok = bool(scene_success(scene)(sim.model, sim.data))
+    if start is None:
+        ok = bool(scene_success(scene)(sim.model, sim.data))
+    else:
+        ok = sim.progress(sim.model, sim.data)[0] > step0
     if os.environ.get("SYNTH_TRACE"):
         print("\n".join(op.trace))
     sim.close()
-    return ok, sim.data.time, notes, {k: round(float(v), 5) for k, v in dataclasses.asdict(op.style).items()}
+    return ok, sim.data.time - t0, notes, {k: round(float(v), 5) for k, v in dataclasses.asdict(op.style).items()}
 
 
-def make_operator(sim: TeleopSim, rng, style=None):
-    """The simulated person on `sim`'s leader: the left hand and fingers, the task's grasp pitch and null-space pull."""
+def make_operator(sim: TeleopSim, rng, style=None, start: corrections.Start | None = None):
+    """The simulated person on `sim`'s leader: the left hand and fingers, the task's grasp pitch and null-space pull.
+    ``start`` (a correction): start the leader where the follower is, not at home, and stop after the current step."""
     import math
 
     from human_operator import HumanOperator
@@ -210,15 +229,17 @@ def make_operator(sim: TeleopSim, rng, style=None):
     pitch, avoid = (task.grasp_pitch_deg, task.limit_avoid) if task is not None else (GRASP_PITCH_DEG, 0.0)
     pitch = float(os.environ.get("SYNTH_GRASP_PITCH_DEG", pitch))   # overrides for tuning runs
     avoid = float(os.environ.get("SYNTH_LIMIT_AVOID_GAIN", avoid))
-    return HumanOperator(sim.model, lambda: sim.data, sim.tick, sim.joints, sim.home, sim.control_dt, rng, style=style,
-                         fingers=FINGERS, hand=HAND, grasp_pitch=math.radians(pitch), limit_avoid=avoid)
+    op = HumanOperator(sim.model, lambda: sim.data, sim.tick, sim.joints, sim.home, sim.control_dt, rng, style=style,
+                       fingers=FINGERS, hand=HAND, grasp_pitch=math.radians(pitch), limit_avoid=avoid, **corrections.operator_start(sim, start))
+    op.until_step = corrections.until_step(sim, start)
+    return op
 
 
 def _probe(job):
-    scene, seed, pace = job
+    scene, seed, pace, start = job
     os.environ.setdefault("MUJOCO_GL", "egl")
     t0 = time.time()
-    ok, sim_t, notes, _ = run_episode(scene, seed, pace=pace)
+    ok, sim_t, notes, _ = run_episode(scene, seed, pace=pace, start=start)
     return seed, ok, sim_t, time.time() - t0, notes
 
 
@@ -256,6 +277,7 @@ def main() -> None:
     parser.add_argument("--max_tries", type=int, default=0, help="seeds to try at most (default: 3 x num_episodes)")
     parser.add_argument("--pace", type=float, default=1.0,
                         help="operator tempo: 1 a practised operator, 0.5 a slow careful beginner, 1.5 brisk")
+    corrections.add_args(parser)
     parser.add_argument("--preview", type=str, default=None, help="also write an mp4 of the kept takes (scene camera)")
     parser.add_argument("--self-test", action="store_true", help="check the leader math and motion model and exit")
     add_record_args(parser, task_description="")
@@ -284,7 +306,11 @@ def main() -> None:
     if want <= 0:
         return
     kept, takes = [], {}
-    jobs = [(args.scene, args.seed + i, args.pace) for i in range(tries) if args.seed + i not in done_seeds]
+    args.starts = corrections.load_starts(args)   # on args: the spawned recording processes get them too
+    if args.starts:
+        print(f"[SYNTH] {len(args.starts)} stalled states to take over from in {args.resume_from}", flush=True)
+    jobs = [(args.scene, args.seed + i, args.pace, corrections.start_for(args.starts, args.seed + i))
+            for i in range(tries) if args.seed + i not in done_seeds]
     ctx = multiprocessing.get_context("fork")
     with ctx.Pool(args.workers) as pool:
         for seed, ok, sim_t, wall, notes in pool.imap(_probe, jobs):
@@ -323,7 +349,8 @@ def main() -> None:
                     raise SystemExit(f"seed {seed} succeeded without cameras but failed on its camera replay: not deterministic")
                 print(f"[SYNTH] seed {seed}: saved ({sim_t:.1f} s, {time.time() - t0:.0f} s wall)", flush=True)
             if preview is not None:
-                run_episode(args.scene, seed, record_every=4, on_frame=preview.frame, pace=args.pace)
+                run_episode(args.scene, seed, record_every=4, on_frame=preview.frame, pace=args.pace,
+                            start=corrections.start_for(args.starts, seed))
     finally:
         if preview is not None:
             preview.close()
@@ -350,8 +377,8 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     cameras = {n: (int(s["height"]), int(s["width"])) for n, s in record.images.items()}
     probe = TeleopSim(args.scene, seed, None)
     # Frame buffers sized to this take (not the default 120 s): ~0.9 GB per 10 s with two 640x480 cameras.
-    recorder, record_every = make_sim_recorder(args, record, device="cpu", sim_dt=probe.control_dt,
-                                               extra_features={"subtask_index": ["subtask_index"]} if probe.progress else None,
+    extra = {**features.extra_features(probe.model), **({"subtask_index": ["subtask_index"]} if probe.progress else {})}
+    recorder, record_every = make_sim_recorder(args, record, device="cpu", sim_dt=probe.control_dt, extra_features=extra,
                                                buffer_capacity_s=take_s + 5.0)
     probe.close()
     episode = recorder.dataset.meta.total_episodes
@@ -359,16 +386,19 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     pool = ProcessPoolExecutor(max_workers=min(args.workers, 2), mp_context=multiprocessing.get_context("spawn"))
     try:
         rec = _Recording(recorder, pool, args.scene, seed, cameras)
-        ok, sim_t, notes, style = run_episode(args.scene, seed, rec, record_every, pace=args.pace)
-        rec.drain(block=True)
+        start = corrections.start_for(args.starts, seed)
+        ok, sim_t, notes, style = run_episode(args.scene, seed, rec, record_every, pace=args.pace, start=start)
+        rec.flush()
     finally:
         pool.shutdown(cancel_futures=True)
     if ok:
+        recorder.fill_extra(features.EPISODE, corrections.take_outcome(start))
         recorder.save_episode()
         recorder.wait_saved()
         with open(Path(recorder.dataset_root) / TAKES_FILE, "a") as f:
             f.write(json.dumps({"episode_index": episode, "scene": args.scene, "robot": ROBOT, "seed": seed,
                                 "pace": args.pace, "take_s": round(sim_t, 2),
+                                **corrections.take_log(start),
                                 "notes": notes, "operator": style}) + "\n")
     else:   # physics is deterministic, so this would be a bug; never save a failed take
         recorder.cancel_recording()
