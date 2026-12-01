@@ -136,6 +136,8 @@ def parse_args(argv=None):
     p.add_argument("--training_copy", default=None, metavar="OUT", help="also write the token-conditioned training copy here")
     p.add_argument("--dropout", type=float, default=0.3, help="fraction of frames trained without the token")
     p.add_argument("--seed", type=int, default=0, help="seed of the token dropout")
+    p.add_argument("--values", default=None, metavar="NPY",
+                   help="per-frame values (dataset index order) from recap.value_image --values, used instead of --value's")
     return p.parse_args(argv)
 
 
@@ -147,7 +149,8 @@ def main(argv=None) -> None:
     cfg = model.config
     args.fps, args.max_s, args.fail_s = cfg.fps, cfg.max_s, cfg.fail_s
     frames = load_frames(args.dataset, cfg.scene, cfg.robot, cfg.fps, cfg.max_s, cfg.fail_s)
-    labels, eps = label_frames(frames, model.value(frames.inputs), args)
+    values = model.value(frames.inputs) if args.values is None else np.load(args.values)[frames.index]
+    labels, eps = label_frames(frames, values, args)
     path = Path(args.dataset) / f"recap_labels_r{args.round}.parquet"
     labels.to_parquet(path, index=False)
     by_source = labels.groupby("source")["positive"].agg(["mean", "size"]).round(3).to_dict("index")
