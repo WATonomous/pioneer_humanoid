@@ -1,4 +1,4 @@
-"""RECAP columns: what RECAP records beyond the teleop schema, as ordinary per-frame dataset features.
+"""RECAP features: what RECAP records beyond the teleop schema, as ordinary per-frame dataset features.
 
     observation.sim_state   full MuJoCo state (mj_getState, STATE_SPEC): value inputs and correction restarts
     recap.episode           [success, source, round, has_state], constant over an episode; success UNKNOWN if not judged
@@ -27,7 +27,7 @@ def state_size(model: mujoco.MjModel) -> int:
 
 
 def extra_features(model: mujoco.MjModel) -> dict[str, list[str]]:
-    """The two columns as SimLeRobotRecorder extra features."""
+    """STATE and EPISODE as SimLeRobotRecorder extra features."""
     return {STATE: [f"s{i}" for i in range(state_size(model))], EPISODE: list(EPISODE_NAMES)}
 
 
@@ -51,12 +51,12 @@ def episode_value(success: bool | None, source: str, round_: int = 0, has_state:
 
 
 def default_columns(state_dim: int) -> dict[str, np.ndarray]:
-    """Per-frame values for a dataset recorded without the columns (saved demos are successes)."""
+    """Per-frame values for a dataset recorded without them (saved demos are successes)."""
     return {STATE: np.zeros(state_dim, np.float32), EPISODE: episode_value(True, "demo", has_state=False)}
 
 
 def fill_missing(datasets: list, workdir: Path) -> list:
-    """`datasets` with default_columns() added to those that lack the RECAP columns (copies under `workdir`);
+    """`datasets` with default_columns() added to those that lack the RECAP features (copies under `workdir`);
     unchanged when none has them."""
     spec = next((d.meta.features for d in datasets if STATE in d.meta.features), None)
     if spec is None:

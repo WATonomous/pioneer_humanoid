@@ -124,7 +124,7 @@ def training_copy(dataset: str, labels, out: Path, dropout: float, seed: int) ->
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=__doc__.split("\n\n", 2)[2],
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--dataset", required=True, help="LeRobot dataset with the RECAP columns")
+    p.add_argument("--dataset", required=True, help="LeRobot dataset with the RECAP features")
     p.add_argument("--value", required=True, help="value.pt from recap.value (its scene, fps, time limit apply)")
     p.add_argument("--round", type=int, required=True, help="RECAP round k: writes recap_labels_r<k>.parquet")
     p.add_argument("--horizon", type=int, default=50, help="N, steps of the advantage (50 = 2 s at 25 fps)")

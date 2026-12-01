@@ -151,7 +151,7 @@ def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=__doc__.split("\n\n", 2)[2],
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--encoder", choices=sorted(ENCODERS), required=True)
-    p.add_argument("--dataset", required=True, help="LeRobot dataset with the RECAP columns (all data so far, merged)")
+    p.add_argument("--dataset", required=True, help="LeRobot dataset with the RECAP features (all data so far, merged)")
     p.add_argument("--out", required=True, help="output folder")
     p.add_argument("--fps", type=int, default=25)
     p.add_argument("--max_s", type=float, default=40.0, help="rollout time limit (s)")
