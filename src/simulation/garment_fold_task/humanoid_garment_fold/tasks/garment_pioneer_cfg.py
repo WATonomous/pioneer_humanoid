@@ -23,7 +23,7 @@ from pioneer_humanoid.bimanual_arm_8dof import BIMANUAL_ARM_8DOF_CFG
 # file originally carried (aimed left_wrist into empty space, buried
 # right_wrist in the gripper housing -- see scripts/smoke_test.py).
 from pioneer_humanoid.arm_8dof_params import CAMERAS as _PIONEER_CAMERAS
-from pioneer_humanoid.arm_params import vertical_aperture as _pioneer_vertical_aperture
+from pioneer_humanoid.arm_8dof_params import vertical_aperture as _pioneer_vertical_aperture
 
 __all__ = [
     "GarmentPioneerEnvCfg",

@@ -62,7 +62,7 @@ def parse_args():
     check_controller_args(parser, args)
     if args.record and args.cameras is None:
         args.cameras = ",".join(CAMERAS)   # both arms move: record both wrists
-    record = load_record_schema(parser, args, arms=["left", "right"], robot="8dof")
+    record = load_record_schema(parser, args, arms=["left", "right"])
     if args.controller_frame == "camera":
         args.enable_cameras = True   # ego_frame reads the ego camera prim
     return args, record

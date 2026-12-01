@@ -64,7 +64,7 @@ _sides = list(ARM_SETS[args_cli.arms])  # in ARM_ORDER: a recorded frame is the 
 if args_cli.record and args_cli.cameras is None:
     args_cli.cameras = ",".join(["ego"] + [f"wrist_{side}" for side in _sides])
 _boards = check_leader_args(parser, args_cli, _sides)
-_record = load_record_schema(parser, args_cli, arms=_sides, robot=args_cli.robot)
+_record = load_record_schema(parser, args_cli, arms=_sides)
 
 app_launcher = AppLauncher(args_cli)
 simulation_app = app_launcher.app

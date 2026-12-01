@@ -5,7 +5,7 @@ import mujoco
 import numpy as np
 
 from humanoid_mujoco_scenes import TABLE_TOP_Z, add_workcell, scene
-from pioneer_humanoid.mujoco_bimanual_arm import ARM_CONTYPE
+from pioneer_humanoid.mujoco_bimanual_arm_8dof import ARM_CONTYPE
 
 COLORS = {"red": [0.85, 0.2, 0.15, 1], "blue": [0.15, 0.35, 0.85, 1]}
 TRAYS = {"red": (0.38, -0.47), "blue": (0.38, 0.47)}

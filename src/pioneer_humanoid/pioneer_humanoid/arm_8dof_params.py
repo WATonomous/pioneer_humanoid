@@ -12,12 +12,13 @@ straight, + = flexion).
 import math
 import os
 import xml.etree.ElementTree as ET
-
-from .arm_params import WRIST_FOCAL_MM, CameraMount, CAMERAS as ARMV2_CAMERAS
+from typing import NamedTuple
 
 _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 URDF_PATH = os.path.join(_REPO_ROOT, "assets", "pioneer_bimanual_arm_8dof", "urdf", "pioneer_bimanual_arm_8dof.urdf")
 MESH_DIR = os.path.join(_REPO_ROOT, "assets", "pioneer_bimanual_arm_8dof", "meshes")
+# The rig's base_link meshes (stand, shoulder bar, pitch motors, camera) are still the old arm asset's files.
+BASE_MESH_DIR = os.path.join(_REPO_ROOT, "assets", "pioneer_bimanual_arm", "meshes")
 
 ARM_JOINT_SUFFIXES = ("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "forearm_roll", "wrist_pitch",
                       "wrist_yaw")
@@ -59,17 +60,60 @@ for _s in ("left", "right"):
                                           stiffness=600.0, damping=30.0, effort_limit=7.0, velocity_limit=6.0)
     ACTUATOR_GROUPS[f"{_s}_gripper"] = dict(joints=[f"{_s}_gripper"], **_GRIPPER)                         # AK40-10
 
-# Cameras: the ego camera is on base_link, which is the old arm's base_link frame, so it keeps the same mount.
-# Wrist cameras: between the fingers at the palm, looking along the gripper (link7 frame, from build_info.json).
+# --- Cameras (poses and lenses from PR #296's camera USD) -------------------------------------
+# Poses are relative to the parent link, OpenGL convention (camera looks along -Z, +Y up), which
+# both simulators use.
+
+
+class CameraMount(NamedTuple):
+    body: str                 # parent link
+    prim: str                 # Isaac prim name under the link
+    pos: tuple                # m, link frame
+    rot: tuple                # wxyz, link frame, OpenGL convention
+    focal: float              # mm
+    h_aperture: float         # mm
+    clip: tuple               # near, far (m)
+    aspect: float | None      # sensor w/h the image must keep, or None
+
+
+# ego          RealSense D455 colour at 640x480 (4:3), 50 deg down. ESTIMATE ~80 x 65 deg: native
+#              1280x800 lens with the sides cropped to 4:3. Replace with the real camera_info.
+# wrist_*      between the fingers at the palm, looking along the gripper (link7 frame, from build_info.json).
+#              OV3660 USB module, 110 deg (listed, taken as diagonal: ~97.6 x 81.2 deg at 4:3), as a
+#              distortion-free pinhole; the real lens is barrel-distorted. 4:3.
+WRIST_DIAG_FOV_DEG = 110.0
+WRIST_FOCAL_MM = (20.955 * 5 / 4) / 2 / math.tan(math.radians(WRIST_DIAG_FOV_DEG) / 2)   # 4:3 diagonal = 5/4 x width
+EGO_CAMERA = CameraMount(
+    "base_link", "cam_ego",
+    (0.08421, -0.00008, 0.26038), (0.664463, 0.241845, -0.241845, -0.664463),
+    1.93, 3.896 * (800 * 4 / 3) / 1280, (0.01, 100.0), 4 / 3,
+)
 _WRIST_POS = (0.017, 0.0, -0.116)
 _WRIST_ROT = (0.707107, 0.0, 0.0, -0.707107)     # wxyz: camera -Z along the gripper, +Y toward the palm's top
 CAMERAS = {
-    "ego": ARMV2_CAMERAS["ego"],
+    "ego": EGO_CAMERA,
     "wrist_left": CameraMount("left_link7", "cam_wrist_left", _WRIST_POS, _WRIST_ROT, WRIST_FOCAL_MM, 20.955,
                               (0.05, 5.0), 4 / 3),
     "wrist_right": CameraMount("right_link7", "cam_wrist_right", _WRIST_POS, _WRIST_ROT, WRIST_FOCAL_MM, 20.955,
                                (0.05, 5.0), 4 / 3),
 }
+
+
+def mount_vertical_aperture(cam: CameraMount, height: int, width: int) -> float:
+    """Vertical aperture (mm) of a mount at height x width: follows the image aspect, no stretch.
+
+    A camera modelled on a real sensor must keep that sensor's aspect, so sim sees what the real one sees."""
+    if cam.aspect is not None and abs(width / height - cam.aspect) > 0.02 * cam.aspect:
+        raise ValueError(f"camera {cam.prim}: {width}x{height} must match its sensor aspect {cam.aspect:.3g} (w/h)")
+    return cam.h_aperture * height / width
+
+
+def vertical_aperture(name: str, height: int, width: int) -> float:
+    return mount_vertical_aperture(CAMERAS[name], height, width)
+
+
+def vertical_fov_deg(name: str, height: int, width: int) -> float:
+    return math.degrees(2.0 * math.atan(vertical_aperture(name, height, width) / (2.0 * CAMERAS[name].focal)))
 
 
 def urdf_limits(urdf_path: str = URDF_PATH) -> dict:
