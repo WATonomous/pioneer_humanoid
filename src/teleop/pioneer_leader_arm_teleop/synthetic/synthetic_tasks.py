@@ -57,9 +57,6 @@ HELD = 0.02                     # m, a block this far up off the table is in the
 CLEAR = 0.05                    # m, lift this far above the blocks before moving across
 DROP_WATCH = 30                 # x 0.1 s, longest wait for a released block to settle in the drawer
 GRASP_OPEN = (0.15, 0.25)       # grip closure on the way down; wider let a finger land on the 4 cm block
-# A partly shut drawer's front panel blocks the outer finger for a block near the cabinet: open the drawer fully first.
-NEAR_CABINET = 0.08             # m, from the cabinet side (y)
-FULL_OPEN_SLACK = 0.012         # m, short of full travel that counts as fully open
 # Beside the open drawer's panel the outer finger lands on its top edge: if the descent stops BLOCKED short, retry
 # with the wrist BLOCKED_TILT steeper (completed 39/65 resumed steps vs 23/65 without).
 BLOCKED = 0.02                  # m
@@ -148,32 +145,15 @@ def drawer_plan(op, model, data, notes) -> None:
 
     def open_drawer():
         grab_tab()
-        slide_drawer(S.DRAWER_TRAVEL + 0.005, lambda: S.drawer_travel(model, data) >= S.DRAWER_TRAVEL - FULL_OPEN_SLACK)
+        slide_drawer(S.DRAWER_TRAVEL + 0.005, lambda: S.drawer_travel(model, data) >= S.DRAWER_TRAVEL - 0.012)   # all the way
         op.set_grip(rng.uniform(0.25, 0.4))
         op.move(op.follower_tcp() + (0, 0, 0.03), tol=0.02, via=True)   # off the tab before moving away
 
-    def nearest_drawer(colour) -> bool:
-        """Of the blocks still out, is this the one standing closest to the drawer (the cabinet is at +y)?"""
-        out = [c for c in S._order(data) if c == colour or not S.in_drawer(model, data, c)]   # it may have been knocked in
-        return colour == max(out, key=lambda c: data.xpos[model.body(f"block_{c}").id][1])
-
-    def drawer_in_the_way(body) -> bool:
-        """A block on the table beside the cabinet while the drawer is not fully open: its front panel blocks the outer
-        finger. (A block already over the tray, e.g. stacked, is not beside the panel.)"""
-        p = data.xpos[model.body(body).id]
-        near = p[1] > S.CAB_Y[0] - NEAR_CABINET and p[2] < T + S.BLOCK
-        return near and S.drawer_travel(model, data) < S.DRAWER_TRAVEL - FULL_OPEN_SLACK
-
     def grasp(colour):
-        """Down onto the block, close, lift; if it did not come up, open and try again (up to 3 times). A drawer
-        slid partly shut beside the block is pulled fully open first."""
+        """Down onto the block, close, lift; if it did not come up, open and try again (up to 3 times)."""
         body = f"block_{colour}"
-        by_drawer = " by the drawer" if nearest_drawer(colour) else ""
         steep = 0.0
         for attempt in range(3):
-            if drawer_in_the_way(body):
-                notes.append(f"drawer in the way of {colour}: open it fully")
-                open_drawer()
             b = op.see(body)
             # what the block rests on: the table, or (stacked by a policy) the block under it
             base = T if data.xpos[model.body(body).id][2] < T + S.BLOCK else b[2] - S.BLOCK / 2
@@ -194,7 +174,7 @@ def drawer_plan(op, model, data, notes) -> None:
             op.move((x, y, base + 0.10), tol=0.02, corrections=0, axes=(0, 0, 1), via=True)   # up off what it rests on
             if data.xpos[model.body(body).id][2] > base + 0.03:    # it came up with the gripper
                 return
-            notes.append(f"regrasp {colour}{by_drawer}")
+            notes.append(f"regrasp {colour}")
             op.set_grip(rng.uniform(*GRASP_OPEN))
         raise TaskFailed(f"grasp {colour}")
 
