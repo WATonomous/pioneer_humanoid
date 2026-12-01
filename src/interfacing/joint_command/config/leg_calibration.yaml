@@ -58,14 +58,14 @@ right:
       lower_limit: -10.0
       upper_limit: 60.0
       direction: 1
-      zero_offset: null
+      zero_offset: 0
       limit_range: true
     yaw:
       can_id: 58
       lower_limit: -30.0
       upper_limit: 90.0
       direction: 1
-      zero_offset: null
+      zero_offset: 0
       limit_range: true
   knee:
     pitch:
