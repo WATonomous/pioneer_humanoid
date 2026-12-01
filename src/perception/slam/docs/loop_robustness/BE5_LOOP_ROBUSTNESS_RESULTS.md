@@ -1,5 +1,12 @@
 # BE-5 loop-robustness results
 
+> **Note:** the numbers below were measured on `PoseGraphBackend`, which has since been merged into
+> `IncrementalBackend` (the review of PR #625). The tests now live in `test_incremental_backend_loops.py` and
+> run on `IncrementalBackend` with its chi-square loop check off, so they still measure the robust loss alone,
+> with 3 settle updates instead of 20. All the checks below still pass, but rerunning gives slightly different
+> values (for example, correct loop with Cauchy: 0.1180 m instead of 0.1379 m translation ATE). With the check
+> on, as the backend runs by default, the gross false loop is taken back out altogether.
+
 These are deterministic synthetic tests of the pose-graph backend, not results
 from a recorded robot run. The path has 37 poses over a closed 3D route. VO is
 given a small fixed error on every relative motion, so its accumulated estimate
@@ -11,7 +18,7 @@ three cases are converged (the results stop changing as updates are added).
 
 ## What the unittest checks
 
-`test_pose_graph_loops.py` uses Python's built-in `unittest` framework. Each
+`test_incremental_backend_loops.py` uses Python's built-in `unittest` framework. Each
 method named `test_*` runs a scenario and asserts expected behavior. A failed
 assertion makes the command report a failure and exit nonzero; `OK` means all
 checks passed. The three tests check that a correct loop lowers translation and
@@ -23,7 +30,7 @@ Run inside the Humble container with GTSAM installed:
 ```bash
 source /root/backend-venv/bin/activate
 PYTHONPATH=/work/pioneer_humanoid/src/perception/slam/slam_core \
-  python /work/pioneer_humanoid/src/perception/slam/slam_core/tests/test_pose_graph_loops.py
+  python /work/pioneer_humanoid/src/perception/slam/slam_core/tests/test_incremental_backend_loops.py
 ```
 
 All three tests passed.
@@ -146,7 +153,7 @@ mirrors `evo_ape --align` (nearest-timestamp match, rigid alignment), not with `
 ```bash
 source /root/backend-venv/bin/activate
 export PYTHONPATH=/work/pioneer_humanoid/src/perception/slam/slam_core:/work/pioneer_humanoid/src/perception/slam/slam_core/tests
-python /work/pioneer_humanoid/src/perception/slam/slam_core/tests/test_pose_graph_loops.py
+python /work/pioneer_humanoid/src/perception/slam/slam_core/tests/test_incremental_backend_loops.py
 python /work/pioneer_humanoid/src/perception/slam/slam_tools/backend/evaluate_loop_robustness.py
 ```
 

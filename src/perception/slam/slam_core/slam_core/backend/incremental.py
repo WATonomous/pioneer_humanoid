@@ -7,7 +7,8 @@ only re-solves the part of the graph a new edge touches, so it keeps up live.
 Loops are retractable. Every loop edge's factor index is remembered, so a loop the detector takes back (`retracted`)
 is removed from the graph, the same way RTAB-Map does it. After a loop goes in, its residual is checked against its
 own covariance: if the rest of the graph strongly disagrees (the RTAB-Map "optimization error ratio" idea), the loop
-is removed again and reported back as rejected. Loop edges get a Huber loss as a further safety net.
+is removed again and reported back as rejected. Loop edges get a robust loss (Huber by default, or Cauchy) as a further
+safety net.
 
 With use_imu=True every keyframe also gets a velocity V(i) and an IMU bias B(i). Each keyframe is linked to the keyframe
 just before it in time by a preintegrated ImuFactor and a bias random-walk factor. The IMU factors need gravity along +y
@@ -87,8 +88,9 @@ class IncrementalBackend:
     # big correction the trajectory has not finished bending; checking a loop before it settles rejects true loops.
     # use_imu: every add_keyframe then needs the IMU data. R_level (3x3) levels the graph's frame; None estimates it from
     # the first gravity_keyframes keyframes. live_imu: the IMU comes through add_imu instead (implies use_imu).
-    def __init__(self, huber=1.345, max_loop_chi2=CHI2_6_999, relinearize_threshold=0.05, settle_iters=3,
-                 use_imu=False, R_level=None, T_cam_imu=T_CAM_IMU, gravity_keyframes=4, live_imu=False):
+    # loop_kernel: the robust loss on loop edges, "huber" or "cauchy", with scale loop_kernel_scale.
+    def __init__(self, loop_kernel="huber", loop_kernel_scale=1.345, max_loop_chi2=CHI2_6_999, relinearize_threshold=0.05,
+                 settle_iters=3, use_imu=False, R_level=None, T_cam_imu=T_CAM_IMU, gravity_keyframes=4, live_imu=False):
         use_imu = use_imu or live_imu
         params = gtsam.ISAM2Params()
         params.setRelinearizeThreshold(relinearize_threshold)
@@ -98,7 +100,10 @@ class IncrementalBackend:
             # made Cholesky raise IndeterminateSystemException on a real D455 recording (found in PR #625)
             params.setFactorization("QR")
         self.isam = gtsam.ISAM2(params)
-        self.huber = gtsam.noiseModel.mEstimator.Huber.Create(huber)
+        kernels = {"huber": gtsam.noiseModel.mEstimator.Huber, "cauchy": gtsam.noiseModel.mEstimator.Cauchy}
+        if loop_kernel not in kernels:
+            raise ValueError("loop_kernel must be 'huber' or 'cauchy'")
+        self.loop_kernel = kernels[loop_kernel].Create(loop_kernel_scale)
         self.max_loop_chi2 = max_loop_chi2
         self.estimate = gtsam.Values()
         self.loops = {}             # loop id -> (factor index, LoopConstraint)
@@ -190,6 +195,9 @@ class IncrementalBackend:
         newest = self.pending[-1][0].stamp if self.pending else self.stamps.get(self.last_id)
         if newest is not None and kf.stamp <= newest:
             raise ValueError(f"keyframe {kf.id}: stamp {kf.stamp} is not after the newest keyframe's")
+        if not self.use_imu or self.T_level is not None:    # (held-back keyframes are checked in _hold_back)
+            if kf.id in self.stamps or (not kf.is_first and kf.prev_id not in self.stamps):
+                raise ValueError(f"keyframe {kf.id}: already added, or its previous keyframe {kf.prev_id} was not")
         if self.live_imu:
             imu = self._buffered_imu(kf)            # may raise ImuNotReadyError; nothing has changed yet
         if self.use_imu and self.T_level is None:
@@ -284,7 +292,7 @@ class IncrementalBackend:
 
         graph = gtsam.NonlinearFactorGraph()
         for L in added:
-            noise = gtsam.noiseModel.Robust.Create(self.huber, gtsam.noiseModel.Gaussian.Covariance(L.covariance))
+            noise = gtsam.noiseModel.Robust.Create(self.loop_kernel, gtsam.noiseModel.Gaussian.Covariance(L.covariance))
             graph.add(gtsam.BetweenFactorPose3(X(L.old_id), X(L.new_id), gtsam.Pose3(L.T_old_new), noise))
         remove = [self.loops.pop(i)[0] for i in retracted if i in self.loops]
         if not added and not remove:
@@ -301,6 +309,8 @@ class IncrementalBackend:
         bad = [L.id for L in added if self.last_chi2[L.id] > self.max_loop_chi2]
         if bad:
             self.isam.update(gtsam.NonlinearFactorGraph(), gtsam.Values(), [self.loops.pop(i)[0] for i in bad])
+            for _ in range(self.settle_iters):      # settle back too, or the trajectory stays bent toward the bad loop
+                self.isam.update()
             self.estimate = self.isam.calculateEstimate()
         return bad
 

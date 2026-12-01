@@ -1,4 +1,8 @@
-"""Sweep false loop translation and rotation errors for three noise models."""
+"""Sweep false loop translation and rotation errors for three noise models.
+
+Runs IncrementalBackend with its chi-square check off, so the curves show what each robust loss does on its own. (With the
+check on, as the backend runs by default, large false loops are taken back out altogether.)
+"""
 
 import argparse
 from pathlib import Path
@@ -6,7 +10,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from test_pose_graph_loops import run_backend, run_gaussian_false_loop
+from test_incremental_backend_loops import run_backend, run_gaussian_false_loop
 
 
 def plot_sweep(errors, series, xlabel, ylabel, title, output):

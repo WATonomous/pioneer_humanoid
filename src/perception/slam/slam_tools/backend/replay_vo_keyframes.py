@@ -5,8 +5,9 @@ from pathlib import Path
 
 import numpy as np
 
-from slam_core.backend import PoseGraphBackend
+from slam_core.backend import IncrementalBackend
 from slam_core.backend.imu_fusion.imu import read_imu
+from slam_core.loop_closure import LoopUpdate
 from slam_core.types.pose import to_tum
 
 from load_vo_data import load_vo_keyframes, load_vo_loops
@@ -37,13 +38,18 @@ def main():
     for loop in loops:
         loops_by_new_id.setdefault(loop.new_id, []).append(loop)
 
-    backend = PoseGraphBackend(T_cam_imu=np.loadtxt(args.t_cam_imu)) if args.t_cam_imu else PoseGraphBackend()
+    options = dict(use_imu=imu is not None)
+    if args.t_cam_imu:
+        options["T_cam_imu"] = np.loadtxt(args.t_cam_imu)
+    backend = IncrementalBackend(**options)
+    rejected = []
     for keyframe in keyframes:
-        backend.add_keyframe(keyframe, imu)
-        for loop in loops_by_new_id.get(keyframe.id, []):
-            backend.add_loop_constraint(loop)
+        rejected += backend.add_keyframe(keyframe, imu)
+        new_loops = loops_by_new_id.get(keyframe.id, [])
+        if new_loops:
+            rejected += backend.apply(LoopUpdate(added=new_loops))
 
-    estimates = backend.optimized_poses()
+    estimates = backend.poses()
     print(f"Loaded keyframes: {len(keyframes)}")
     print(f"Optimized poses: {len(estimates)}")
     print(f"First keyframe: X{keyframes[0].id}")
@@ -52,13 +58,14 @@ def main():
     if args.loops:
         print(f"Loaded loop closures: {len(loops)}")
         for loop in loops:
-            print(f"  X{loop.old_id} -> X{loop.new_id} ({loop.n_inliers} inliers)")
+            status = "rejected by the graph check" if loop.id in rejected else "kept"
+            print(f"  X{loop.old_id} -> X{loop.new_id} ({loop.n_inliers} inliers): {status}")
 
     if args.output:
         with args.output.open("w") as output:
             output.write("# timestamp tx ty tz qx qy qz qw\n")
             for keyframe in keyframes:
-                tum_pose = to_tum(estimates[keyframe.id].matrix())
+                tum_pose = to_tum(estimates[keyframe.id])
                 output.write(
                     f"{keyframe.stamp:.9f} "
                     + " ".join(f"{value:.9f}" for value in tum_pose)

@@ -1,16 +1,27 @@
-"""BE-5 checks for loop correction and robust handling of false loop closures."""
+"""BE-5 checks for loop correction and robust handling of false loop closures (from PR #625, ported to IncrementalBackend).
+
+The kernel comparisons run with the graph-level chi-square check off (max_loop_chi2=inf), so they measure what the robust
+loss alone does. With the check on, as the backend runs by default, a false loop this far off is taken back out
+(test_chi2_check_removes_false_loop).
+"""
 
 import unittest
 
-import gtsam
 import numpy as np
-from gtsam.symbol_shorthand import X
+import pytest
 
-from slam_core.backend import PoseGraphBackend
-from slam_core.types import Keyframe, LoopClosure
+gtsam = pytest.importorskip("gtsam")
 
-# Extra iSAM2 updates after a loop, same as PoseGraphBackend.extra_updates.
-EXTRA_UPDATES = 20
+from gtsam.symbol_shorthand import X  # noqa: E402
+
+from slam_core.backend import IncrementalBackend  # noqa: E402
+from slam_core.loop_closure import LoopConstraint, LoopUpdate  # noqa: E402
+from slam_core.loop_closure.gate import CHI2_6_999  # noqa: E402
+from slam_core.types import Keyframe  # noqa: E402
+
+# Solver settings of IncrementalBackend's defaults, so the plain Gaussian reference below is a fair comparison
+SETTLE_ITERS = 3
+RELINEARIZE_THRESHOLD = 0.05
 
 
 def rotation_matrix(roll, pitch, yaw):
@@ -109,9 +120,9 @@ def make_loop_measurement(truth, false_loop=False, false_translation_m=None,
 
 
 def run_backend(loop_kernel=None, false_loop=False, false_translation_m=None,
-                false_rotation=True, false_rotation_error_deg=None):
+                false_rotation=True, false_rotation_error_deg=None, max_loop_chi2=np.inf):
     truth, vo_poses, relative_measurements = make_sequence()
-    backend = PoseGraphBackend(loop_kernel=loop_kernel or "huber")
+    backend = IncrementalBackend(loop_kernel=loop_kernel or "huber", max_loop_chi2=max_loop_chi2)
     for index, (vo_pose, relative_pose) in enumerate(zip(vo_poses, relative_measurements)):
         keyframe = Keyframe(
             id=index,
@@ -128,21 +139,20 @@ def run_backend(loop_kernel=None, false_loop=False, false_translation_m=None,
         false_rotation_error_deg,
     )
 
-    loop = LoopClosure(
+    loop = LoopConstraint(
+        id=0,
         old_id=0,
         new_id=len(truth) - 1,
-        stamp=(len(truth) - 1) / 10.0,
         T_old_new=loop_measurement,
         covariance=pose_covariance(rotation_sigma=0.04, translation_sigma=0.06),
         n_inliers=100,
+        score=1.0,
+        stamp=(len(truth) - 1) / 10.0,
     )
-    if not false_loop and loop_kernel is not None:
-        backend.add_loop_constraint(loop)
-    elif false_loop:
-        backend.add_loop_constraint(loop)
+    if false_loop or loop_kernel is not None:   # run_backend() alone is the VO-only reference
+        backend.apply(LoopUpdate(added=[loop]))
 
-    estimates = backend.optimized_poses()
-    estimated_matrices = [estimates[index].matrix() for index in range(len(truth))]
+    estimated_matrices = [backend.pose(index) for index in range(len(truth))]
     return score_trajectory(estimated_matrices, truth)
 
 
@@ -150,8 +160,9 @@ def run_gaussian_false_loop(false_translation_m=None, false_rotation=True,
                             false_rotation_error_deg=None):
     """Reference graph with identical VO inputs and an un-robust Gaussian loop."""
     truth, vo_poses, relative_measurements = make_sequence()
-    # Same solver settings as PoseGraphBackend, so the comparison is fair.
+    # Same solver settings as IncrementalBackend, so the comparison is fair.
     params = gtsam.ISAM2Params()
+    params.setRelinearizeThreshold(RELINEARIZE_THRESHOLD)
     params.relinearizeSkip = 1
     isam = gtsam.ISAM2(params)
     vo_noise = gtsam.noiseModel.Gaussian.Covariance(pose_covariance())
@@ -183,7 +194,7 @@ def run_gaussian_false_loop(false_translation_m=None, false_rotation=True,
         ),
     ))
     isam.update(factors, gtsam.Values())
-    for _ in range(EXTRA_UPDATES):
+    for _ in range(SETTLE_ITERS):
         isam.update(gtsam.NonlinearFactorGraph(), gtsam.Values())
     estimate = isam.calculateEstimate()
     matrices = [estimate.atPose3(X(index)).matrix() for index in range(len(truth))]
@@ -227,6 +238,16 @@ class PoseGraphLoopTests(unittest.TestCase):
         self.assertLess(false_loop[0], gaussian[0] * 0.5)
         self.assertLess(false_loop[1], gaussian[1] * 0.5)
         self.assertLess(false_loop[2], gaussian[2] * 0.5)
+
+    def test_chi2_check_removes_false_loop(self):
+        # The backend's default: the rest of the graph cannot live with this loop, so it is taken back out and the
+        # trajectory is the VO-only one, while a true loop passes the check and stays
+        baseline = run_backend()
+        false_loop = run_backend(loop_kernel="huber", false_loop=True, max_loop_chi2=CHI2_6_999)
+        true_loop = run_backend(loop_kernel="huber", false_loop=False, max_loop_chi2=CHI2_6_999)
+        print(f"\nFalse loop, chi2 check on: ATE={false_loop[0]:.4f} m (VO only {baseline[0]:.4f} m)")
+        self.assertAlmostEqual(false_loop[0], baseline[0], delta=1e-3)
+        self.assertLess(true_loop[0], baseline[0] * 0.8)
 
 
 if __name__ == "__main__":
