@@ -30,6 +30,7 @@ def episode_advantages(values: np.ndarray, returns: np.ndarray, horizon: int, no
 
     A clipped failure (returns all -1) bootstraps everywhere, padded with its end state, so a stuck tail isn't A = 0."""
     if returns[-1] <= -1.0:
+        # clipped failure (G = -1 everywhere): bootstrap every frame, V = -1 past the end, so a stuck tail scores < 0
         ahead = np.concatenate([values, np.full(horizon, returns[-1])])[horizon:]
         return -horizon / norm_steps + ahead - values
     advantage = returns - values                    # within `horizon` of the end: Monte Carlo
