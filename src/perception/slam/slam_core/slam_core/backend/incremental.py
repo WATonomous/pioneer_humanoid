@@ -14,8 +14,13 @@ just before it in time by a preintegrated ImuFactor and a bias random-walk facto
 in the graph's frame, so the graph is "levelled": R_level rotates VO's odom frame so that +y points down. Give R_level,
 or leave it None: the first gravity_keyframes keyframes are then held back until gravity can be estimated from their IMU
 data, and inserted levelled (loops touching them wait too). If the robot was still between the first two keyframes, the
-mean gyro reading over that stretch becomes the starting gyro bias. The IMU path, its first-keyframe priors and the
-gravity estimate come from PR #625's PoseGraphBackend.
+mean gyro reading over that stretch becomes the starting gyro bias.
+
+The IMU comes in one of two ways. Replay: pass the whole recording to every add_keyframe. Live (live_imu=True): push
+samples with add_imu as they arrive, and add_keyframe takes them from a buffer; if the IMU has not reached a keyframe's
+stamp yet it raises ImuNotReadyError, and the caller keeps the keyframe and tries again later. The buffer drops samples
+once no IMU factor can need them. The IMU path, its first-keyframe priors, the gravity estimate and the live buffer come
+from PR #625's PoseGraphBackend.
 
 Needs gtsam. ROS-free.
 """
@@ -73,13 +78,18 @@ def still_start_gyro_bias(stamp, gyro, accel, t0, t1):
     return gyro[inside].mean(axis=0)
 
 
+class ImuNotReadyError(RuntimeError):
+    """live_imu: the IMU has not reached this keyframe's stamp yet. Nothing was changed; add_imu more, then retry."""
+
+
 class IncrementalBackend:
     # settle_iters: extra iSAM2 iterations after loops change. One iSAM2 update is a single solver step, so right after a
     # big correction the trajectory has not finished bending; checking a loop before it settles rejects true loops.
     # use_imu: every add_keyframe then needs the IMU data. R_level (3x3) levels the graph's frame; None estimates it from
-    # the first gravity_keyframes keyframes.
+    # the first gravity_keyframes keyframes. live_imu: the IMU comes through add_imu instead (implies use_imu).
     def __init__(self, huber=1.345, max_loop_chi2=CHI2_6_999, relinearize_threshold=0.05, settle_iters=3,
-                 use_imu=False, R_level=None, T_cam_imu=T_CAM_IMU, gravity_keyframes=4):
+                 use_imu=False, R_level=None, T_cam_imu=T_CAM_IMU, gravity_keyframes=4, live_imu=False):
+        use_imu = use_imu or live_imu
         params = gtsam.ISAM2Params()
         params.setRelinearizeThreshold(relinearize_threshold)
         params.relinearizeSkip = 1
@@ -101,6 +111,8 @@ class IncrementalBackend:
         self.pending = []           # (keyframe, imu) held back until gravity is known
         self.pending_loops = []     # loops touching a held-back keyframe, added once it is in the graph
         self.still_start_bias = None
+        self.live_imu = live_imu
+        self.imu_chunks = []        # live_imu: (stamp, gyro, accel) chunks as add_imu got them, joined when a keyframe needs them
         if use_imu:
             if gravity_keyframes < 3:
                 raise ValueError("gravity_keyframes must be at least 3")
@@ -122,19 +134,72 @@ class IncrementalBackend:
     def keys(self):
         return sorted(gtsam.Symbol(k).index() for k in self.estimate.keys() if gtsam.Symbol(k).chr() == ord("x"))
 
+    # Live IMU input: push samples as they arrive, one (a stamp, two 3-vectors) or N at a time. Stamps must keep
+    # increasing, on the same clock as the keyframe stamps
+    def add_imu(self, stamp, gyro, accel):
+        if not self.live_imu:
+            raise ValueError("add_imu needs IncrementalBackend(live_imu=True)")
+        stamp = np.atleast_1d(np.asarray(stamp, dtype=float))
+        gyro = np.asarray(gyro, dtype=float).reshape(-1, 3)
+        accel = np.asarray(accel, dtype=float).reshape(-1, 3)
+        if not len(stamp) == len(gyro) == len(accel):
+            raise ValueError("add_imu: stamp, gyro and accel need the same number of samples")
+        if len(stamp) == 0:
+            return
+        newest = self.imu_chunks[-1][0][-1] if self.imu_chunks else -np.inf
+        if np.any(np.diff(stamp) <= 0) or stamp[0] <= newest:
+            raise ValueError("add_imu: IMU stamps must be strictly increasing")
+        self.imu_chunks.append((stamp, gyro, accel))
+
+    # The buffer as one (stamp, gyro, accel), or None if it is empty
+    def _buffered(self):
+        if len(self.imu_chunks) > 1:
+            self.imu_chunks = [tuple(np.concatenate(part) for part in zip(*self.imu_chunks))]
+        return self.imu_chunks[0] if self.imu_chunks else None
+
+    # The buffered IMU for keyframe kf, once it reaches kf's stamp
+    def _buffered_imu(self, kf):
+        imu = self._buffered()
+        if imu is None or imu[0][-1] < kf.stamp:
+            upto = f"{imu[0][-1]:.6f}" if imu is not None else "nothing yet"
+            raise ImuNotReadyError(f"keyframe {kf.id} at {kf.stamp:.6f}: IMU only up to {upto}")
+        if imu[0][0] > kf.stamp:
+            raise ValueError(f"keyframe {kf.id}: the IMU starts after it ({imu[0][0]:.6f}); "
+                             "start the IMU stream before the first keyframe")
+        return imu
+
+    # Drops samples no IMU factor can need: keeps the last one at or before the newest keyframe, where the next factor
+    # starts. Nothing is dropped while keyframes are held back (the gravity estimate needs the IMU from keyframe 0 on)
+    def _trim_imu(self):
+        imu = self._buffered()
+        if self.pending or self.last_id is None or imu is None:
+            return
+        keep_from = max(np.searchsorted(imu[0], self.stamps[self.last_id], side="right") - 1, 0)
+        self.imu_chunks = [tuple(a[keep_from:] for a in imu)]
+
     # Adds one keyframe: a prior if it is the first, else an odometry edge to its previous keyframe. With use_imu, imu is
-    # the IMU data as (stamp, gyro, accel) arrays covering this keyframe and the one before it in time. Returns the ids of
-    # loops rejected while inserting (only ever non-empty when held-back keyframes and their queued loops go in)
+    # the IMU data as (stamp, gyro, accel) arrays covering this keyframe and the one before it in time; with live_imu it
+    # comes from add_imu instead. Returns the ids of loops rejected while inserting (only ever non-empty when held-back
+    # keyframes and their queued loops go in)
     def add_keyframe(self, kf, imu=None):
-        if self.use_imu != (imu is not None):
+        if self.live_imu:
+            if imu is not None:
+                raise ValueError("live_imu: the IMU comes from add_imu, do not also pass it to add_keyframe")
+        elif self.use_imu != (imu is not None):
             raise ValueError("give imu to add_keyframe exactly when the backend was made with use_imu=True")
         newest = self.pending[-1][0].stamp if self.pending else self.stamps.get(self.last_id)
         if newest is not None and kf.stamp <= newest:
             raise ValueError(f"keyframe {kf.id}: stamp {kf.stamp} is not after the newest keyframe's")
+        if self.live_imu:
+            imu = self._buffered_imu(kf)            # may raise ImuNotReadyError; nothing has changed yet
         if self.use_imu and self.T_level is None:
-            return self._hold_back(kf, imu)
-        self._insert(kf, imu)
-        return []
+            rejected = self._hold_back(kf, imu)
+        else:
+            self._insert(kf, imu)
+            rejected = []
+        if self.live_imu:
+            self._trim_imu()
+        return rejected
 
     # Gravity not known yet: keep the keyframe back. Once there are gravity_keyframes of them, estimate the starting gyro
     # bias (if the start was still) and gravity, then insert them all levelled and add the loops that waited for them

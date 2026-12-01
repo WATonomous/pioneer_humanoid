@@ -1,7 +1,8 @@
 """IncrementalBackend with IMU factors, on synthetic data (tests ported from PR #625's PoseGraphBackend tests).
 
 Step 1 tests give the levelling rotation (the true one), so they check the IMU factors themselves. Step 2 tests check the
-levelling estimated from the first keyframes, loops queued during that wait, and the still-start gyro bias.
+levelling estimated from the first keyframes, loops queued during that wait, and the still-start gyro bias. Step 3 tests
+check the live IMU buffer (add_imu, ImuNotReadyError, trimming).
 """
 import numpy as np
 import pytest
@@ -11,10 +12,10 @@ pytest.importorskip("gtsam")
 import gtsam  # noqa: E402
 from gtsam.symbol_shorthand import B, V, X  # noqa: E402
 
-from imu_synthetic import G_WORLD, KF_DT, N_KEYFRAMES, T_world_cam, make_imu, make_keyframes, tilt_error_deg  # noqa: E402
+from imu_synthetic import G_WORLD, IMU_RATE, KF_DT, N_KEYFRAMES, T_world_cam, make_imu, make_keyframes, tilt_error_deg  # noqa: E402
 from slam_core.backend.imu_fusion.imu import imu_between  # noqa: E402
 from slam_core.backend.imu_fusion.preintegration import T_CAM_IMU, make_params, preintegrate  # noqa: E402
-from slam_core.backend.incremental import IncrementalBackend, still_start_gyro_bias  # noqa: E402
+from slam_core.backend.incremental import ImuNotReadyError, IncrementalBackend, still_start_gyro_bias  # noqa: E402
 from slam_core.loop_closure import LoopConstraint, LoopUpdate  # noqa: E402
 from slam_core.types import Keyframe  # noqa: E402
 from slam_core.types.pose import covariance_from_sigmas, rotation_angle  # noqa: E402
@@ -230,3 +231,62 @@ def test_backend_starts_from_the_still_start_gyro_bias(run):
     last = kfs[-1].id
     assert np.allclose(backend.estimate.atConstantBias(B(last)).gyroscope(), bias, atol=2e-3)
     assert tilt_error_deg(backend.pose(last), run["truth"][0]) < 0.5         # levelled and not rotating away
+
+
+# ---- Step 3: live IMU buffer
+
+def test_streaming_imu_matches_whole_recording(run, levelled):
+    # Live use: the IMU pushed in small chunks as it would arrive, each keyframe added once the IMU has reached it
+    stamp, gyro, accel = run["imu"]
+    backend, i, not_ready, max_buffer = IncrementalBackend(live_imu=True), 0, 0, 0
+    for kf in run["keyframes"]:
+        while True:
+            try:
+                backend.add_keyframe(kf)
+                break
+            except ImuNotReadyError:            # the IMU is behind this keyframe: feed the next chunk, retry
+                not_ready += 1
+                backend.add_imu(stamp[i:i + 7], gyro[i:i + 7], accel[i:i + 7])
+                i += 7
+        max_buffer = max(max_buffer, len(backend._buffered()[0]))
+    diff = max(np.abs(backend.pose(kf.id) - levelled.pose(kf.id)).max() for kf in run["keyframes"])
+    assert diff < 1e-6                          # the same answer as replaying the whole recording
+    assert not_ready > 0                        # and the not-ready path really ran
+    # Trimmed as keyframes go in: at most the gravity wait (4 keyframes) plus a chunk, never the whole recording
+    assert max_buffer < 4 * KF_DT * IMU_RATE + 10
+
+
+def test_not_ready_changes_nothing_and_retry_works(run):
+    stamp, gyro, accel = run["imu"]
+    kfs, backend = run["keyframes"], IncrementalBackend(live_imu=True)
+    early = stamp < 0.9
+    for t, g, a in zip(stamp[early], gyro[early], accel[early]):   # one sample at a time, as an IMU callback would
+        backend.add_imu(t, g, a)
+    for kf in kfs[:5]:                                              # up to 0.8 s
+        backend.add_keyframe(kf)
+    with pytest.raises(ImuNotReadyError):
+        backend.add_keyframe(kfs[5])                                # 1.0 s, but the IMU stops before 0.9 s
+    assert backend.keys() == [0, 1, 2, 3, 4] and backend.last_id == 4
+    backend.add_imu(stamp[~early], gyro[~early], accel[~early])
+    backend.add_keyframe(kfs[5])                                    # the same keyframe, retried
+    assert backend.keys() == [0, 1, 2, 3, 4, 5]
+
+
+def test_streaming_rejects_bad_input(run):
+    stamp, gyro, accel = run["imu"]
+    kf0 = run["keyframes"][0]
+    with pytest.raises(ValueError):
+        IncrementalBackend(use_imu=True).add_imu(stamp[0], gyro[0], accel[0])   # add_imu without live_imu
+    backend = IncrementalBackend(live_imu=True)
+    with pytest.raises(ImuNotReadyError):
+        backend.add_keyframe(kf0)                                   # no IMU yet: waits, never silently VO-only
+    backend.add_imu(stamp[20:40], gyro[20:40], accel[20:40])
+    with pytest.raises(ValueError):
+        backend.add_imu(stamp[30], gyro[30], accel[30])             # goes back in time
+    with pytest.raises(ValueError):
+        backend.add_imu(stamp[40:42], gyro[40:43], accel[40:42])    # lengths differ
+    with pytest.raises(ValueError):
+        backend.add_keyframe(kf0)                                   # the IMU starts after keyframe 0 (stamp[20] > 0)
+    with pytest.raises(ValueError):
+        backend.add_keyframe(kf0, run["imu"])                       # buffer and whole recording mixed
+    assert backend.keys() == [] and backend.pending == []
