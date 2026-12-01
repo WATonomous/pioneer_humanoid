@@ -10,7 +10,7 @@ gripper command, held for one frame (1 / ``--fps``); cameras are rendered at the
 Robot (``--robot``, default from the policy's action size): ``8dof`` = pioneer_bimanual_arm_8dof's left arm (7 joints +
 gripper, pioneer_8dof_dataset_schema.yaml), ``armv2`` = the old 6-DoF left arm (6 + gripper).
 
-RECAP (recap/README.md): ``--record DIR`` saves rollouts as a LeRobot dataset + sidecar; ``--advantage`` appends the
+RECAP (recap/README.md): ``--record DIR`` saves rollouts as a LeRobot dataset with the RECAP columns; ``--advantage`` appends the
 advantage tag to the prompt (the recorded task stays plain).
 
 Checkpoints trained with ``--rename_map`` (pi0.5) get our cameras under their keys (map from train_config.json or
@@ -232,7 +232,7 @@ def parse_args():
                    help="JSON {dataset key: policy key} the policy was trained with (default: the checkpoint's "
                         "train_config.json rename_map)")
     p.add_argument("--record", default=None, metavar="DIR",
-                   help="RECAP: save every rollout to this LeRobot dataset (appends) plus its recap/ sidecar")
+                   help="RECAP: save every rollout to this LeRobot dataset (appends), with the RECAP columns")
     p.add_argument("--round", type=int, default=0, help="RECAP iteration, stored with --record's episodes")
     p.add_argument("--advantage", choices=tuple(ADVANTAGES), default="none",
                    help="append ' Advantage: positive|negative' to the prompt (advantage-conditioned policies)")
@@ -297,9 +297,8 @@ def main() -> None:
     recorder = None
     if args.record:
         from humanoid_robot_learning.recap.rollouts import RolloutRecorder
-        from humanoid_mujoco_scenes import scene_progress
 
-        recorder = RolloutRecorder(args.record, robot, args.fps, args.max_s, steps=scene_progress(args.scene) is not None)
+        recorder = RolloutRecorder(args.record, robot, args.fps, args.max_s, args.scene)
     env = SceneEnv(args.scene, cameras, robot, record_cameras=recorder.cameras if recorder else None)
     task = args.task or training_task(args.policy)
     if task is None and env.progress is None:
@@ -318,8 +317,7 @@ def main() -> None:
         successes += ok
         print(f"[EVAL] seed {seed}: {'success' if ok else 'fail'} at {env.data.time:.1f} s ({successes}/{i + 1})", flush=True)
         if recorder is not None:
-            recorder.finish(round=args.round, scene=args.scene, policy=str(args.policy), advantage=args.advantage,
-                            seed=seed, success=ok)
+            recorder.finish(ok, args.round)
         if args.video_dir:
             import imageio
 
@@ -328,7 +326,7 @@ def main() -> None:
     env.close()
     if recorder is not None:
         recorder.close()
-        print(f"[EVAL] rollouts recorded in {args.record} (sidecar: {Path(args.record) / 'recap'})", flush=True)
+        print(f"[EVAL] rollouts recorded in {args.record}", flush=True)
     lo, hi = wilson(successes, args.episodes)
     print(f"[EVAL] {args.scene}: success {successes}/{args.episodes} = {successes / args.episodes:.0%} (95% CI {lo:.0%}-{hi:.0%})")
 

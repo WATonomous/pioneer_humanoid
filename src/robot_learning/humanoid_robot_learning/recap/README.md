@@ -14,20 +14,21 @@ demos ─► SFT policy ─► rollouts (+ corrections) ─► value V(s) ─►
 
 | Step | Code (under `src/robot_learning/humanoid_robot_learning/` unless noted) | Output |
 |---|---|---|
-| Roll out + record | `sim/evaluate.py --record`, `recap/rollouts.py` | LeRobot dataset + `recap/` sidecar |
+| Roll out + record | `sim/evaluate.py --record`, `recap/rollouts.py` | LeRobot dataset with the RECAP columns |
 | …in parallel | `recap/shards.py` | K evaluate processes, merged |
-| Merge datasets | `humanoid-merge-takes` (`recording/merge_takes.py` + `recap/merge.py`) | one dataset, sidecars renumbered |
+| Merge datasets | `humanoid-merge-takes` (`recording/merge_takes.py`) | one dataset; inputs without RECAP columns get defaults |
 | Corrections (scripted) | `src/teleop/pioneer_leader_arm_teleop/synthetic/synthetic_teleop.py --resume_from` | scripted takes resuming failed rollouts |
 | Returns | `recap/data.py` | per-frame Monte Carlo return + value inputs |
 | Value (sim state) | `recap/value.py` | `value.pt` |
 | Value (images) | `recap/value_image.py`, `recap/image_encoders.py` | `value_image.pt`, `values.npy` |
-| Labels | `recap/label.py` | `recap/labels_r<k>.parquet`, tagged training copy |
+| Labels | `recap/label.py` | `recap_labels_r<k>.parquet`, tagged training copy |
 | Fine-tune | `train.py` (any LeRobot policy: Pioneer-1, pi0.5, …) | checkpoint |
 | Eval | `sim/evaluate.py --advantage positive` | success rate |
 
-**Sidecar** (`recap/sidecar.py`, next to the dataset): `recap/episodes.parquet` — one row per episode (source
-rollout / correction / demo, round, seed, success); `recap/frames/episode_NNNNNN.parquet` — one row per frame (time,
-step index, full MuJoCo state, so corrections can restore it and the value can read it).
+**RECAP columns** (`recap/columns.py`): two extra per-frame dataset features. `observation.sim_state` is the full
+MuJoCo state (the value reads it; corrections restart from it). `recap.episode` is [success, source, round, has_state], the same
+on every frame of an episode. Datasets without them (teleop demos, real data) get defaults at merge: successful
+demo, no sim state.
 
 ## Key definitions
 
@@ -78,7 +79,7 @@ python -m humanoid_robot_learning.recap.value_image --encoder dinov3 --dataset d
 python -m humanoid_robot_learning.recap.label ... --values outputs/recap/value_dinov3_r1/values.npy
 ```
 
-Still sim-only: `label.py` reads the sidecar's sim state to know which frames it can judge.
+Still sim-only: `label.py` only judges frames that have a sim state; the rest are forced positive.
 
 ## What we know
 
@@ -99,5 +100,5 @@ seeds; paired exact McNemar):
 
 ## Not RECAP
 
-Online PPO on a frozen Pioneer-1 + head (`ppo/`, drawer_stow_two) lives in its own branch; it reuses `recap/data.py`'s
-sidecars for start states but is a different method.
+Online PPO on a frozen Pioneer-1 + head (`ppo/`, drawer_stow_two) lives in its own branch; it reuses the recorded sim
+states for start states but is a different method.
