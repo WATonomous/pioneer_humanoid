@@ -3,14 +3,9 @@
     python -m humanoid_robot_learning.recap.value_image --encoder dinov3 --dataset datasets/recap/two_r4_all --max_s 90 \\
         --out outputs/recap/value_dinov3_r4 --compare outputs/recap/value_r4/value.pt --scene drawer_stow_two --values
 
---encoder dinov3 (frozen DINOv3 + small transformer reader) or gemma3 (frozen Gemma 3 SigLIP + Gemma 3 270M, after pi*0.6).
-Frames are decoded from the dataset's videos every time (LeRobotDataset, pyav): nothing is cached, so a value is always
-computed from the dataset as it is now. Returns, loss and the held-out episode split are recap/value.py's (same --seed:
-same held-out episodes), so --compare scores the sim-state MLP value on the same held-out frames. Held-out metrics:
-cross-entropy, MAE and bias on rollout successes / failures, success AUC from the value at 10 / 15 / 20 s.
---values also writes the value of every frame (dataset index order) to <out>/values.npy, for labelling.
-
-Writes <out>/value_image.pt (trained weights + args), metrics.json and, with --values, values.npy.
+Returns, loss and held-out split are recap/value.py's (same --seed, same episodes), so --compare scores the sim-state
+value on the same frames. Frames are decoded from the videos each run (no cache).
+Writes <out>/value_image.pt, metrics.json and, with --values, every frame's value (values.npy, for recap.label --values).
 """
 from __future__ import annotations
 
@@ -33,7 +28,7 @@ SCORE_SAMPLE = 8192         # random held-out frames for MAE / bias (plus every 
 
 
 def frame_table(root: Path, max_s: float, fail_s: float | None, fps: int):
-    """Per dataset frame (index order): episode, frame, source, success, normalised MC return; and the joint states."""
+    """Per dataset frame: episode, frame, source, success, return; and the joint states."""
     import pandas as pd
 
     data = read_dataset_frames(root)

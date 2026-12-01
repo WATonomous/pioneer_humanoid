@@ -8,9 +8,8 @@
              448x448, Gemma 3-style projector (pool to 256   [joints][query], causal; the query's
              tokens per camera, RMSNorm, linear; trained)    last hidden state gives the logits
 
-gemma3 follows pi*0.6 (arXiv 2511.14759, sec. V-C: "a smaller 670M parameter VLM backbone that is also initialized from
-Gemma 3"): 270M text + 400M SigLIP is our reading of that 670M. Both networks take a LeRobotDataset batch (images float
-in [0, 1], (B, 3, H, W)) and return (B, bins) logits; the image encoders are frozen in both.
+gemma3 is our reading of pi*0.6's 670M Gemma 3 value (270M text + 400M SigLIP). Both take a LeRobotDataset batch
+(images in [0, 1]) and return (B, bins) logits; image encoders stay frozen.
 """
 from __future__ import annotations
 
