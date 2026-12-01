@@ -23,7 +23,6 @@ from __future__ import annotations
 import argparse
 import multiprocessing
 import os
-import re
 import sys
 import time
 from pathlib import Path
@@ -202,7 +201,7 @@ class _Recording:
 
 
 def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, on_frame=None, pace: float = 1.0,
-                clean: bool = False, operator_opts: dict | None = None, start=None):
+                operator_opts: dict | None = None, start=None):
     """Play one synthetic take; returns (success, sim seconds, notes, the operator's style as a dict).
     ``operator_opts``: HumanOperator attributes for demo variants (fumble, vary_grasp; see _operator_opts).
     ``start``: a sim state to take over from (a correction, --resume_from); the take then succeeds once it finishes
@@ -220,7 +219,7 @@ def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, o
     t0, step0 = sim.data.time, sim.progress(sim.model, sim.data)[0] if sim.progress else 0
     sim.frame_sink, sim.record_every, sim.on_frame = frame_sink, record_every, on_frame
     rng = np.random.default_rng([seed, 1])
-    op = make_operator(sim, rng, style=Style.sample(rng, pace, clean), resume=start is not None)
+    op = make_operator(sim, rng, style=Style.sample(rng, pace), resume=start is not None)
     for k, v in (operator_opts or {}).items():
         setattr(op, k, v)
     task = TASKS[scene]
@@ -287,10 +286,10 @@ def _start(args, seed: int):
 
 
 def _probe(job):
-    scene, seed, pace, clean, opts, start = job
+    scene, seed, pace, opts, start = job
     os.environ.setdefault("MUJOCO_GL", "egl")
     t0 = time.time()
-    ok, sim_t, notes, _ = run_episode(scene, seed, pace=pace, clean=clean, operator_opts=opts,
+    ok, sim_t, notes, _ = run_episode(scene, seed, pace=pace, operator_opts=opts,
                                       start=None if start is None else start[3])
     return seed, ok, sim_t, time.time() - t0, notes
 
@@ -329,18 +328,6 @@ def main() -> None:
     parser.add_argument("--max_tries", type=int, default=0, help="seeds to try at most (default: 3 x num_episodes)")
     parser.add_argument("--pace", type=float, default=1.0,
                         help="operator tempo: 1 a practised operator, 0.5 a slow careful beginner, 1.5 brisk")
-    parser.add_argument("--clean", action="store_true",
-                        help="idealised operator for smooth reference demos: no tremor, drift, wobble or misjudged "
-                             "positions, near-perfect aim and short pauses (human_operator.Style.sample)")
-    parser.add_argument("--max_retries", type=int, default=None,
-                        help="keep only takes with at most this many recoveries (regrasp, missed drawer, ...; the notes "
-                             "printed per seed); 0 = clean first-try takes only. Default: keep every successful take")
-    parser.add_argument("--min_retries", type=int, default=0,
-                        help="keep only takes with at least this many recoveries: 1 records recovery demos (the "
-                             "operator misses, then corrects) for training a policy to recover")
-    parser.add_argument("--retry_match", type=str, default=None,
-                        help="with --min_retries, count only recoveries whose note matches this regex, e.g. 'regrasp' "
-                             "for grasp-recovery demos, 'by the drawer|in the way' for drawer_stow's drawer-side ones")
     parser.add_argument("--fumble", type=float, default=0.0,
                         help="chance the operator botches a first grasp (closes off-centre or too high), sees the block "
                              "did not come up and regrasps: recovery demos for the states a policy gets stuck in. "
@@ -385,15 +372,14 @@ def main() -> None:
     kept, takes = [], {}
     if args.resume_from:
         print(f"[SYNTH] {len(_starts(args))} stalled states to take over from in {args.resume_from}", flush=True)
-    jobs = [(args.scene, args.seed + i, args.pace, args.clean, _operator_opts(args), _start(args, args.seed + i))
+    jobs = [(args.scene, args.seed + i, args.pace, _operator_opts(args), _start(args, args.seed + i))
             for i in range(tries) if args.seed + i not in done_seeds]
     ctx = multiprocessing.get_context("fork")
     with ctx.Pool(args.workers) as pool:
         for seed, ok, sim_t, wall, notes in pool.imap(_probe, jobs):
             print(f"[SYNTH] seed {seed}: {'ok  ' if ok else 'FAIL'} {sim_t:5.1f} s take ({wall:.0f} s wall)"
                   + (f"  [{'; '.join(notes)}]" if notes else ""), flush=True)
-            matched = [n for n in notes if args.retry_match is None or re.search(args.retry_match, n)]
-            if ok and args.min_retries <= len(matched) and (args.max_retries is None or len([n for n in notes if not n.startswith("take over")]) <= args.max_retries):
+            if ok:
                 kept.append(seed)
                 takes[seed] = sim_t
             if len(kept) >= want:
@@ -427,7 +413,7 @@ def main() -> None:
                 print(f"[SYNTH] seed {seed}: saved ({sim_t:.1f} s, {time.time() - t0:.0f} s wall)", flush=True)
             if preview is not None:
                 start = _start(args, seed)
-                run_episode(args.scene, seed, record_every=4, on_frame=preview.frame, pace=args.pace, clean=args.clean,
+                run_episode(args.scene, seed, record_every=4, on_frame=preview.frame, pace=args.pace,
                             operator_opts=_operator_opts(args), start=None if start is None else start[3])
     finally:
         if preview is not None:
@@ -465,7 +451,7 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     try:
         rec = _Recording(recorder, pool, args.scene, seed, cameras)
         start = _start(args, seed)
-        ok, sim_t, notes, style = run_episode(args.scene, seed, rec, record_every, pace=args.pace, clean=args.clean,
+        ok, sim_t, notes, style = run_episode(args.scene, seed, rec, record_every, pace=args.pace,
                                               operator_opts=_operator_opts(args), start=None if start is None else start[3])
         rec.flush()
     finally:
@@ -476,7 +462,7 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
         write_sidecar(recorder.dataset_root, episode, rec.metas, args.scene, seed, start)
         with open(Path(recorder.dataset_root) / TAKES_FILE, "a") as f:
             f.write(json.dumps({"episode_index": episode, "scene": args.scene, "robot": ROBOT, "seed": seed,
-                                "pace": args.pace, "clean": args.clean, **_operator_opts(args), "take_s": round(sim_t, 2),
+                                "pace": args.pace, **_operator_opts(args), "take_s": round(sim_t, 2),
                                 **({} if start is None else {"resume_from": start[0], "parent_episode": start[1],
                                                              "resume_s": round(start[2], 2)}),
                                 "notes": notes, "operator": style}) + "\n")
