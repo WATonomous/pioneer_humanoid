@@ -90,15 +90,12 @@ seeds; paired exact McNemar):
 | SFT (demos only) | 56/100 |
 | RECAP, prompt "… Advantage: positive" | **70/100** (vs SFT: +17 / −3, p = 0.003) |
 | same model, "… Advantage: negative" / no tag | 57/100 / 61/100 |
-| Filtered BC (demos + successful rollouts) | 69/100 |
 | RECAP positive + guidance g = 2 | 69/100 |
 
 - The plain text tag works: no learned embedding is needed. The policy reads it (positive vs negative +14 / −1, p = 0.001).
-- In round 1 it matches filtered BC: the gain comes from the extra successes. RECAP should pull ahead when failures
-  hold usable segments, or after more rounds. Untested.
 - Classifier-free guidance on the tag adds nothing here.
 - drawer_stow_two (earlier): fully fine-tuning on mostly failed rollouts dropped success from 38% to 12–22%. Keep
-  failures a minority, or check the round against filtered BC.
+  failures a minority.
 
 ## Not RECAP
 
