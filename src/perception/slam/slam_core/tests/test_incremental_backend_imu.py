@@ -1,7 +1,7 @@
 """IncrementalBackend with IMU factors, on synthetic data (tests ported from PR #625's PoseGraphBackend tests).
 
-Step 1 of merging the IMU into IncrementalBackend: the levelling rotation is given (the true one), so these tests check the
-IMU factors themselves. Estimating the levelling from the first keyframes comes next.
+Step 1 tests give the levelling rotation (the true one), so they check the IMU factors themselves. Step 2 tests check the
+levelling estimated from the first keyframes, loops queued during that wait, and the still-start gyro bias.
 """
 import numpy as np
 import pytest
@@ -9,12 +9,12 @@ import pytest
 pytest.importorskip("gtsam")
 
 import gtsam  # noqa: E402
-from gtsam.symbol_shorthand import V, X  # noqa: E402
+from gtsam.symbol_shorthand import B, V, X  # noqa: E402
 
-from imu_synthetic import KF_DT, N_KEYFRAMES, T_world_cam, make_imu, make_keyframes, tilt_error_deg  # noqa: E402
+from imu_synthetic import G_WORLD, KF_DT, N_KEYFRAMES, T_world_cam, make_imu, make_keyframes, tilt_error_deg  # noqa: E402
 from slam_core.backend.imu_fusion.imu import imu_between  # noqa: E402
 from slam_core.backend.imu_fusion.preintegration import T_CAM_IMU, make_params, preintegrate  # noqa: E402
-from slam_core.backend.incremental import IncrementalBackend  # noqa: E402
+from slam_core.backend.incremental import IncrementalBackend, still_start_gyro_bias  # noqa: E402
 from slam_core.loop_closure import LoopConstraint, LoopUpdate  # noqa: E402
 from slam_core.types import Keyframe  # noqa: E402
 from slam_core.types.pose import covariance_from_sigmas, rotation_angle  # noqa: E402
@@ -156,4 +156,77 @@ def test_imu_must_be_given_exactly_when_enabled(run):
     with pytest.raises(ValueError):
         IncrementalBackend(use_imu=True, R_level=run["R_level"]).add_keyframe(kf0)
     with pytest.raises(ValueError):
-        IncrementalBackend(use_imu=True)        # no levelling rotation
+        IncrementalBackend(use_imu=True, gravity_keyframes=2)   # too few keyframes to estimate gravity
+
+
+# ---- Step 2: gravity estimated from the first keyframes, loops queued meanwhile, still-start gyro bias
+
+@pytest.fixture(scope="module")
+def levelled(run):
+    backend = IncrementalBackend(use_imu=True)        # no R_level: estimated from the first 4 keyframes
+    for kf in run["keyframes"]:
+        backend.add_keyframe(kf, run["imu"])
+    return backend
+
+
+def test_gravity_levelling_finds_initial_tilt(run, levelled):
+    assert tilt_error_deg(levelled.pose(0), run["truth"][0]) < 0.5            # the true start is tilted 15 deg
+    assert tilt_error_deg(levelled.pose(N_KEYFRAMES - 1), run["truth"][-1]) < 1.0
+    assert levelled.still_start_bias is None                                  # this camera moves from the start
+
+
+def test_loop_to_held_back_keyframe_is_queued_then_added(run):
+    backend, kfs = IncrementalBackend(use_imu=True), run["keyframes"]
+    for kf in kfs[:3]:
+        assert backend.add_keyframe(kf, run["imu"]) == []                     # held back: gravity not known yet
+    assert backend.apply(LoopUpdate(added=[loop(1, 0, 2, run["truth"])])) == []
+    assert backend.loops == {} and [L.id for L in backend.pending_loops] == [1]
+    with pytest.raises(ValueError):
+        backend.apply(LoopUpdate(added=[loop(2, 0, 7, run["truth"])]))       # keyframe 7 was never added
+    assert backend.add_keyframe(kfs[3], run["imu"]) == []                     # 4th: gravity, insert, then the loop
+    assert set(backend.loops) == {1} and backend.pending_loops == [] and len(backend.keys()) == 4
+
+
+def test_queued_loop_retracted_before_insert_is_dropped(run):
+    backend, kfs = IncrementalBackend(use_imu=True), run["keyframes"]
+    for kf in kfs[:3]:
+        backend.add_keyframe(kf, run["imu"])
+    backend.apply(LoopUpdate(added=[loop(1, 0, 2, run["truth"])]))
+    backend.apply(LoopUpdate(retracted=[1]))
+    backend.add_keyframe(kfs[3], run["imu"])
+    assert backend.loops == {} and backend.pending_loops == []
+
+
+# A camera that sits still (tilted, as keyframe 0 of the synthetic run) with a gyro that reads `bias` plus noise. VO's first
+# keyframe is at t = 0 and the next only after 1.5 s (VO makes keyframes when it moves; standing still it makes none)
+def still_scenario(bias, n_kf=8, seed=0):
+    rng = np.random.default_rng(seed)
+    stamps = [0.0] + [1.5 + 0.2 * k for k in range(n_kf - 1)]
+    t = np.arange(-0.05, stamps[-1] + 0.05, 1.0 / 200)
+    R = (T_world_cam(0.0) @ T_CAM_IMU)[:3, :3]
+    gyro = bias + rng.normal(0, 0.003, (len(t), 3))
+    accel = R.T @ (-G_WORLD) + rng.normal(0, 0.01, (len(t), 3))
+    kfs = [Keyframe(id=k, prev_id=k - 1, stamp=s, T_prev_kf=np.eye(4), covariance=covariance_from_sigmas(0.01, 0.02),
+                    T_odom_kf=np.eye(4)) for k, s in enumerate(stamps)]
+    return kfs, (t, gyro, accel)
+
+
+def test_still_start_gyro_bias_detects_still_and_moving(run):
+    bias = np.array([0.01, -0.02, 0.005])
+    kfs, (t, gyro, accel) = still_scenario(bias)
+    assert np.allclose(still_start_gyro_bias(t, gyro, accel, 0.0, 1.5), bias, atol=1e-3)
+    stamp, g, a = run["imu"]
+    assert still_start_gyro_bias(stamp, g, a, 0.0, 1.5) is None               # the synthetic run moves from t = 0
+    assert still_start_gyro_bias(t, gyro, accel, 0.0, 0.3) is None            # too short to trust
+
+
+def test_backend_starts_from_the_still_start_gyro_bias(run):
+    bias = np.array([0.01, -0.02, 0.005])                                     # 0.6 deg/s: big enough to matter
+    kfs, imu = still_scenario(bias)
+    backend = IncrementalBackend(use_imu=True)
+    for kf in kfs:
+        backend.add_keyframe(kf, imu)
+    assert np.allclose(backend.still_start_bias, bias, atol=1e-3)
+    last = kfs[-1].id
+    assert np.allclose(backend.estimate.atConstantBias(B(last)).gyroscope(), bias, atol=2e-3)
+    assert tilt_error_deg(backend.pose(last), run["truth"][0]) < 0.5         # levelled and not rotating away

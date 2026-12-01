@@ -11,8 +11,11 @@ is removed again and reported back as rejected. Loop edges get a Huber loss as a
 
 With use_imu=True every keyframe also gets a velocity V(i) and an IMU bias B(i). Each keyframe is linked to the keyframe
 just before it in time by a preintegrated ImuFactor and a bias random-walk factor. The IMU factors need gravity along +y
-in the graph's frame, so the graph is "levelled": R_level rotates VO's odom frame so that +y points down. The IMU path
-and its first-keyframe priors come from PR #625's PoseGraphBackend.
+in the graph's frame, so the graph is "levelled": R_level rotates VO's odom frame so that +y points down. Give R_level,
+or leave it None: the first gravity_keyframes keyframes are then held back until gravity can be estimated from their IMU
+data, and inserted levelled (loops touching them wait too). If the robot was still between the first two keyframes, the
+mean gyro reading over that stretch becomes the starting gyro bias. The IMU path, its first-keyframe priors and the
+gravity estimate come from PR #625's PoseGraphBackend.
 
 Needs gtsam. ROS-free.
 """
@@ -20,10 +23,12 @@ import gtsam
 import numpy as np
 from gtsam.symbol_shorthand import B, V, X
 
+from slam_core.backend.imu_fusion.gravity import gravity_in_frame, level_rotation
 from slam_core.backend.imu_fusion.imu import imu_between
 from slam_core.backend.imu_fusion.preintegration import ACCEL_RANDOM_WALK, GYRO_RANDOM_WALK, T_CAM_IMU, make_params, preintegrate
 from slam_core.loop_closure.gate import CHI2_6_999
 from slam_core.loop_closure.se3 import mahalanobis2, pose_error
+from slam_core.loop_closure.types import LoopUpdate
 
 # Starting priors on the first keyframe when the IMU is used
 PRIOR_VEL_SIGMA = 0.5                 # m/s
@@ -49,12 +54,32 @@ def bias_sigmas(accel, gyro):
     return gtsam.noiseModel.Diagonal.Sigmas(np.array([accel] * 3 + [gyro] * 3))
 
 
+# "Still" means the readings barely vary: the D455's own noise is ~0.006 rad/s and ~0.02 m/s^2 per sample at 200 Hz, a
+# camera on a moving robot varies far more
+STILL_GYRO_STD = 0.02       # rad/s
+STILL_ACCEL_STD = 0.1       # m/s^2
+STILL_MIN_SAMPLES = 100     # 0.5 s at 200 Hz
+STILL_MAX_WINDOW = 2.0      # s
+
+
+# Gyro bias from a still start: while nothing rotates, the gyro reads only its bias, so the mean reading is the bias.
+# Uses the IMU samples in [t0, t1) (at most STILL_MAX_WINDOW). Returns the 3-vector, or None if the robot was not still there
+def still_start_gyro_bias(stamp, gyro, accel, t0, t1):
+    inside = (stamp >= t0) & (stamp < min(t1, t0 + STILL_MAX_WINDOW))
+    if inside.sum() < STILL_MIN_SAMPLES:
+        return None
+    if gyro[inside].std(axis=0).max() > STILL_GYRO_STD or accel[inside].std(axis=0).max() > STILL_ACCEL_STD:
+        return None
+    return gyro[inside].mean(axis=0)
+
+
 class IncrementalBackend:
     # settle_iters: extra iSAM2 iterations after loops change. One iSAM2 update is a single solver step, so right after a
     # big correction the trajectory has not finished bending; checking a loop before it settles rejects true loops.
-    # use_imu: every add_keyframe then needs the IMU data, and R_level (3x3) levels the graph's frame.
+    # use_imu: every add_keyframe then needs the IMU data. R_level (3x3) levels the graph's frame; None estimates it from
+    # the first gravity_keyframes keyframes.
     def __init__(self, huber=1.345, max_loop_chi2=CHI2_6_999, relinearize_threshold=0.05, settle_iters=3,
-                 use_imu=False, R_level=None, T_cam_imu=T_CAM_IMU):
+                 use_imu=False, R_level=None, T_cam_imu=T_CAM_IMU, gravity_keyframes=4):
         params = gtsam.ISAM2Params()
         params.setRelinearizeThreshold(relinearize_threshold)
         params.relinearizeSkip = 1
@@ -73,13 +98,19 @@ class IncrementalBackend:
         self.use_imu = use_imu
         self.stamps = {}            # keyframe id -> stamp
         self.last_id = None         # newest keyframe in time: where the next IMU factor starts (not VO's prev_id)
+        self.pending = []           # (keyframe, imu) held back until gravity is known
+        self.pending_loops = []     # loops touching a held-back keyframe, added once it is in the graph
+        self.still_start_bias = None
         if use_imu:
-            if R_level is None:
-                raise ValueError("use_imu needs R_level, the rotation that makes +y point down")
-            self.T_level = np.eye(4)
-            self.T_level[:3, :3] = np.asarray(R_level, dtype=float)
+            if gravity_keyframes < 3:
+                raise ValueError("gravity_keyframes must be at least 3")
+            self.gravity_keyframes = gravity_keyframes
+            self.T_level = None
+            if R_level is not None:
+                self.T_level = np.eye(4)
+                self.T_level[:3, :3] = np.asarray(R_level, dtype=float)
             self.imu_params = make_params(np.asarray(T_cam_imu, dtype=float))
-            self.bias0 = gtsam.imuBias.ConstantBias()
+            self.bias0 = gtsam.imuBias.ConstantBias()   # starting bias: zero, or the still-start gyro bias
 
     # Pose of keyframe i in the graph's frame (4x4): the odom frame, levelled when the IMU is used
     def pose(self, i):
@@ -92,12 +123,47 @@ class IncrementalBackend:
         return sorted(gtsam.Symbol(k).index() for k in self.estimate.keys() if gtsam.Symbol(k).chr() == ord("x"))
 
     # Adds one keyframe: a prior if it is the first, else an odometry edge to its previous keyframe. With use_imu, imu is
-    # the IMU data as (stamp, gyro, accel) arrays covering this keyframe and the one before it in time
+    # the IMU data as (stamp, gyro, accel) arrays covering this keyframe and the one before it in time. Returns the ids of
+    # loops rejected while inserting (only ever non-empty when held-back keyframes and their queued loops go in)
     def add_keyframe(self, kf, imu=None):
         if self.use_imu != (imu is not None):
             raise ValueError("give imu to add_keyframe exactly when the backend was made with use_imu=True")
-        if self.last_id is not None and kf.stamp <= self.stamps[self.last_id]:
+        newest = self.pending[-1][0].stamp if self.pending else self.stamps.get(self.last_id)
+        if newest is not None and kf.stamp <= newest:
             raise ValueError(f"keyframe {kf.id}: stamp {kf.stamp} is not after the newest keyframe's")
+        if self.use_imu and self.T_level is None:
+            return self._hold_back(kf, imu)
+        self._insert(kf, imu)
+        return []
+
+    # Gravity not known yet: keep the keyframe back. Once there are gravity_keyframes of them, estimate the starting gyro
+    # bias (if the start was still) and gravity, then insert them all levelled and add the loops that waited for them
+    def _hold_back(self, kf, imu):
+        held = {k.id for k, _ in self.pending}
+        if kf.id in held or (not kf.is_first and kf.prev_id not in held):
+            raise ValueError(f"keyframe {kf.id}: already added, or its previous keyframe {kf.prev_id} was not")
+        self.pending.append((kf, imu))
+        if len(self.pending) < self.gravity_keyframes:
+            return []
+        kfs = [k for k, _ in self.pending]
+        stamp, gyro, accel = imu                    # the newest IMU data covers every held-back keyframe
+        bias = still_start_gyro_bias(stamp, gyro, accel, kfs[0].stamp, kfs[1].stamp)
+        if bias is not None:
+            self.still_start_bias = bias
+            self.bias0 = gtsam.imuBias.ConstantBias(np.zeros(3), bias)
+        T0_inv = np.linalg.inv(kfs[0].T_odom_kf)
+        g_kf0 = gravity_in_frame(stamp, gyro, accel, np.array([k.stamp for k in kfs]),
+                                 [T0_inv @ k.T_odom_kf for k in kfs], self.imu_params)
+        self.T_level = np.eye(4)
+        self.T_level[:3, :3] = level_rotation(kfs[0].T_odom_kf[:3, :3] @ g_kf0)
+        for k in kfs:
+            self._insert(k, imu)
+        self.pending = []
+        queued, self.pending_loops = self.pending_loops, []
+        return self.apply(LoopUpdate(added=queued)) if queued else []
+
+    # Puts one keyframe into the graph (its odometry edge, and with use_imu its velocity, bias and IMU factors)
+    def _insert(self, kf, imu):
         graph, values = gtsam.NonlinearFactorGraph(), gtsam.Values()
         if kf.is_first:
             T0 = self.T_level @ kf.T_odom_kf if self.use_imu else kf.T_odom_kf
@@ -134,28 +200,40 @@ class IncrementalBackend:
         pim = preintegrate(*imu_between(*imu, t0, t1), self.imu_params, self.bias0)
         graph.add(gtsam.ImuFactor(X(last), V(last), X(kf.id), V(kf.id), B(last), pim))
         sq = np.sqrt(t1 - t0)
-        graph.add(gtsam.BetweenFactorConstantBias(B(last), B(kf.id), self.bias0,
+        graph.add(gtsam.BetweenFactorConstantBias(B(last), B(kf.id), gtsam.imuBias.ConstantBias(),   # expected change: none
                                                   bias_sigmas(ACCEL_RANDOM_WALK * sq, GYRO_RANDOM_WALK * sq)))
 
-    # Applies a LoopUpdate from the detector. Returns the ids of loops this backend rejected after optimizing
+    # Applies a LoopUpdate from the detector. Returns the ids of loops this backend rejected after optimizing. A loop that
+    # touches a keyframe still held back for the gravity estimate waits in pending_loops until that keyframe is in
     def apply(self, update):
-        graph = gtsam.NonlinearFactorGraph()
+        held = {k.id for k, _ in self.pending}
+        added = []
         for L in update.added:
+            in_graph = L.old_id in self.stamps and L.new_id in self.stamps
+            if not in_graph and not {L.old_id, L.new_id} <= set(self.stamps) | held:
+                raise ValueError(f"loop {L.id}: keyframe {L.old_id} or {L.new_id} was never added")
+            (added if in_graph else self.pending_loops).append(L)
+        queued_ids = {L.id for L in self.pending_loops}
+        retracted = [i for i in update.retracted if i not in queued_ids]
+        self.pending_loops = [L for L in self.pending_loops if L.id not in update.retracted]
+
+        graph = gtsam.NonlinearFactorGraph()
+        for L in added:
             noise = gtsam.noiseModel.Robust.Create(self.huber, gtsam.noiseModel.Gaussian.Covariance(L.covariance))
             graph.add(gtsam.BetweenFactorPose3(X(L.old_id), X(L.new_id), gtsam.Pose3(L.T_old_new), noise))
-        remove = [self.loops.pop(i)[0] for i in update.retracted if i in self.loops]
-        if not update.added and not remove:
+        remove = [self.loops.pop(i)[0] for i in retracted if i in self.loops]
+        if not added and not remove:
             return []
         res = self.isam.update(graph, gtsam.Values(), remove)
-        for L, idx in zip(update.added, res.getNewFactorsIndices()):
+        for L, idx in zip(added, res.getNewFactorsIndices()):
             self.loops[L.id] = (idx, L)
         for _ in range(self.settle_iters):
             self.isam.update()
         self.estimate = self.isam.calculateEstimate()
 
         # The graph-level check: a loop the rest of the graph cannot live with is taken back out
-        self.last_chi2.update({L.id: self._loop_chi2(L) for L in update.added})
-        bad = [L.id for L in update.added if self.last_chi2[L.id] > self.max_loop_chi2]
+        self.last_chi2.update({L.id: self._loop_chi2(L) for L in added})
+        bad = [L.id for L in added if self.last_chi2[L.id] > self.max_loop_chi2]
         if bad:
             self.isam.update(gtsam.NonlinearFactorGraph(), gtsam.Values(), [self.loops.pop(i)[0] for i in bad])
             self.estimate = self.isam.calculateEstimate()
