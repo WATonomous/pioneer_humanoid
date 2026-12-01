@@ -13,10 +13,15 @@ GYRO_NOISE_DENSITY = 4.16e-4   # rad/s/sqrt(Hz), as measured
 ACCEL_NOISE_DENSITY = 1.60e-3   # m/s^2/sqrt(Hz), as measured
 GYRO_RANDOM_WALK = 2.57e-6   # rad/s^2/sqrt(Hz), as measured
 
-# Accel bias random walk: the measured 1.41e-4 inflated x10 (as OpenVINS does for its D455 values). The raw value lets
-# the accel bias drift only ~0.001 m/s^2 over a whole run, so errors the model leaves out bend the trajectory instead. data/run1 end-to-start gap: VO only
-# 0.210 m, raw 0.266 m (worse than VO), x10 0.123 m, x30 0.123 m, x100 0.140 m.
-ACCEL_RANDOM_WALK = 1.41e-4 * 10   # m/s^3/sqrt(Hz)
+ACCEL_RANDOM_WALK = 1.41e-4   # m/s^3/sqrt(Hz), as measured
+
+# Allan values come from a still IMU at constant temperature; on a moving robot the IMU is worse (vibration,
+# temperature, calibration and timing errors), and the raw values made the IMU trust itself over good VO (PR #625:
+# raw values worse than VO on data/run1). So the backend inflates ALL FOUR terms by this factor. Chosen on EuRoC by
+# ATE (slam_tools/euroc_imu_sweep.py, tuned on MH_01-05 only): x1, 2, 5, 10, 20, 50 gave IMU/no-IMU error ratios of
+# 0.95, 0.67, 0.45, 0.39, 0.41, 0.46; x10 also gave the best ratio on the held-out Vicon rooms (0.65). Previously
+# only the accel random walk was inflated (x10), picked from one D455 run's end gap.
+IMU_NOISE_SCALE = 10
 
 
 # The four IMU noise terms of one sensor (continuous-time densities, as Kalibr and EuRoC's sensor.yaml give them)
@@ -33,7 +38,8 @@ class ImuNoise:
         return ImuNoise(self.gyro_noise * k, self.accel_noise * k, self.gyro_random_walk * k, self.accel_random_walk * k)
 
 
-D455_NOISE = ImuNoise(GYRO_NOISE_DENSITY, ACCEL_NOISE_DENSITY, GYRO_RANDOM_WALK, ACCEL_RANDOM_WALK)
+D455_ALLAN = ImuNoise(GYRO_NOISE_DENSITY, ACCEL_NOISE_DENSITY, GYRO_RANDOM_WALK, ACCEL_RANDOM_WALK)   # as measured
+D455_NOISE = D455_ALLAN.scaled(IMU_NOISE_SCALE)                                                     # as used
 
 INTEGRATION_SIGMA_SQ = 1e-8  # covariance added for integration error (a fudge term)
 GRAVITY = 9.81               # m/s^2

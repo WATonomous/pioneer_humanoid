@@ -31,7 +31,7 @@ from gtsam.symbol_shorthand import B, V, X
 
 from slam_core.backend.imu_fusion.gravity import gravity_in_frame, level_rotation
 from slam_core.backend.imu_fusion.imu import imu_between
-from slam_core.backend.imu_fusion.preintegration import D455_NOISE, T_CAM_IMU, make_params, preintegrate
+from slam_core.backend.imu_fusion.preintegration import D455_ALLAN, IMU_NOISE_SCALE, T_CAM_IMU, make_params, preintegrate
 from slam_core.loop_closure.gate import CHI2_6_999
 from slam_core.loop_closure.se3 import mahalanobis2, pose_error
 from slam_core.loop_closure.types import LoopUpdate
@@ -112,11 +112,12 @@ class IncrementalBackend:
     # big correction the trajectory has not finished bending; checking a loop before it settles rejects true loops.
     # use_imu: every add_keyframe then needs the IMU data. R_level (3x3) levels the graph's frame; None estimates it from
     # the first gravity_keyframes keyframes. live_imu: the IMU comes through add_imu instead (implies use_imu).
-    # imu_noise: the IMU's four noise terms (preintegration.ImuNoise); the default is our D455's Kalibr values.
+    # imu_noise: the IMU's four noise terms as measured (Allan values, preintegration.ImuNoise; default our D455's Kalibr
+    # values), all four inflated by imu_noise_scale (default IMU_NOISE_SCALE, chosen on EuRoC; see preintegration.py).
     # loop_kernel: the robust loss on loop edges, "huber" or "cauchy", with scale loop_kernel_scale.
     def __init__(self, loop_kernel="huber", loop_kernel_scale=1.345, max_loop_chi2=CHI2_6_999, relinearize_threshold=0.05,
                  settle_iters=3, use_imu=False, R_level=None, T_cam_imu=T_CAM_IMU, gravity_keyframes=4, live_imu=False,
-                 imu_noise=D455_NOISE):
+                 imu_noise=D455_ALLAN, imu_noise_scale=IMU_NOISE_SCALE):
         use_imu = use_imu or live_imu
         params = gtsam.ISAM2Params()
         params.setRelinearizeThreshold(relinearize_threshold)
@@ -154,8 +155,8 @@ class IncrementalBackend:
             if R_level is not None:
                 self.T_level = np.eye(4)
                 self.T_level[:3, :3] = np.asarray(R_level, dtype=float)
-            self.imu_noise = imu_noise
-            self.imu_params = make_params(np.asarray(T_cam_imu, dtype=float), imu_noise)
+            self.imu_noise = imu_noise.scaled(imu_noise_scale)       # the values the factors use
+            self.imu_params = make_params(np.asarray(T_cam_imu, dtype=float), self.imu_noise)
             self.bias0 = gtsam.imuBias.ConstantBias()   # starting bias: zero, or the gyro bias found while holding back
 
     # Pose of keyframe i in the graph's frame (4x4): the odom frame, levelled when the IMU is used

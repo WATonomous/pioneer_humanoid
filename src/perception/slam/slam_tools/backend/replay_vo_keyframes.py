@@ -7,7 +7,7 @@ import numpy as np
 
 from slam_core.backend import IncrementalBackend
 from slam_core.backend.imu_fusion.imu import pad_imu_start, read_imu
-from slam_core.backend.imu_fusion.preintegration import ImuNoise
+from slam_core.backend.imu_fusion.preintegration import IMU_NOISE_SCALE, ImuNoise
 from slam_core.loop_closure import LoopUpdate
 from slam_core.types.pose import to_tum
 
@@ -26,8 +26,11 @@ def main():
              "needs --imu. Default: the left IR camera calibration. Use the matching matrix if the VO ran on another camera.",
     )
     parser.add_argument("--imu-noise", type=Path,
-                        help="the IMU's noise terms as one line: gyro_noise accel_noise gyro_random_walk accel_random_walk "
-                             "(# comments allowed); needs --imu. Default: our D455's Kalibr values.")
+                        help="the IMU's noise terms as measured (Allan values), one line: gyro_noise accel_noise "
+                             "gyro_random_walk accel_random_walk (# comments allowed); needs --imu. Default: our D455's "
+                             "Kalibr values.")
+    parser.add_argument("--imu-noise-scale", type=float, default=IMU_NOISE_SCALE,
+                        help=f"inflate all four noise terms by this (default {IMU_NOISE_SCALE}, chosen on EuRoC)")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if (args.t_cam_imu or args.imu_noise) and not args.imu:
@@ -46,7 +49,7 @@ def main():
     for loop in loops:
         loops_by_new_id.setdefault(loop.new_id, []).append(loop)
 
-    options = dict(use_imu=imu is not None)
+    options = dict(use_imu=imu is not None, imu_noise_scale=args.imu_noise_scale)
     if args.t_cam_imu:
         options["T_cam_imu"] = np.loadtxt(args.t_cam_imu)
     if args.imu_noise:

@@ -54,7 +54,7 @@ def replay(task):
             by_new.setdefault(L.new_id, []).append(L)
         if use_imu:
             be = IncrementalBackend(use_imu=True, T_cam_imu=stereo_calibration(seq_dir).T_cam_imu,
-                                    imu_noise=load_imu_noise(seq_dir).scaled(scale), gravity_keyframes=gravity_kfs)
+                                    imu_noise=load_imu_noise(seq_dir), imu_noise_scale=scale, gravity_keyframes=gravity_kfs)
         else:
             be = IncrementalBackend()
         rejected = 0

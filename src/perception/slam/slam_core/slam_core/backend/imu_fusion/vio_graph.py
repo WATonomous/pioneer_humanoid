@@ -6,7 +6,7 @@ import gtsam
 from gtsam.symbol_shorthand import B, V, X   # X(i) pose, V(i) velocity, B(i) bias of keyframe i
 
 from .imu import imu_between
-from .preintegration import preintegrate, ACCEL_RANDOM_WALK, GYRO_RANDOM_WALK
+from .preintegration import preintegrate, D455_NOISE
 
 # Priors on KF0. Position and yaw are free choices (we define odom to start there), so they're pinned.
 PRIOR_TILT_SIGMA = np.radians(3.0)   # rad, roll/pitch of KF0
@@ -77,7 +77,7 @@ def solve_vio(kfs, loops, imu, params, R_odom_kf0, loop_rot=0.02, loop_trans=0.0
         # Bias can drift between keyframes: random walk grows with sqrt(time)
         sq = np.sqrt(kf.stamp - prev.stamp)
         graph.add(gtsam.BetweenFactorConstantBias(B(prev.id), B(kf.id), zero_bias,
-                                                  bias_sigmas(ACCEL_RANDOM_WALK * sq, GYRO_RANDOM_WALK * sq)))
+                                                  bias_sigmas(D455_NOISE.accel_random_walk * sq, D455_NOISE.gyro_random_walk * sq)))
 
     # Loop edges, exactly as in pose_graph.py (Huber so one wrong loop can't drag the map)
     huber = gtsam.noiseModel.mEstimator.Huber.Create(1.345)

@@ -349,3 +349,15 @@ def test_imu_start_padding():
     assert pad_imu_start(stamp, gyro, accel, 1.021)[0] is stamp             # IMU already covers it: unchanged
     with pytest.raises(ValueError):
         pad_imu_start(stamp, gyro, accel, 0.9)                              # 120 ms: too much to invent
+
+
+def test_default_noise_inflates_all_four_allan_terms():
+    # Review of PR #625: inflate all four measured noise terms, not only the accel random walk. The factor was chosen on
+    # EuRoC (preintegration.IMU_NOISE_SCALE); scale 1 gives the raw Allan values
+    from slam_core.backend.imu_fusion.preintegration import D455_ALLAN, IMU_NOISE_SCALE
+    n = IncrementalBackend(use_imu=True).imu_noise
+    raw = IncrementalBackend(use_imu=True, imu_noise_scale=1).imu_noise
+    assert raw == D455_ALLAN and IMU_NOISE_SCALE == 10
+    assert np.allclose([n.gyro_noise, n.accel_noise, n.gyro_random_walk, n.accel_random_walk],
+                       [10 * D455_ALLAN.gyro_noise, 10 * D455_ALLAN.accel_noise, 10 * D455_ALLAN.gyro_random_walk,
+                        10 * D455_ALLAN.accel_random_walk])
