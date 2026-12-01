@@ -47,13 +47,16 @@ def load_starts(args) -> list[Start]:
 
 
 def start_for(starts: list[Start], seed: int) -> Start | None:
-    """The start take `seed` takes over from (seeds cycle through `starts`), or None for a fresh take."""
+    """`resume` of take `seed`: the start it takes over from (seeds cycle through `starts`), or None for a fresh take.
+    The helpers below take that `resume` and do nothing for None, so callers need no branch."""
     return starts[seed % len(starts)] if starts else None
 
 
-def resume(sim, start: Start) -> None:
-    """Put `sim` (a TeleopSim) at `start`, with the leader already engaged at the follower's pose and grip."""
-    features.restore(sim.model, sim.data, start.state)
+def restore(sim, resume: Start | None) -> None:
+    """Put `sim` (a TeleopSim) at `resume`, with the leader already engaged at the follower's pose and grip."""
+    if resume is None:
+        return
+    features.restore(sim.model, sim.data, resume.state)
     data = sim.data
     closure = sum((data.qpos[q] - o) / (c - o) for q, o, c in zip(sim.grip_qpos, sim.grip_open, sim.grip_closed)) / len(sim.grip_qpos)
     sim.mapping.target = [float(data.qpos[q]) for q in sim.arm_qpos]
@@ -61,22 +64,22 @@ def resume(sim, start: Start) -> None:
     sim.mapping.engaged = True
 
 
-def operator_start(sim) -> dict:
-    """HumanOperator keyword arguments of a resumed take: the operator starts at the follower's pose and grip."""
-    return dict(q_start=list(sim.mapping.target), grip_start=sim.mapping.grip)
+def operator_start(sim, resume: Start | None) -> dict:
+    """HumanOperator keyword arguments: a resumed take's operator starts at the follower's pose and grip."""
+    return {} if resume is None else dict(q_start=list(sim.mapping.target), grip_start=sim.mapping.grip)
 
 
-def until_step(sim) -> int | None:
-    """The progress step at which the plan stops: the one after the step taken over (None: scene has no steps)."""
-    return None if sim.progress is None else sim.progress(sim.model, sim.data)[0] + 1
+def until_step(sim, resume: Start | None) -> int | None:
+    """The progress step at which a resumed take's plan stops: the one after the step taken over."""
+    return None if resume is None or sim.progress is None else sim.progress(sim.model, sim.data)[0] + 1
 
 
-def take_outcome(start: Start | None):
+def take_outcome(resume: Start | None):
     """recap.episode of a saved take: a successful demo (only those are saved), or a correction, whose task outcome is
     unknown: it stops once the step it took over is done."""
-    return features.episode_value(True, "demo") if start is None else features.episode_value(None, "correction")
+    return features.episode_value(True, "demo") if resume is None else features.episode_value(None, "correction")
 
 
-def take_log(start: Start | None) -> dict:
+def take_log(resume: Start | None) -> dict:
     """Takes-log fields linking a correction to the rollout frame it came from."""
-    return {} if start is None else {"resume_from": start.root, "parent_episode": start.episode, "resume_s": round(start.time, 2)}
+    return {} if resume is None else {"resume_from": resume.root, "parent_episode": resume.episode, "resume_s": round(resume.time, 2)}

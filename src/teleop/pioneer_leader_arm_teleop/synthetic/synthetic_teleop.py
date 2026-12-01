@@ -186,9 +186,9 @@ class _Recording:
 
 
 def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, on_frame=None, pace: float = 1.0,
-                start: corrections.Start | None = None):
+                resume: corrections.Start | None = None):
     """Play one synthetic take; returns (success, sim seconds, notes, the operator's style as a dict).
-    ``start``: a sim state to take over from (--resume_from); the take succeeds once it finishes that step."""
+    ``resume``: where a correction takes over (corrections.py); the take then succeeds once it finishes that step."""
     import dataclasses
 
     import numpy as np
@@ -197,19 +197,18 @@ def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, o
     from synthetic_tasks import TASKS, TaskFailed
 
     sim = TeleopSim(scene, seed)
-    if start is not None:
-        corrections.resume(sim, start)
+    corrections.restore(sim, resume)
     t0, step0 = sim.data.time, sim.progress(sim.model, sim.data)[0] if sim.progress else 0
     sim.frame_sink, sim.record_every, sim.on_frame = frame_sink, record_every, on_frame
     rng = np.random.default_rng([seed, 1])
-    op = make_operator(sim, rng, style=Style.sample(rng, pace), resume=start is not None)
+    op = make_operator(sim, rng, style=Style.sample(rng, pace), resume=resume)
     task = TASKS[scene]
     notes = []
     try:
         task.plan(op, sim.model, sim.data, notes)
     except TaskFailed as exc:
         notes.append(f"gave up: {exc}")
-    if start is None:
+    if resume is None:
         ok = bool(scene_success(scene)(sim.model, sim.data))
     else:
         ok = sim.progress(sim.model, sim.data)[0] > step0
@@ -219,9 +218,9 @@ def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, o
     return ok, sim.data.time - t0, notes, {k: round(float(v), 5) for k, v in dataclasses.asdict(op.style).items()}
 
 
-def make_operator(sim: TeleopSim, rng, style=None, resume: bool = False):
+def make_operator(sim: TeleopSim, rng, style=None, resume: corrections.Start | None = None):
     """The simulated person on `sim`'s leader: the left hand and fingers, the task's grasp pitch and null-space pull.
-    ``resume``: start the leader where the follower is (a correction), not at home, and stop after the current step."""
+    ``resume`` (a correction): start the leader where the follower is, not at home, and stop after the current step."""
     import math
 
     from human_operator import HumanOperator
@@ -230,19 +229,17 @@ def make_operator(sim: TeleopSim, rng, style=None, resume: bool = False):
     pitch, avoid = (task.grasp_pitch_deg, task.limit_avoid) if task is not None else (GRASP_PITCH_DEG, 0.0)
     pitch = float(os.environ.get("SYNTH_GRASP_PITCH_DEG", pitch))   # overrides for tuning runs
     avoid = float(os.environ.get("SYNTH_LIMIT_AVOID_GAIN", avoid))
-    start = corrections.operator_start(sim) if resume else {}
     op = HumanOperator(sim.model, lambda: sim.data, sim.tick, sim.joints, sim.home, sim.control_dt, rng, style=style,
-                       fingers=FINGERS, hand=HAND, grasp_pitch=math.radians(pitch), limit_avoid=avoid, **start)
-    if resume:
-        op.until_step = corrections.until_step(sim)
+                       fingers=FINGERS, hand=HAND, grasp_pitch=math.radians(pitch), limit_avoid=avoid, **corrections.operator_start(sim, resume))
+    op.until_step = corrections.until_step(sim, resume)
     return op
 
 
 def _probe(job):
-    scene, seed, pace, start = job
+    scene, seed, pace, resume = job
     os.environ.setdefault("MUJOCO_GL", "egl")
     t0 = time.time()
-    ok, sim_t, notes, _ = run_episode(scene, seed, pace=pace, start=start)
+    ok, sim_t, notes, _ = run_episode(scene, seed, pace=pace, resume=resume)
     return seed, ok, sim_t, time.time() - t0, notes
 
 
@@ -352,7 +349,8 @@ def main() -> None:
                     raise SystemExit(f"seed {seed} succeeded without cameras but failed on its camera replay: not deterministic")
                 print(f"[SYNTH] seed {seed}: saved ({sim_t:.1f} s, {time.time() - t0:.0f} s wall)", flush=True)
             if preview is not None:
-                run_episode(args.scene, seed, record_every=4, on_frame=preview.frame, pace=args.pace, start=corrections.start_for(args.starts, seed))
+                run_episode(args.scene, seed, record_every=4, on_frame=preview.frame, pace=args.pace,
+                            resume=corrections.start_for(args.starts, seed))
     finally:
         if preview is not None:
             preview.close()
@@ -388,19 +386,19 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     pool = ProcessPoolExecutor(max_workers=min(args.workers, 2), mp_context=multiprocessing.get_context("spawn"))
     try:
         rec = _Recording(recorder, pool, args.scene, seed, cameras)
-        start = corrections.start_for(args.starts, seed)
-        ok, sim_t, notes, style = run_episode(args.scene, seed, rec, record_every, pace=args.pace, start=start)
+        resume = corrections.start_for(args.starts, seed)
+        ok, sim_t, notes, style = run_episode(args.scene, seed, rec, record_every, pace=args.pace, resume=resume)
         rec.flush()
     finally:
         pool.shutdown(cancel_futures=True)
     if ok:
-        recorder.fill_extra(features.EPISODE, corrections.take_outcome(start))
+        recorder.fill_extra(features.EPISODE, corrections.take_outcome(resume))
         recorder.save_episode()
         recorder.wait_saved()
         with open(Path(recorder.dataset_root) / TAKES_FILE, "a") as f:
             f.write(json.dumps({"episode_index": episode, "scene": args.scene, "robot": ROBOT, "seed": seed,
                                 "pace": args.pace, "take_s": round(sim_t, 2),
-                                **corrections.take_log(start),
+                                **corrections.take_log(resume),
                                 "notes": notes, "operator": style}) + "\n")
     else:   # physics is deterministic, so this would be a bug; never save a failed take
         recorder.cancel_recording()
