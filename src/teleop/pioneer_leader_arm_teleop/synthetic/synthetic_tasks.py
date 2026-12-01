@@ -44,6 +44,51 @@ def _finish(op, rest=None) -> None:
 
 
 # ----------------------------------------------------------------------------- drawer_stow
+# A botched grasp (--fumble), like the misses an eval policy gets stuck after: the jaws close this far beside the
+# block, or this far too high over the 4 cm block.
+FUMBLE_SIDE = (0.03, 0.045)     # m
+FUMBLE_HIGH = (0.035, 0.05)     # m
+# The jaws open along y, toward the cabinet. Once the drawer has been nudged partly shut, its front panel stands beside
+# a block this close to the cabinet side (y) and the outer finger lands on the panel's top edge, so the gripper never
+# gets down to the block (and each try pushes the drawer further in). For such a block the operator first pulls the
+# drawer fully open (within FULL_OPEN_SLACK of its travel, the same "all the way" as opening it).
+NEAR_CABINET = 0.08             # m
+FULL_OPEN_SLACK = 0.012         # m
+# Varied grasps (--vary_grasp), so a policy sees a block taken many ways: the jaws off square, the hand tilted, the
+# grip off centre or high on the block, and the last descent coming in from a side. (Jaws a quarter turn round the cube
+# were tried too: with the 30 deg grasp pitch along the other axis the grasps miss, 0/30 with vs 2/30 without, N=30.)
+VARY_SKEW = 15.0                # deg, off square
+VARY_TILT = 12.0                # deg, about world Y
+VARY_SHIFT = 0.006              # m, grip point off the block centre
+VARY_HIGH = 0.012               # m, grip higher up the 4 cm block
+VARY_SIDE = (0.02, 0.05)        # m, hover this far to one side before the descent
+# Corrections (--resume_from): the operator takes over where a policy got stuck and finishes that step. Stuck states
+# seen in Pioneer-1 rollouts (eval seeds 1000-1004), and what the take-over does in each:
+#   situation           trigger (at take-over)                          behaviour
+#   stacked <colour>    a block resting on another one (in the tray)    reach it, grasp it at its own height, drop it at the
+#                                                                        free spot (drop_spot); 20 of 22 failed RECAP round-1
+#                                                                        rollouts ended with the 2nd block on the 1st
+#   holding <colour>    jaws closed / a block up off the table          open, lift clear, then as below
+#   over wrong <colour> hand within OVER_BLOCK (xy) of a block not asked   lift clear, go to the asked block, grasp
+#   over target         hand within OVER_BLOCK of the asked block          from where it is (no lift): re-centre, line the jaws up
+#                                                                        (wrist yaw) on the way down, grasp
+#   elsewhere           none of the above                               reach the asked block, grasp
+# then carry it to the drawer as usual; the take ends once that step's block is in the drawer.
+# Blocked descent: for a block beside the open drawer's front panel, at the 30 deg grasp pitch the outer finger's body
+# reaches back over the panel's top corner and lands on it (every failed take-over grasp in 19 resumed takes, rollouts
+# of step 35,095). When the descent stops this far short, the operator lifts and turns the wrist steeper for the retry.
+BLOCKED = 0.02                  # m
+BLOCKED_TILT = 30.0             # deg, extra about world Y on the retries (stuck-step completion from 65 resumed takes:
+                                # 39/65 with, 23/65 without; 45 deg: 6/19 vs 30 deg: 11/19)
+OVER_BLOCK = 0.05               # m
+HELD = 0.02                     # m, a block this far up off the table is in the hand
+CLEAR = 0.05                    # m, lift straight up this far above the blocks before moving across
+DROP_WATCH = 30                 # x 0.1 s, longest wait for a released block to settle in the drawer
+GRASP_OPEN = (0.15, 0.25)       # grip closure (0 open .. 1 shut) on the way down to a block and to let go. At 0.35-0.45 the
+                                # fingers stood 24-37 mm apart at the 30 deg grasp pitch, under the 4 cm block, and
+                                # one landed on top of it: two-block takes 23/30 -> 29/30, retries ~50 -> 2 (N=30)
+
+
 def drawer_plan(op, model, data, notes) -> None:
     import humanoid_mujoco_scenes.drawer_stow.scene as S
 
@@ -83,56 +128,169 @@ def drawer_plan(op, model, data, notes) -> None:
         raise TaskFailed("drawer stuck")
 
     op.pause(0.3, 0.8)                     # takes a moment to start after pressing S
-    start = op.follower_tcp()
+    start = op.home_tcp
+
+    def done() -> bool:                    # a correction stops once the step it took over is done
+        return op.until_step is not None and S.progress(model, data)[0] >= op.until_step
+
+    def on_block(colour) -> bool:
+        """Resting on top of another block (a policy dropped it there): centred within a block width, one block up."""
+        p = data.xpos[model.body(f"block_{colour}").id]
+        others = (data.xpos[model.body(f"block_{c}").id] for c in S._order(data) if c != colour)
+        return any(np.linalg.norm(p[:2] - q[:2]) < S.BLOCK and 0.5 * S.BLOCK < p[2] - q[2] < 1.5 * S.BLOCK for q in others)
+
+    def situation(colour) -> str:
+        """Where the policy left things, for a correction's notes (the case table above)."""
+        tool = op.follower_tcp()
+        stacked = [c for c in S._order(data) if on_block(c)]
+        if stacked:
+            return f"stacked {stacked[0]}"
+        held = [c for c in S._order(data) if not S.in_drawer(model, data, c)
+                and data.xpos[model.body(f"block_{c}").id][2] > T + S.BLOCK / 2 + HELD]
+        if held or op.grip.goal()[0] > 0.6:
+            return f"holding {held[0] if held else 'nothing'}"
+        out = [c for c in S._order(data) if not S.in_drawer(model, data, c)]
+        near = min(out, key=lambda c: np.linalg.norm(data.xpos[model.body(f"block_{c}").id][:2] - tool[:2]))
+        if np.linalg.norm(data.xpos[model.body(f"block_{near}").id][:2] - tool[:2]) > OVER_BLOCK:
+            return "elsewhere"
+        return "over target" if near == colour else f"over wrong {near}"
+
+    def take_over(colour) -> None:
+        """A correction's first moves: let go of anything held; lift clear of the blocks only when leaving a wrong
+        block or a held one. Over the target or elsewhere, grasp() goes from where the hand is."""
+        case = situation(colour)
+        notes.append(f"take over: {case}")
+        if op.grip.goal()[0] > 0.6:
+            op.set_grip(rng.uniform(*GRASP_OPEN))
+        if case in ("over target", "elsewhere") or case.startswith("stacked"):
+            return
+        tool = op.follower_tcp()
+        clear = T + S.BLOCK + op.jaw_half + CLEAR
+        if tool[2] < clear:
+            op.move((tool[0], tool[1], clear + rng.uniform(0.0, 0.02)), tol=0.02, via=True)
 
     def open_drawer():
         grab_tab()
-        slide_drawer(S.DRAWER_TRAVEL + 0.005, lambda: S.drawer_travel(model, data) >= S.DRAWER_TRAVEL - 0.012)   # all the way
+        slide_drawer(S.DRAWER_TRAVEL + 0.005, lambda: S.drawer_travel(model, data) >= S.DRAWER_TRAVEL - FULL_OPEN_SLACK)
         op.set_grip(rng.uniform(0.25, 0.4))
         op.move(op.follower_tcp() + (0, 0, 0.03), tol=0.02, via=True)   # off the tab before moving away
 
+    def nearest_drawer(colour) -> bool:
+        """Of the blocks still out, is this the one standing closest to the drawer (the cabinet is at +y)?"""
+        out = [c for c in S._order(data) if c == colour or not S.in_drawer(model, data, c)]   # it may have been knocked in
+        return colour == max(out, key=lambda c: data.xpos[model.body(f"block_{c}").id][1])
+
+    def botch():
+        """Where a botched grasp closes (--fumble): FUMBLE_SIDE off-centre, or FUMBLE_HIGH above the block."""
+        if rng.random() < 0.5:
+            a = rng.uniform(0, 2 * math.pi)
+            return np.array([math.cos(a), math.sin(a), 0.0]) * rng.uniform(*FUMBLE_SIDE)
+        return np.array([0.0, 0.0, rng.uniform(*FUMBLE_HIGH)])
+
+    def variation():
+        """A varied grasp (--vary_grasp): extra yaw (rad), tilt (deg), grip offset (m) and hover offset (m) from it."""
+        if not op.vary_grasp:
+            return 0.0, 0.0, np.zeros(3), np.zeros(3)
+        yaw = math.radians(rng.uniform(-VARY_SKEW, VARY_SKEW))
+        grip = np.array([*rng.uniform(-VARY_SHIFT, VARY_SHIFT, 2), rng.uniform(0.0, VARY_HIGH)])
+        a = rng.uniform(0, 2 * math.pi)
+        side = np.array([math.cos(a), math.sin(a), 0.0]) * rng.uniform(*VARY_SIDE)
+        return yaw, rng.uniform(-VARY_TILT, VARY_TILT), grip, side
+
+    def drawer_in_the_way(body) -> bool:
+        """A block on the table beside the cabinet while the drawer is not fully open: its front panel blocks the outer
+        finger. (A block already over the tray, e.g. stacked, is not beside the panel.)"""
+        p = data.xpos[model.body(body).id]
+        near = p[1] > S.CAB_Y[0] - NEAR_CABINET and p[2] < T + S.BLOCK
+        return near and S.drawer_travel(model, data) < S.DRAWER_TRAVEL - FULL_OPEN_SLACK
+
     def grasp(colour):
+        """Down onto the block, close, lift; if it did not come up, open and try again (up to 3 times). A drawer
+        slid partly shut beside the block is pulled fully open first. With op.fumble the first try may be botched
+        on purpose, so the take shows the miss and the regrasp."""
         body = f"block_{colour}"
+        by_drawer = " by the drawer" if nearest_drawer(colour) else ""
+        steep = 0.0
         for attempt in range(3):
+            if drawer_in_the_way(body):
+                notes.append(f"drawer in the way of {colour}: open it fully")
+                open_drawer()
             b = op.see(body)
-            yaw = op.see_yaw(body) * rng.uniform(0.4, 1.0)    # roughly lines the jaws up with the block
-            op.arc((b[0], b[1], T + S.BLOCK + op.jaw_half + 0.015), high, R=op.down(yaw), grip=rng.uniform(0.35, 0.45),
-                   tol=0.005, axes=(1, 1, 0))                                     # over the block, lined up
-            op.move((b[0], b[1], T + op.jaw_half + 0.004), tol=0.004)
+            # what the block rests on: the table, or (stacked by a policy) the block under it
+            base = T if data.xpos[model.body(body).id][2] < T + S.BLOCK else b[2] - S.BLOCK / 2
+            off = botch() if attempt == 0 and op.fumble > 0 and rng.random() < op.fumble else np.zeros(3)
+            vyaw, tilt, vgrip, side = variation()
+            off = off + vgrip
+            x, y = b[0] + off[0], b[1] + off[1]
+            yaw = op.see_yaw(body) * rng.uniform(0.4, 1.0) + vyaw    # roughly lines the jaws up with the block
+            R = op.down(yaw, tilt + steep)
+            # Already over it (a correction from a hover, or a retry): re-centre and line up on the way down, no lift.
+            # Lifting to the carrying height first taught the hovering policy to go up exactly where it should descend.
+            above = np.linalg.norm(op.follower_tcp()[:2] - b[:2]) < OVER_BLOCK
+            op.arc((x + side[0], y + side[1], base + S.BLOCK + op.jaw_half + 0.015 + off[2]), 0.0 if above else high, R=R,
+                   grip=rng.uniform(*GRASP_OPEN), tol=0.005, axes=(1, 1, 0))         # over the block, lined up
+            if op.move((x, y, base + op.jaw_half + 0.004 + off[2]), R=R, tol=0.004) > BLOCKED:   # landed on something
+                notes.append(f"blocked over {colour}: wrist steeper")
+                steep = BLOCKED_TILT
+                op.move(op.follower_tcp() + (0, 0, 0.04), tol=0.02, via=True)
+                continue
             op.set_grip(1.0)
-            op.move((b[0], b[1], T + 0.10), tol=0.02, corrections=0, axes=(0, 0, 1), via=True)   # up off the table
-            if data.xpos[model.body(body).id][2] > T + 0.03:    # it came up with the gripper
+            op.move((x, y, base + 0.10), tol=0.02, corrections=0, axes=(0, 0, 1), via=True)   # up off what it rests on
+            if data.xpos[model.body(body).id][2] > base + 0.03:    # it came up with the gripper
                 return
-            notes.append(f"regrasp {colour}")
-            op.set_grip(0.4)
+            notes.append(f"regrasp {colour}{by_drawer}")
+            op.set_grip(rng.uniform(*GRASP_OPEN))
         raise TaskFailed(f"grasp {colour}")
 
     def landed_in_drawer(colour) -> bool:
-        for _ in range(10):                # watch it drop and settle
+        # Watch it drop and settle. A block can hang in the opening jaws for over a second: after a 1 s watch, 14
+        # "missed" calls in 30 takes were blocks still in the hand or falling, which then landed in the tray and the
+        # operator went back to grasp them out of the drawer, banging and pushing it shut.
+        for _ in range(DROP_WATCH):
             op.run(0.1)
             if S.in_drawer(model, data, colour):
                 return True
         return False
 
+    def drop_spot(k) -> tuple[float, float]:
+        """Where to let go of the k-th block (drawer frame: x back from the front face, y from the tab): spots[k], or,
+        with blocks already in the tray (a policy may have put one anywhere), the spot farthest from them. At a fixed
+        spot the block landed on top of a policy-placed one in 25 of 40 corrections, then tipped out of reach."""
+        placed = [(data.xpos[model.body(f"block_{c}").id][0] - front(), data.xpos[model.body(f"block_{c}").id][1] - tab_y)
+                  for c in S._order(data) if S.in_drawer(model, data, c)]
+        if not placed:
+            return spots[k]
+        return max(spots, key=lambda s: min(math.hypot(s[0] - p[0], s[1] - p[1]) for p in placed))
+
     # 1. open
-    open_drawer()
+    if S.progress(model, data)[0] == 0:
+        open_drawer()
+    if done():
+        return
 
     # 2-4. blocks, in the announced order. Drop spots far enough back that the jaws (wider than a block) stay clear
     # of the drawer front: catching it pushes the drawer shut.
     spots = [(0.06, -0.027), (0.06, 0.027), (0.105, 0.0)]
+    if op.until_step is not None:
+        take_over(next(c for c in S._order(data) if not S.in_drawer(model, data, c)))
     for k, colour in enumerate(S._order(data)):
+        if S.in_drawer(model, data, colour):   # a correction: already stowed
+            continue
         op.glance()
         for attempt in range(3):
             if S.drawer_travel(model, data) < S.DRAWER_TRAVEL - 0.03:     # got pushed in: open it again
                 notes.append("drawer pushed in: open again")
                 open_drawer()
             grasp(colour)
-            sx = min(front() + spots[k][0], S.CAB_X - S.BLOCK / 2 - 0.012) + rng.normal(0, 0.004)   # over the open part
-            sy = tab_y + spots[k][1] + rng.normal(0, 0.003)
+            spot = drop_spot(k)
+            sx = min(front() + spot[0], S.CAB_X - S.BLOCK / 2 - 0.012) + rng.normal(0, 0.004)   # over the open part
+            sy = tab_y + spot[1] + rng.normal(0, 0.003)
             op.arc((sx, sy, T + 0.127), high, R=op.down(rng.normal(0, 0.05)), tol=0.006, land=0.75)   # over the front, in
-            op.set_grip(rng.uniform(0.35, 0.45))
+            op.set_grip(rng.uniform(*GRASP_OPEN))   # let go: as wide as for the grasp, or the block can stay wedged in the jaws
             op.move((sx, sy, T + 0.16), tol=0.03, via=True)
             if landed_in_drawer(colour):
+                if done():
+                    return
                 break
             notes.append(f"{colour} missed the drawer: again")
         else:
@@ -586,6 +744,7 @@ def matcha_plan(op, model, data, notes) -> None:
 
 TASKS: dict[str, Task] = {
     "drawer_stow": Task(drawer_plan, "put the blocks in the drawer", grasp_pitch_deg=30.0),
+    "drawer_stow_two": Task(drawer_plan, "put the blocks in the drawer", grasp_pitch_deg=30.0),
     "peg_insert": Task(peg_plan, "insert the peg into the hole", limit_avoid=0.0),   # null space hurt the insert
     "zip_tie": Task(zip_plan, "pull the zip tie tight"),
     "duplo": Task(duplo_plan, "stack the duplo bricks", grasp_pitch_deg=30.0, limit_avoid=0.02),

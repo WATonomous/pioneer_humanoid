@@ -99,9 +99,15 @@ class Style:
     overlap: float        # how early the next part of an arc starts (0: in sequence .. 1: all at once)
 
     @classmethod
-    def sample(cls, rng: np.random.Generator, pace: float = 1.0) -> "Style":
-        """A practised operator at ``pace`` 1; 0.5 is a slow, careful beginner, 1.5 brisk."""
+    def sample(cls, rng: np.random.Generator, pace: float = 1.0, clean: bool = False) -> "Style":
+        """A practised operator at ``pace`` 1; 0.5 is a slow, careful beginner, 1.5 brisk.
+
+        ``clean``: an idealised operator for smooth reference demos: no tremor, drift, wobble or misjudged positions,
+        near-perfect aim (few correction strokes) and short pauses; speed and path shape still vary per episode."""
         speed = rng.uniform(0.5, 0.8) / pace
+        if clean:
+            return cls(speed=speed, aim=0.005, react=0.15, tremor=0.0, drift=0.0, wobble_deg=0.0,
+                       hesitate=0.15 / pace, see=0.0, joint_blend=rng.uniform(0.25, 0.7), overlap=rng.uniform(0.35, 0.65))
         return cls(
             speed=speed,
             aim=min(0.1, rng.uniform(0.03, 0.06) * 0.8 / speed),   # speed-accuracy trade-off: hurried people aim worse
@@ -169,16 +175,24 @@ class HumanOperator:
                  joints: list[str], q_home, dt: float, rng: np.random.Generator, style: Style | None = None,
                  fingers: tuple[str, str] = ("left_finger_a", "left_finger_b"), hand: str = "left_link7",
                  grasp_pitch: float = GRASP_PITCH,
-                 limit_avoid: float = LIMIT_AVOID_GAIN):
+                 limit_avoid: float = LIMIT_AVOID_GAIN, q_start=None, grip_start: float = 0.0):
+        """``q_start`` / ``grip_start``: where the leader is when the operator takes over (default home, open), e.g.
+        a policy rollout's state that a correction resumes from."""
         self.m, self.observe, self._tick, self.dt, self.rng = model, observe, tick, dt, rng
         self.style = style or Style.sample(rng)
+        self.fumble = 0.0       # chance a plan botches a first grasp on purpose, for recovery demos (synthetic_teleop --fumble)
+        self.until_step = None  # a correction (synthetic_teleop --resume_from): the plan stops once progress reaches this
+        self.vary_grasp = False # plans vary how they take an object (synthetic_teleop --vary_grasp)
         self.hand = model.body(hand).id
         self.qadr = [model.joint(j).qposadr[0] for j in joints]
         self.vadr = [model.joint(j).dofadr[0] for j in joints]
         self.lim = np.array([model.jnt_range[model.joint(j).id] for j in joints])
         self.kin = mujoco.MjData(model)
-        self.q = np.array(q_home, float)                 # leader joint angles (= follower targets)
-        self.q_home = self.q.copy()
+        self.q_home = np.array(q_home, float)
+        self.kin.qpos[self.qadr] = self.q_home
+        mujoco.mj_kinematics(model, self.kin)
+        hand_home = self.kin.xpos[self.hand].copy(), self.kin.xmat[self.hand].reshape(3, 3).copy()
+        self.q = np.array(self.q_home if q_start is None else q_start, float)   # leader joint angles (= follower targets)
         self.kin.qpos[self.qadr] = self.q
         mujoco.mj_kinematics(model, self.kin)
         R = self.kin.xmat[self.hand].reshape(3, 3).copy()
@@ -204,13 +218,15 @@ class HumanOperator:
         self.R_down = (np.column_stack([fingers_down, GRASP_JAWS, np.cross(fingers_down, GRASP_JAWS)])
                        @ np.column_stack([f, a, np.cross(f, a)]).T)
         self.t = 0.0
+        self.home_tcp = hand_home[0] + hand_home[1] @ self.tcp_off
         self.pos = _Channel(self._tcp(self.kin))
-        self.rot = _Channel(np.zeros(3))                 # rotation vector, world frame, applied to R_home
-        self.grip = _Channel([0.0])
+        self.rot = _Channel(np.zeros(3))                 # rotation vector, world frame, applied to R_home (the start pose)
+        self.grip = _Channel([grip_start])
         s = self.style
+        quiet = s.tremor == 0.0 and s.drift == 0.0   # Style.sample(clean=True): no hand noise at all
         self.pos_noise = _Noise(rng, 3, s.tremor, s.drift, tau=1.5)
-        self.rot_noise = _Noise(rng, 3, math.radians(0.02), math.radians(s.wobble_deg), tau=2.0)
-        self.grip_noise = _Noise(rng, 1, 0.001, 0.005, tau=1.0)
+        self.rot_noise = _Noise(rng, 3, 0.0 if quiet else math.radians(0.02), math.radians(s.wobble_deg), tau=2.0)
+        self.grip_noise = _Noise(rng, 1, 0.0 if quiet else 0.001, 0.0 if quiet else 0.005, tau=1.0)
         self._pn, self._rn, self._gn = np.zeros(3), np.zeros(3), 0.0   # the noise as the hand last left it
         self.bends: list[tuple[float, float, np.ndarray]] = []   # (start, duration, path offsets at s = 0..1)
         self.trace: list[str] = []                       # one line per move, for debugging plans

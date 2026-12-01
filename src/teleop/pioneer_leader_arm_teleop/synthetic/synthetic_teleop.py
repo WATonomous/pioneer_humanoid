@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import multiprocessing
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -53,7 +54,7 @@ class TeleopSim:
         """``cameras``: {name: (height, width)} to render with ``render_at`` (the recording's render workers)."""
         import mujoco
         import numpy as np
-        from humanoid_mujoco_scenes import make_model, scene_progress, scene_reset, scene_step
+        from humanoid_mujoco_scenes import make_model, scene_progress, scene_reset, scene_step, scene_success
         from pioneer_humanoid import arm_8dof_params as params
         from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
 
@@ -63,7 +64,7 @@ class TeleopSim:
         self.scene = scene
         self.model = model = make_model(scene, cameras=cameras, robot=ROBOT)
         self.data = data = mujoco.MjData(model)
-        self.hook, self.progress = scene_step(scene), scene_progress(scene)
+        self.hook, self.progress, self.success = scene_step(scene), scene_progress(scene), scene_success(scene)
         self.joints = LEFT_ARM_JOINTS
         self.arm_acts = [model.actuator(j).id for j in LEFT_ARM_JOINTS]
         self.grip_acts = [model.actuator(j).id for j in LEFT_GRIPPER_JOINTS]
@@ -91,8 +92,23 @@ class TeleopSim:
         self.cameras = dict(cameras or {})
         self.renderers = {size: mujoco.Renderer(model, *size) for size in set(self.cameras.values())}
         self.record_every, self.steps = 0, 0
-        self.frame_sink = None        # frame_sink(action, state, task, extras, qpos) on every recorded frame
+        self.frame_sink = None        # frame_sink(action, state, task, extras, qpos, meta) on every recorded frame
         self.on_frame = None          # optional callback(sim) on every recorded/preview frame
+
+    def resume(self, state) -> None:
+        """Continue from a snapshot (recap sidecar, e.g. where a policy got stuck): the leader is taken to be where
+        the follower is, already engaged, so the operator takes over without a jump."""
+        from humanoid_robot_learning.recap.sidecar import restore
+        restore(self.model, self.data, state)
+        self.mapping.target = [float(self.data.qpos[q]) for q in self.arm_qpos]
+        self.mapping.grip = self.closure()
+        self.mapping.engaged = True
+
+    def closure(self) -> float:
+        """Mean finger closure, 0 open .. 1 closed."""
+        data = self.data
+        c = sum((data.qpos[q] - o) / (c - o) for q, o, c in zip(self.grip_qpos, self.grip_open, self.grip_closed)) / len(self.grip_qpos)
+        return min(max(float(c), 0.0), 1.0)
 
     def leader_angles(self, q_arm, grip: float) -> tuple[float, ...]:
         """Servo readings that LeaderMapping turns into exactly ``q_arm`` (rad) and ``grip`` (0..1)."""
@@ -108,15 +124,16 @@ class TeleopSim:
         data.ctrl[self.grip_acts] = [o + g * (c - o) for o, c in zip(self.grip_open, self.grip_closed)]
         if self.mapping.engaged and self.record_every and self.steps % self.record_every == 0:
             if self.frame_sink is not None:
+                from humanoid_robot_learning.recap.sidecar import capture
                 # Same features as mujoco_sim.py: the arm joints + mean finger closure / joint targets + leader grip.
-                closure = sum((data.qpos[q] - o) / (c - o) for q, o, c in zip(self.grip_qpos, self.grip_open, self.grip_closed)) / len(self.grip_qpos)
-                state = np.append(data.qpos[self.arm_qpos], min(max(closure, 0.0), 1.0)).astype(np.float32)
+                state = np.append(data.qpos[self.arm_qpos], self.closure()).astype(np.float32)
                 action = np.append(target, g).astype(np.float32)
                 task, extras = None, None
                 if self.progress is not None:
                     index, _, task = self.progress(model, data)
                     extras = {"subtask_index": np.array([index], dtype=np.float32)}
-                self.frame_sink(action, state, task, extras, data.qpos.copy())
+                # meta: the RECAP sidecar's snapshot of the frame (recap/sidecar.py), for the value function.
+                self.frame_sink(action, state, task, extras, data.qpos.copy(), capture(model, data, self.progress, self.success))
             if self.on_frame is not None:
                 self.on_frame(self)
         if self.hook is not None:
@@ -162,20 +179,34 @@ class _Recording:
     def __init__(self, recorder, pool, scene: str, seed: int, cameras):
         self.recorder, self.pool, self.job = recorder, pool, (scene, seed, cameras)
         self.pending = []
+        self.metas = []           # sidecar snapshot of every frame, in recording order
 
-    def __call__(self, action, state, task, extras, qpos) -> None:
+    def __call__(self, action, state, task, extras, qpos, meta) -> None:
+        self.metas.append(meta)
         self.pending.append((action, state, task, extras, self.pool.submit(_render_job, (*self.job, qpos))))
         self.drain(block=len(self.pending) > 64)   # bounded queue: images wait in the recorder, not here
 
     def drain(self, block: bool = False) -> None:
         while self.pending and (block or self.pending[0][4].done()):
-            action, state, task, extras, fut = self.pending.pop(0)
-            self.recorder.push_frame_to_buffer(action, state, fut.result(), extras=extras, task=task)
+            self._push()
             block = block and len(self.pending) > 32
 
+    def flush(self) -> None:
+        """Push every pending frame (drain(block=True) stops waiting with 32 left: a take's last ~1.3 s)."""
+        while self.pending:
+            self._push()
 
-def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, on_frame=None, pace: float = 1.0):
-    """Play one synthetic take; returns (success, sim seconds, notes, the operator's style as a dict)."""
+    def _push(self) -> None:
+        action, state, task, extras, fut = self.pending.pop(0)
+        self.recorder.push_frame_to_buffer(action, state, fut.result(), extras=extras, task=task)
+
+
+def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, on_frame=None, pace: float = 1.0,
+                clean: bool = False, operator_opts: dict | None = None, start=None):
+    """Play one synthetic take; returns (success, sim seconds, notes, the operator's style as a dict).
+    ``operator_opts``: HumanOperator attributes for demo variants (fumble, vary_grasp; see _operator_opts).
+    ``start``: a sim state to take over from (a correction, --resume_from); the take then succeeds once it finishes
+    the step it started in, and the plan stops there."""
     import dataclasses
 
     import numpy as np
@@ -184,24 +215,34 @@ def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, o
     from synthetic_tasks import TASKS, TaskFailed
 
     sim = TeleopSim(scene, seed)
+    if start is not None:
+        sim.resume(start)
+    t0, step0 = sim.data.time, sim.progress(sim.model, sim.data)[0] if sim.progress else 0
     sim.frame_sink, sim.record_every, sim.on_frame = frame_sink, record_every, on_frame
     rng = np.random.default_rng([seed, 1])
-    op = make_operator(sim, rng, style=Style.sample(rng, pace))
+    op = make_operator(sim, rng, style=Style.sample(rng, pace, clean), resume=start is not None)
+    for k, v in (operator_opts or {}).items():
+        setattr(op, k, v)
     task = TASKS[scene]
     notes = []
     try:
         task.plan(op, sim.model, sim.data, notes)
     except TaskFailed as exc:
         notes.append(f"gave up: {exc}")
-    ok = bool(scene_success(scene)(sim.model, sim.data))
+    if start is None:
+        ok = bool(scene_success(scene)(sim.model, sim.data))
+    else:
+        ok = sim.progress(sim.model, sim.data)[0] > step0
     if os.environ.get("SYNTH_TRACE"):
         print("\n".join(op.trace))
     sim.close()
-    return ok, sim.data.time, notes, {k: round(float(v), 5) for k, v in dataclasses.asdict(op.style).items()}
+    return ok, sim.data.time - t0, notes, {k: round(float(v), 5) for k, v in dataclasses.asdict(op.style).items()}
 
 
-def make_operator(sim: TeleopSim, rng, style=None):
-    """The simulated person on `sim`'s leader: the left hand and fingers, the task's grasp pitch and null-space pull."""
+def make_operator(sim: TeleopSim, rng, style=None, resume: bool = False):
+    """The simulated person on `sim`'s leader: the left hand and fingers, the task's grasp pitch and null-space pull.
+    ``resume``: take over the leader where the follower is now (a correction), not at home; the plan is told the step
+    to finish (op.until_step)."""
     import math
 
     from human_operator import HumanOperator
@@ -210,15 +251,47 @@ def make_operator(sim: TeleopSim, rng, style=None):
     pitch, avoid = (task.grasp_pitch_deg, task.limit_avoid) if task is not None else (GRASP_PITCH_DEG, 0.0)
     pitch = float(os.environ.get("SYNTH_GRASP_PITCH_DEG", pitch))   # overrides for tuning runs
     avoid = float(os.environ.get("SYNTH_LIMIT_AVOID_GAIN", avoid))
-    return HumanOperator(sim.model, lambda: sim.data, sim.tick, sim.joints, sim.home, sim.control_dt, rng, style=style,
-                         fingers=FINGERS, hand=HAND, grasp_pitch=math.radians(pitch), limit_avoid=avoid)
+    start = dict(q_start=list(sim.mapping.target), grip_start=sim.closure()) if resume else {}
+    op = HumanOperator(sim.model, lambda: sim.data, sim.tick, sim.joints, sim.home, sim.control_dt, rng, style=style,
+                       fingers=FINGERS, hand=HAND, grasp_pitch=math.radians(pitch), limit_avoid=avoid, **start)
+    if resume and sim.progress is not None:
+        op.until_step = sim.progress(sim.model, sim.data)[0] + 1
+    return op
+
+
+def _operator_opts(args) -> dict:
+    """The take's demo-variant switches, set on the operator and logged with the take."""
+    return {"fumble": args.fumble, "vary_grasp": args.vary_grasp}
+
+
+_STARTS: dict = {}
+
+
+def _starts(args) -> list[tuple[str, int, float, object]]:
+    """--resume_from: (rollouts root, episode, sim time, state) of every stalled frame (recap sidecar), in order."""
+    from humanoid_robot_learning.recap.sidecar import stalled_frames
+    key = (tuple(args.resume_from), args.resume_stall, args.resume_every)
+    if key not in _STARTS:
+        _STARTS[key] = [(root, *f) for root in args.resume_from for f in stalled_frames(root, args.resume_stall, args.resume_every)]
+        if not _STARTS[key]:
+            raise SystemExit(f"no stalled frames in {args.resume_from} (failed episodes, --resume_stall {args.resume_stall})")
+    return _STARTS[key]
+
+
+def _start(args, seed: int):
+    """The state take ``seed`` takes over from (seeds cycle through the starts), or None for a fresh take."""
+    if not args.resume_from:
+        return None
+    starts = _starts(args)
+    return starts[seed % len(starts)]
 
 
 def _probe(job):
-    scene, seed, pace = job
+    scene, seed, pace, clean, opts, start = job
     os.environ.setdefault("MUJOCO_GL", "egl")
     t0 = time.time()
-    ok, sim_t, notes, _ = run_episode(scene, seed, pace=pace)
+    ok, sim_t, notes, _ = run_episode(scene, seed, pace=pace, clean=clean, operator_opts=opts,
+                                      start=None if start is None else start[3])
     return seed, ok, sim_t, time.time() - t0, notes
 
 
@@ -256,6 +329,32 @@ def main() -> None:
     parser.add_argument("--max_tries", type=int, default=0, help="seeds to try at most (default: 3 x num_episodes)")
     parser.add_argument("--pace", type=float, default=1.0,
                         help="operator tempo: 1 a practised operator, 0.5 a slow careful beginner, 1.5 brisk")
+    parser.add_argument("--clean", action="store_true",
+                        help="idealised operator for smooth reference demos: no tremor, drift, wobble or misjudged "
+                             "positions, near-perfect aim and short pauses (human_operator.Style.sample)")
+    parser.add_argument("--max_retries", type=int, default=None,
+                        help="keep only takes with at most this many recoveries (regrasp, missed drawer, ...; the notes "
+                             "printed per seed); 0 = clean first-try takes only. Default: keep every successful take")
+    parser.add_argument("--min_retries", type=int, default=0,
+                        help="keep only takes with at least this many recoveries: 1 records recovery demos (the "
+                             "operator misses, then corrects) for training a policy to recover")
+    parser.add_argument("--retry_match", type=str, default=None,
+                        help="with --min_retries, count only recoveries whose note matches this regex, e.g. 'regrasp' "
+                             "for grasp-recovery demos, 'by the drawer|in the way' for drawer_stow's drawer-side ones")
+    parser.add_argument("--fumble", type=float, default=0.0,
+                        help="chance the operator botches a first grasp (closes off-centre or too high), sees the block "
+                             "did not come up and regrasps: recovery demos for the states a policy gets stuck in. "
+                             "drawer_stow notes the block nearest the drawer ('regrasp red by the drawer')")
+    parser.add_argument("--vary_grasp", action="store_true",
+                        help="vary how the operator takes a block (drawer_stow): jaws turned round the cube or off square, hand "
+                             "tilted, grip off centre or high, last descent from a side")
+    parser.add_argument("--resume_from", nargs="+", default=None, metavar="ROLLOUTS",
+                        help="corrections: take over from where a policy got stuck, in these RECAP rollout datasets "
+                             "(sim/evaluate.py --record; their recap/ sidecar), and finish the step it was stuck on. "
+                             "Starts are frames of failed episodes from --resume_stall s after their last progress, every "
+                             "--resume_every s; seed n takes over from start n mod (number of starts)")
+    parser.add_argument("--resume_stall", type=float, default=5.0, help="s after an episode's last progress before taking over")
+    parser.add_argument("--resume_every", type=float, default=3.0, help="s between starts within one stall")
     parser.add_argument("--preview", type=str, default=None, help="also write an mp4 of the kept takes (scene camera)")
     parser.add_argument("--self-test", action="store_true", help="check the leader math and motion model and exit")
     add_record_args(parser, task_description="")
@@ -284,13 +383,17 @@ def main() -> None:
     if want <= 0:
         return
     kept, takes = [], {}
-    jobs = [(args.scene, args.seed + i, args.pace) for i in range(tries) if args.seed + i not in done_seeds]
+    if args.resume_from:
+        print(f"[SYNTH] {len(_starts(args))} stalled states to take over from in {args.resume_from}", flush=True)
+    jobs = [(args.scene, args.seed + i, args.pace, args.clean, _operator_opts(args), _start(args, args.seed + i))
+            for i in range(tries) if args.seed + i not in done_seeds]
     ctx = multiprocessing.get_context("fork")
     with ctx.Pool(args.workers) as pool:
         for seed, ok, sim_t, wall, notes in pool.imap(_probe, jobs):
             print(f"[SYNTH] seed {seed}: {'ok  ' if ok else 'FAIL'} {sim_t:5.1f} s take ({wall:.0f} s wall)"
                   + (f"  [{'; '.join(notes)}]" if notes else ""), flush=True)
-            if ok:
+            matched = [n for n in notes if args.retry_match is None or re.search(args.retry_match, n)]
+            if ok and args.min_retries <= len(matched) and (args.max_retries is None or len([n for n in notes if not n.startswith("take over")]) <= args.max_retries):
                 kept.append(seed)
                 takes[seed] = sim_t
             if len(kept) >= want:
@@ -323,7 +426,9 @@ def main() -> None:
                     raise SystemExit(f"seed {seed} succeeded without cameras but failed on its camera replay: not deterministic")
                 print(f"[SYNTH] seed {seed}: saved ({sim_t:.1f} s, {time.time() - t0:.0f} s wall)", flush=True)
             if preview is not None:
-                run_episode(args.scene, seed, record_every=4, on_frame=preview.frame, pace=args.pace)
+                start = _start(args, seed)
+                run_episode(args.scene, seed, record_every=4, on_frame=preview.frame, pace=args.pace, clean=args.clean,
+                            operator_opts=_operator_opts(args), start=None if start is None else start[3])
     finally:
         if preview is not None:
             preview.close()
@@ -359,21 +464,41 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     pool = ProcessPoolExecutor(max_workers=min(args.workers, 2), mp_context=multiprocessing.get_context("spawn"))
     try:
         rec = _Recording(recorder, pool, args.scene, seed, cameras)
-        ok, sim_t, notes, style = run_episode(args.scene, seed, rec, record_every, pace=args.pace)
-        rec.drain(block=True)
+        start = _start(args, seed)
+        ok, sim_t, notes, style = run_episode(args.scene, seed, rec, record_every, pace=args.pace, clean=args.clean,
+                                              operator_opts=_operator_opts(args), start=None if start is None else start[3])
+        rec.flush()
     finally:
         pool.shutdown(cancel_futures=True)
     if ok:
         recorder.save_episode()
         recorder.wait_saved()
+        write_sidecar(recorder.dataset_root, episode, rec.metas, args.scene, seed, start)
         with open(Path(recorder.dataset_root) / TAKES_FILE, "a") as f:
             f.write(json.dumps({"episode_index": episode, "scene": args.scene, "robot": ROBOT, "seed": seed,
-                                "pace": args.pace, "take_s": round(sim_t, 2),
+                                "pace": args.pace, "clean": args.clean, **_operator_opts(args), "take_s": round(sim_t, 2),
+                                **({} if start is None else {"resume_from": start[0], "parent_episode": start[1],
+                                                             "resume_s": round(start[2], 2)}),
                                 "notes": notes, "operator": style}) + "\n")
     else:   # physics is deterministic, so this would be a bug; never save a failed take
         recorder.cancel_recording()
     recorder.finalize()
     result.put((ok, sim_t, notes))
+
+
+def write_sidecar(root, episode: int, metas: list, scene: str, seed: int, start) -> None:
+    """The take's RECAP sidecar (recap/sidecar.py): every frame's sim state, so the value function can read it. A fresh
+    take is a demo; a --resume_from take is a correction of the rollout it took over (forced positive in the labels),
+    truncated when it stopped after its step without finishing the task (its return is unknown: no value target)."""
+    from humanoid_robot_learning.recap.sidecar import SidecarWriter
+
+    success = bool(metas[-1].success)
+    row = dict(source="demo", scene=scene, seed=seed, success=success)
+    if start is not None:
+        root_of_parent, parent, resume_s, _ = start
+        row.update(source="correction", parent_episode=int(parent), parent_root=str(root_of_parent),
+                   resume_s=float(resume_s), truncated=not success)
+    SidecarWriter(root, episode).write(metas, **row)
 
 
 class _Preview:
