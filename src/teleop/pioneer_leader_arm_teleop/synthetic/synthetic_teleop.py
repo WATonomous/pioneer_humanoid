@@ -26,6 +26,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 _SRC = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(_SRC / "pioneer_humanoid"))
@@ -45,6 +46,14 @@ ROBOT = "8dof"   # pioneer_bimanual_arm_8dof, the only robot synthetic demos use
 # The operator's hand (the left arm's last link) and its fingers.
 HAND, FINGERS = "left_link7", ("left_finger_a", "left_finger_b")
 GRASP_PITCH_DEG = 20.0   # with no task plan (the bare scene of --self-test); a task sets its own
+
+
+class Start(NamedTuple):
+    """Where a correction (--resume_from) takes over: a recorded rollout frame of a failed episode."""
+    root: str           # the rollouts dataset
+    episode: int
+    time: float         # s into the episode
+    state: object       # its observation.sim_state
 
 
 class TeleopSim:
@@ -203,7 +212,7 @@ class _Recording:
 
 
 def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, on_frame=None, pace: float = 1.0,
-                start=None):
+                start: Start | None = None):
     """Play one synthetic take; returns (success, sim seconds, notes, the operator's style as a dict).
     ``start``: a sim state to take over from (--resume_from); the take succeeds once it finishes that step."""
     import dataclasses
@@ -215,7 +224,7 @@ def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, o
 
     sim = TeleopSim(scene, seed)
     if start is not None:
-        sim.resume(start)
+        sim.resume(start.state)
     t0, step0 = sim.data.time, sim.progress(sim.model, sim.data)[0] if sim.progress else 0
     sim.frame_sink, sim.record_every, sim.on_frame = frame_sink, record_every, on_frame
     rng = np.random.default_rng([seed, 1])
@@ -255,34 +264,26 @@ def make_operator(sim: TeleopSim, rng, style=None, resume: bool = False):
     return op
 
 
-_STARTS: dict = {}
-
-
-def _starts(args) -> list[tuple[str, int, float, object]]:
-    """--resume_from: (rollouts root, episode, sim time, state) of every stalled frame, in order."""
+def load_starts(args) -> list[Start]:
+    """--resume_from: every stalled frame of the rollouts' failed episodes, in order."""
     from humanoid_robot_learning.recap.data import stalled_frames
-    key = (tuple(args.resume_from), args.resume_stall, args.resume_every)
-    if key not in _STARTS:
-        _STARTS[key] = [(root, *f) for root in args.resume_from for f in stalled_frames(root, args.resume_stall, args.resume_every)]
-        if not _STARTS[key]:
-            raise SystemExit(f"no stalled frames in {args.resume_from} (failed episodes, --resume_stall {args.resume_stall})")
-    return _STARTS[key]
+
+    starts = [Start(root, *f) for root in args.resume_from for f in stalled_frames(root, args.resume_stall, args.resume_every)]
+    if not starts:
+        raise SystemExit(f"no stalled frames in {args.resume_from} (failed episodes, --resume_stall {args.resume_stall})")
+    return starts
 
 
-def _start(args, seed: int):
-    """The state take ``seed`` takes over from (seeds cycle through the starts), or None for a fresh take."""
-    if not args.resume_from:
-        return None
-    starts = _starts(args)
-    return starts[seed % len(starts)]
+def _start(args, seed: int) -> Start | None:
+    """The state take ``seed`` takes over from (seeds cycle through args.starts), or None for a fresh take."""
+    return args.starts[seed % len(args.starts)] if args.starts else None
 
 
 def _probe(job):
     scene, seed, pace, start = job
     os.environ.setdefault("MUJOCO_GL", "egl")
     t0 = time.time()
-    ok, sim_t, notes, _ = run_episode(scene, seed, pace=pace,
-                                      start=None if start is None else start[3])
+    ok, sim_t, notes, _ = run_episode(scene, seed, pace=pace, start=start)
     return seed, ok, sim_t, time.time() - t0, notes
 
 
@@ -355,8 +356,9 @@ def main() -> None:
     if want <= 0:
         return
     kept, takes = [], {}
-    if args.resume_from:
-        print(f"[SYNTH] {len(_starts(args))} stalled states to take over from in {args.resume_from}", flush=True)
+    args.starts = load_starts(args) if args.resume_from else []   # on args: the spawned recording processes get them too
+    if args.starts:
+        print(f"[SYNTH] {len(args.starts)} stalled states to take over from in {args.resume_from}", flush=True)
     jobs = [(args.scene, args.seed + i, args.pace, _start(args, args.seed + i))
             for i in range(tries) if args.seed + i not in done_seeds]
     ctx = multiprocessing.get_context("fork")
@@ -397,8 +399,7 @@ def main() -> None:
                     raise SystemExit(f"seed {seed} succeeded without cameras but failed on its camera replay: not deterministic")
                 print(f"[SYNTH] seed {seed}: saved ({sim_t:.1f} s, {time.time() - t0:.0f} s wall)", flush=True)
             if preview is not None:
-                start = _start(args, seed)
-                run_episode(args.scene, seed, record_every=4, on_frame=preview.frame, pace=args.pace, start=None if start is None else start[3])
+                run_episode(args.scene, seed, record_every=4, on_frame=preview.frame, pace=args.pace, start=_start(args, seed))
     finally:
         if preview is not None:
             preview.close()
@@ -435,7 +436,7 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     try:
         rec = _Recording(recorder, pool, args.scene, seed, cameras)
         start = _start(args, seed)
-        ok, sim_t, notes, style = run_episode(args.scene, seed, rec, record_every, pace=args.pace, start=None if start is None else start[3])
+        ok, sim_t, notes, style = run_episode(args.scene, seed, rec, record_every, pace=args.pace, start=start)
         rec.flush()
     finally:
         pool.shutdown(cancel_futures=True)
@@ -446,8 +447,8 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
         with open(Path(recorder.dataset_root) / TAKES_FILE, "a") as f:
             f.write(json.dumps({"episode_index": episode, "scene": args.scene, "robot": ROBOT, "seed": seed,
                                 "pace": args.pace, "take_s": round(sim_t, 2),
-                                **({} if start is None else {"resume_from": start[0], "parent_episode": start[1],
-                                                             "resume_s": round(start[2], 2)}),
+                                **({} if start is None else {"resume_from": start.root, "parent_episode": start.episode,
+                                                             "resume_s": round(start.time, 2)}),
                                 "notes": notes, "operator": style}) + "\n")
     else:   # physics is deterministic, so this would be a bug; never save a failed take
         recorder.cancel_recording()
@@ -455,11 +456,11 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     result.put((ok, sim_t, notes))
 
 
-def take_outcome(success: bool, start):
-    """recap.episode of a saved take: a demo, or a correction (--resume_from) whose outcome is unknown when it stopped
-    after its step without finishing the task."""
+def take_outcome(success: bool, start: Start | None):
+    """recap.episode of a saved take: a demo (saved only when it succeeded), or a correction (--resume_from) whose
+    outcome is unknown when it stopped after its step without finishing the task."""
     if start is None:
-        return features.episode_value(success, "demo")
+        return features.episode_value(True, "demo")
     return features.episode_value(True if success else None, "correction")
 
 
