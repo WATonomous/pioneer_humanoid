@@ -33,14 +33,14 @@ def frame_table(root: Path, max_s: float, fail_s: float, fps: int):
 
     data = read_dataset_frames(root)
     lengths = data.groupby("episode_index").size().to_dict()
-    eps = episode_table(root, lengths)
+    eps = episode_table(data)
     steps = return_steps(fps, max_s, fail_s)
     ret = np.concatenate([mc_returns(lengths[e], bool(eps.loc[e, "success"]), *steps) for e in sorted(lengths)])
     table = pd.DataFrame({"index": data["index"].to_numpy(), "episode": data["episode_index"].to_numpy(),
                           "frame": data["frame_index"].to_numpy(), "task": data["task_index"].to_numpy(), "returns": ret})
     table["source"] = table.episode.map(eps["source"]).to_numpy()
     table["success"] = table.episode.map(eps["success"]).astype(bool).to_numpy()
-    table["truncated"] = table.episode.map(eps["truncated"]).astype(bool).to_numpy()   # no return: no value target
+    table["judged"] = table.episode.map(eps["judged"]).astype(bool).to_numpy()   # unknown outcome: no value target
     order = np.argsort(table["index"].to_numpy())
     states = np.stack([np.asarray(v, np.float32) for v in data["observation.state"]])[order]
     return table.iloc[order].reset_index(drop=True), states
@@ -151,7 +151,7 @@ def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=__doc__.split("\n\n", 2)[2],
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--encoder", choices=sorted(ENCODERS), required=True)
-    p.add_argument("--dataset", required=True, help="LeRobot dataset with its recap/ sidecar (all data so far, merged)")
+    p.add_argument("--dataset", required=True, help="LeRobot dataset with the RECAP columns (all data so far, merged)")
     p.add_argument("--out", required=True, help="output folder")
     p.add_argument("--fps", type=int, default=25)
     p.add_argument("--max_s", type=float, default=40.0, help="rollout time limit (s)")
@@ -194,7 +194,7 @@ def main(argv=None) -> None:
     if not np.array_equal(table["index"].to_numpy(), np.arange(len(table))):
         raise SystemExit(f"{root}: dataset indices are not 0..N-1")
     held = VF.split_episodes(table.episode.to_numpy(), args.val_frac, args.seed)
-    full = ~table.truncated.to_numpy()
+    full = table.judged.to_numpy()
     train_idx, val_idx = np.flatnonzero(~held & full), np.flatnonzero(held & full)
     eval_idx = np.sort(np.random.default_rng(args.seed).choice(val_idx, min(EVAL_FRAMES, len(val_idx)), replace=False))
     targets = VF.two_hot(torch.as_tensor(table.returns.to_numpy(), dtype=torch.float32), VF.BINS)
