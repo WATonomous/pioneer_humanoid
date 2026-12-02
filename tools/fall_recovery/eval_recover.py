@@ -31,6 +31,7 @@ from isaaclab_tasks.utils import parse_env_cfg  # noqa: E402
 
 import humanoid_rl_tasks  # noqa: E402,F401
 from humanoid_rl_tasks.getup.agents.rsl_rl_ppo_cfg import GetupRecoverPPORunnerCfg  # noqa: E402
+from humanoid_rl_tasks.getup.mdp.terms import arm_pose_error  # noqa: E402
 from pioneer_humanoid.getup_urdf import MOTORS, SIM_MOTOR_GROUPS  # noqa: E402
 
 
@@ -56,6 +57,7 @@ def main():
 
     n, dev = args.num_envs, uenv.device
     robot = uenv.scene["robot"]
+    arm_dev = torch.zeros(1, 14, device=dev)
     for a in robot.actuators.values():
         a.effort_limit *= args.torque_scale
         a.stall *= args.torque_scale
@@ -77,6 +79,8 @@ def main():
             t_ok[new] = (k + 1) * uenv.step_dt
             ok |= new
             end = torch.where(alive, cmd.standing(), end)
+            if k == int(11.0 / uenv.step_dt):
+                arm_dev = torch.rad2deg(arm_pose_error(robot))[alive & cmd.standing()]
             if not alive.any():
                 break
     per = "  ".join(f"{c} {ok[cls == i].float().mean():6.1%}" for i, c in enumerate(("easy", "medium", "hard")))
@@ -84,6 +88,11 @@ def main():
           f"got up {ok.float().mean():6.1%} ({per}), standing at end {end.float().mean():6.1%}, "
           f"median time {t_ok[ok].median().item() if ok.any() else float('nan'):.1f} s  "
           f"[torque x{args.torque_scale:g}, speed x{args.speed_scale:g}]", flush=True)
+
+    # arm pose at 11 s, among the robots standing: the arms should hang at the sides
+    print(f"[arm] {len(arm_dev)} standing at 11 s: mean joint error {arm_dev.mean():.1f} deg, worst joint of a robot: "
+          f"median {arm_dev.amax(1).median():.1f} p90 {arm_dev.amax(1).quantile(0.9):.1f} deg, "
+          f"{(arm_dev.amax(1) < 20).float().mean():.0%} with every arm joint within 20 deg of neutral", flush=True)
 
     # usage, as a share of the motor's full peak torque / no-load speed
     torque, speed = torch.cat(torque).float(), torch.cat(speed).float()

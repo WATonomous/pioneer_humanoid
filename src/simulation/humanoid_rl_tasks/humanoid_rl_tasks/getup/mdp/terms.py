@@ -249,6 +249,23 @@ def standatgoal(env, command_name: str = "motion", sensor_name: str = "contact_f
     return g_xy * _standing_height(c, tol) * torch.exp(-(d_foot + d_tilt + d_q) / 3.0) * _fall(c)
 
 
+def arm_pose_error(robot):
+    """per arm joint (n, 14): |q - neutral|, the neutral pose being the default pose within the soft joint limits"""
+    import re
+    if not hasattr(robot, "_arm_ids"):
+        robot._arm_ids = [i for i, n in enumerate(robot.joint_names) if re.match(r"[lr]_(shoulder|upper_arm|elbow|forearm|wrist)", n)]
+    ids = robot._arm_ids
+    lim = robot.data.soft_joint_pos_limits[:, ids]
+    neutral = robot.data.default_joint_pos[:, ids].clamp(lim[..., 0], lim[..., 1])
+    return (robot.data.joint_pos[:, ids] - neutral).abs()
+
+
+def neutral_arms(env, command_name: str = "motion", tol: float = 0.2):
+    """standing: the summed arm joint angles away from the neutral pose (arms hanging at the sides)"""
+    c = _cmd(env, command_name)
+    return arm_pose_error(c.robot).sum(-1) * _standing_height(c, tol) * _fall(c)
+
+
 def upright_flat(env, command_name: str = "motion"):
     """tilt while at standing height"""
     c = _cmd(env, command_name)

@@ -222,6 +222,8 @@ class RecoverRewardsCfg(RewardsCfg):
     feet_slip = RewTerm(func=mdp.feet_slip, weight=-10.0)
     stumbling = RewTerm(func=mdp.stumbling, weight=-10.0)
     head_contact = RewTerm(func=mdp.head_contact, weight=-5.0)
+    # standing is the neutral pose: arms hanging at the sides (the standing reward's mean over all joints barely notices one arm)
+    neutral_arms = RewTerm(func=mdp.neutral_arms, weight=-2.0)
     # safety margin: use well under the motors' peak torque (and, below, no-load speed)
     torque_margin = RewTerm(func=mdp.torque_margin, weight=-10.0, params={"ratio": 0.6})
 
