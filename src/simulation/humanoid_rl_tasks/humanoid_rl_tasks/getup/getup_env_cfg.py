@@ -170,7 +170,7 @@ class EventsCfg:
         func=mdp.randomize_motors, mode="startup",
         params={"strength_range": (0.85, 1.0), "bus_voltage_range": (36.0, 49.0), "nominal_voltage": BUS_VOLTAGE,
                 # safety margin: the policy only ever gets this share of the real peak torque and no-load speed
-                "torque_margin": 0.8, "speed_margin": 0.85,
+                "torque_margin": 0.9, "speed_margin": 0.85,
                 "friction": {g: 0.5 * MOTORS[m].friction for g, (_, m, *_) in SIM_MOTOR_GROUPS.items()}})
     push = EventTerm(
         func=mdp.push_by_setting_velocity, mode="interval", interval_range_s=(5.0, 10.0),
@@ -223,7 +223,7 @@ class RecoverRewardsCfg(RewardsCfg):
     stumbling = RewTerm(func=mdp.stumbling, weight=-10.0)
     head_contact = RewTerm(func=mdp.head_contact, weight=-5.0)
     # safety margin: use well under the motors' peak torque (and, below, no-load speed)
-    torque_margin = RewTerm(func=mdp.torque_margin, weight=-10.0, params={"ratio": 0.6})
+    torque_margin = RewTerm(func=mdp.torque_margin, weight=-10.0, params={"ratio": 0.7})
 
     def __post_init__(self):
         # the paper's stage 3 disables the reference-contact terms (its planner-contact term has no counterpart here)
