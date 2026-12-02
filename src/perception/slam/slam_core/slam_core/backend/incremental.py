@@ -31,7 +31,8 @@ from gtsam.symbol_shorthand import B, V, X
 
 from slam_core.backend.imu_fusion.gravity import gravity_in_frame, level_rotation
 from slam_core.backend.imu_fusion.imu import imu_between
-from slam_core.backend.imu_fusion.preintegration import D455_ALLAN, IMU_NOISE_SCALE, T_CAM_IMU, make_params, preintegrate
+from slam_core.backend.imu_fusion.preintegration import (D455_ALLAN, IMU_NOISE_SCALE, IMU_TIME_OFFSET, T_CAM_IMU, make_params,
+                                                         preintegrate)
 from slam_core.loop_closure.gate import CHI2_6_999
 from slam_core.loop_closure.se3 import mahalanobis2, pose_error
 from slam_core.loop_closure.types import LoopUpdate
@@ -114,10 +115,12 @@ class IncrementalBackend:
     # the first gravity_keyframes keyframes. live_imu: the IMU comes through add_imu instead (implies use_imu).
     # imu_noise: the IMU's four noise terms as measured (Allan values, preintegration.ImuNoise; default our D455's Kalibr
     # values), all four inflated by imu_noise_scale (default IMU_NOISE_SCALE, chosen on EuRoC; see preintegration.py).
+    # imu_time_offset (s): added to every IMU stamp, from add_imu and from add_keyframe's imu alike, so a reading stamped
+    # s counts at camera time s + imu_time_offset (default IMU_TIME_OFFSET; see preintegration.py for the sign).
     # loop_kernel: the robust loss on loop edges, "huber" or "cauchy", with scale loop_kernel_scale.
     def __init__(self, loop_kernel="huber", loop_kernel_scale=1.345, max_loop_chi2=CHI2_6_999, relinearize_threshold=0.05,
                  settle_iters=3, use_imu=False, R_level=None, T_cam_imu=T_CAM_IMU, gravity_keyframes=4, live_imu=False,
-                 imu_noise=D455_ALLAN, imu_noise_scale=IMU_NOISE_SCALE):
+                 imu_noise=D455_ALLAN, imu_noise_scale=IMU_NOISE_SCALE, imu_time_offset=IMU_TIME_OFFSET):
         use_imu = use_imu or live_imu
         params = gtsam.ISAM2Params()
         params.setRelinearizeThreshold(relinearize_threshold)
@@ -145,6 +148,7 @@ class IncrementalBackend:
         self.still_start_bias = None
         self.start_gyro_bias_source = None     # "still", "vo" (from VO's rotations) or None (started at zero)
         self.live_imu = live_imu
+        self.imu_time_offset = float(imu_time_offset)
         self.imu_chunks = []        # live_imu: (stamp, gyro, accel) chunks as add_imu got them, joined when a keyframe needs them
         if use_imu:
             if gravity_keyframes < 3:
@@ -174,7 +178,7 @@ class IncrementalBackend:
     def add_imu(self, stamp, gyro, accel):
         if not self.live_imu:
             raise ValueError("add_imu needs IncrementalBackend(live_imu=True)")
-        stamp = np.atleast_1d(np.asarray(stamp, dtype=float))
+        stamp = np.atleast_1d(np.asarray(stamp, dtype=float)) + self.imu_time_offset
         gyro = np.asarray(gyro, dtype=float).reshape(-1, 3)
         accel = np.asarray(accel, dtype=float).reshape(-1, 3)
         if not len(stamp) == len(gyro) == len(accel):
@@ -222,6 +226,8 @@ class IncrementalBackend:
                 raise ValueError("live_imu: the IMU comes from add_imu, do not also pass it to add_keyframe")
         elif self.use_imu != (imu is not None):
             raise ValueError("give imu to add_keyframe exactly when the backend was made with use_imu=True")
+        elif imu is not None and self.imu_time_offset:
+            imu = (np.asarray(imu[0], dtype=float) + self.imu_time_offset, imu[1], imu[2])
         newest = self.pending[-1][0].stamp if self.pending else self.stamps.get(self.last_id)
         if newest is not None and kf.stamp <= newest:
             raise ValueError(f"keyframe {kf.id}: stamp {kf.stamp} is not after the newest keyframe's")

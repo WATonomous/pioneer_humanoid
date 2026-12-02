@@ -341,6 +341,35 @@ def test_streaming_rejects_bad_input(run):
     assert backend.keys() == [] and backend.pending == []
 
 
+TIME_OFFSET = 0.0028      # s, the size of our Kalibr camera-IMU offset
+
+
+@pytest.mark.parametrize("live", [False, True])
+def test_imu_time_offset_undoes_a_shifted_imu_clock(run, levelled, live):
+    # An IMU whose stamps read TIME_OFFSET early: imu_time_offset=TIME_OFFSET puts them back on the camera's clock, so
+    # the answer is the one with correct stamps; left at 0, the same data gives a different trajectory. Both the whole
+    # recording (add_keyframe) and the live buffer (add_imu) are shifted
+    stamp, gyro, accel = run["imu"]
+    early = pad_imu_start(stamp - TIME_OFFSET, gyro, accel, run["keyframes"][0].stamp - TIME_OFFSET)
+
+    def replay(offset):
+        backend = IncrementalBackend(live_imu=live, use_imu=True, imu_time_offset=offset)
+        if live:
+            backend.add_imu(*early)
+        for kf in run["keyframes"]:
+            backend.add_keyframe(kf, None if live else early)
+        return max(np.abs(backend.pose(kf.id) - levelled.pose(kf.id)).max() for kf in run["keyframes"])
+
+    assert replay(TIME_OFFSET) < 1e-6
+    assert replay(0.0) > 1e-4
+
+
+def test_imu_time_offset_defaults_to_zero_until_the_kalibr_sign_is_checked():
+    # preintegration.IMU_TIME_OFFSET: Kalibr found "about -2.8 ms", but its sign convention is not recorded in the repo
+    from slam_core.backend.imu_fusion.preintegration import IMU_TIME_OFFSET
+    assert IMU_TIME_OFFSET == 0.0 and IncrementalBackend(use_imu=True).imu_time_offset == 0.0
+
+
 def test_imu_start_padding():
     # The camera starting 20 ms before the IMU (EuRoC MH_05): the first sample is repeated back to the first keyframe
     stamp, gyro, accel = np.array([1.02, 1.025]), np.array([[1.0, 2, 3], [4, 5, 6]]), np.array([[7.0, 8, 9], [1, 2, 3]])

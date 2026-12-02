@@ -7,7 +7,7 @@ import numpy as np
 
 from slam_core.backend import IncrementalBackend
 from slam_core.backend.imu_fusion.imu import pad_imu_start, read_imu
-from slam_core.backend.imu_fusion.preintegration import IMU_NOISE_SCALE, ImuNoise
+from slam_core.backend.imu_fusion.preintegration import IMU_NOISE_SCALE, IMU_TIME_OFFSET, ImuNoise
 from slam_core.loop_closure import LoopUpdate
 from slam_core.types.pose import to_tum
 
@@ -31,10 +31,13 @@ def main():
                              "Kalibr values.")
     parser.add_argument("--imu-noise-scale", type=float, default=IMU_NOISE_SCALE,
                         help=f"inflate all four noise terms by this (default {IMU_NOISE_SCALE}, chosen on EuRoC)")
+    parser.add_argument("--imu-time-offset", type=float, default=IMU_TIME_OFFSET,
+                        help="seconds added to every IMU stamp (a reading stamped s happened at camera time s + this; "
+                             f"Kalibr's timeshift with the sign flipped). Default {IMU_TIME_OFFSET}")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if (args.t_cam_imu or args.imu_noise) and not args.imu:
-        parser.error("--t-cam-imu and --imu-noise need --imu")
+    if (args.t_cam_imu or args.imu_noise or args.imu_time_offset != IMU_TIME_OFFSET) and not args.imu:
+        parser.error("--t-cam-imu, --imu-noise and --imu-time-offset need --imu")
     imu = read_imu(args.imu) if args.imu else None   # (stamp, gyro, accel), the whole recording
 
     keyframes = load_vo_keyframes(args.keyframes, args.kf_vo)
@@ -43,13 +46,14 @@ def main():
     if imu is not None:
         # the camera can start a few ms before the IMU (or keyframes.txt's rounding puts the first keyframe a hair before
         # it): pad_imu_start covers up to 50 ms, a bigger gap raises
-        imu = pad_imu_start(*imu, keyframes[0].stamp)
+        # (in the IMU's own stamps: the backend adds the time offset after this)
+        imu = pad_imu_start(*imu, keyframes[0].stamp - args.imu_time_offset)
     loops = load_vo_loops(args.loops) if args.loops else []
     loops_by_new_id = {}
     for loop in loops:
         loops_by_new_id.setdefault(loop.new_id, []).append(loop)
 
-    options = dict(use_imu=imu is not None, imu_noise_scale=args.imu_noise_scale)
+    options = dict(use_imu=imu is not None, imu_noise_scale=args.imu_noise_scale, imu_time_offset=args.imu_time_offset)
     if args.t_cam_imu:
         options["T_cam_imu"] = np.loadtxt(args.t_cam_imu)
     if args.imu_noise:

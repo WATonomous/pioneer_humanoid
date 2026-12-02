@@ -133,7 +133,9 @@ This module handles pose-graph optimization only. It does not detect loops (that
 `slam_core.loop_closure`), consume ROS topics, publish TF, or save and reload a graph.
 For the IMU path:
 
-- The Kalibr camera-IMU time offset (about -2.8 ms) is not applied to the IMU stamps.
+- The camera-IMU time offset is supported (`imu_time_offset`, `--imu-time-offset` in the replay tool) but defaults to 0:
+  Kalibr found about -2.8 ms, and its sign convention is not recorded in the repo (see `IMU_TIME_OFFSET` in
+  `imu_fusion/preintegration.py`). On the D455 office recordings either sign moves the result by at most 1 cm and 0.1 deg.
 - Velocity and bias estimates are not exposed through a public method.
 - The noise inflation was chosen on EuRoC and checked on four D455 recordings, not tuned on the
   robot while walking.
