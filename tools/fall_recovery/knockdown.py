@@ -5,7 +5,7 @@ contact targets from the retrieval planner.
 
   window:  isaaclab.sh -p tools/fall_recovery/knockdown.py --checkpoint <model.pt> --device cpu
   video:   isaaclab.sh -p tools/fall_recovery/knockdown.py --checkpoint <model.pt> --record out.mp4 --seconds 60 --headless
-           [--single_view]
+           [--single_view] [--height 1080]
 
 The video is a 2x2 grid of cameras following the robot (front, side, back, high), or with --single_view one larger
 three-quarter view. In the window: status ball above the
@@ -20,7 +20,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--checkpoint", required=True)
 parser.add_argument("--record", default="", help="write an mp4 here instead of showing a window")
 parser.add_argument("--seconds", type=float, default=60.0, help="--record: length")
-parser.add_argument("--single_view", action="store_true", help="--record: one 1280x720 camera instead of the 2x2 grid")
+parser.add_argument("--single_view", action="store_true", help="--record: one camera instead of the 2x2 grid")
+parser.add_argument("--height", type=int, default=720, help="--record --single_view: video height (16:9)")
 parser.add_argument("--stand_s", type=float, default=2.0, help="standing this long -> throw")
 parser.add_argument("--balls", type=int, default=1, help="balls thrown at once, each from its own direction")
 parser.add_argument("--spread", type=float, default=40.0, help="deg: the balls' directions around the throw's")
@@ -88,14 +89,15 @@ def make_env():
     cfg.observations.policy.enable_corruption = False
     cfg.commands.motion.track_prob = 0.0
     cfg.episode_length_s = 1.0e6
-    # nominal motors (with their torque-speed lines), no actuation delay, no random pushes: the balls are the pushes
+    # nominal motors with the training's safety margin, no actuation delay, no random pushes: the balls are the pushes
     cfg.scene.robot = getup_cfg(delay_steps=(0, 0)).replace(prim_path="{ENV_REGEX_NS}/Robot")
-    cfg.events.motors = cfg.events.push = None
+    cfg.events.push = None
+    cfg.events.motors.params.update(strength_range=(1.0, 1.0), bus_voltage_range=(41.0, 41.0), friction=None)
     for b in range(args.balls):
         setattr(cfg.scene, f"ball_{b}", ball_cfg(b))
 
     if args.record:
-        h, w = (720, 1280) if args.single_view else (480, 640)
+        h, w = (args.height, args.height * 16 // 9) if args.single_view else (480, 640)
         for k in views():
             setattr(cfg.scene, f"cam_{k}", CameraCfg(
                 prim_path=f"{{ENV_REGEX_NS}}/Cam_{k}", update_period=0.0, height=h, width=w, data_types=["rgb"],
