@@ -1,0 +1,119 @@
+task: Isaac-Locomotion-Flat-PioneerLegOnly-v0
+checkpoint: /workspace/humanoid/lucas_outputs/policy/leg_only_flat/model_2999.pt
+step_dt: 0.02
+observation:
+- name: base_lin_vel
+  dim: 3
+  scale: null
+  clip:
+  - -100.0
+  - 100.0
+- name: base_ang_vel
+  dim: 3
+  scale: null
+  clip:
+  - -100.0
+  - 100.0
+- name: projected_gravity
+  dim: 3
+  scale: null
+  clip:
+  - -100.0
+  - 100.0
+- name: velocity_commands
+  dim: 3
+  scale: null
+  clip:
+  - -100.0
+  - 100.0
+- name: joint_pos
+  dim: 12
+  scale: null
+  clip:
+  - -100.0
+  - 100.0
+- name: joint_vel
+  dim: 12
+  scale: null
+  clip:
+  - -100.0
+  - 100.0
+- name: actions
+  dim: 12
+  scale: null
+  clip:
+  - -100.0
+  - 100.0
+- name: gait_clock
+  dim: 2
+  scale: null
+  clip:
+  - -100.0
+  - 100.0
+joint_names:
+- Hip_F_L
+- Hip_F_R
+- Hip_A_L
+- Hip_A_R
+- Hip_R_L
+- Hip_R_R
+- Knee_L
+- Knee_R
+- Ankle_P_L
+- Ankle_P_R
+- Ankle_R_L
+- Ankle_R_R
+action_scale:
+  Hip_F_L: 0.25
+  Hip_F_R: 0.25
+  Hip_A_L: 0.25
+  Hip_A_R: 0.25
+  Hip_R_L: 0.25
+  Hip_R_R: 0.25
+  Knee_L: 0.25
+  Knee_R: 0.25
+  Ankle_P_L: 0.25
+  Ankle_P_R: 0.25
+  Ankle_R_L: 0.25
+  Ankle_R_R: 0.25
+default_joint_pos:
+  Hip_F_L: 0.25
+  Hip_F_R: 0.25
+  Hip_A_L: 0.0
+  Hip_A_R: 0.0
+  Hip_R_L: 0.0
+  Hip_R_R: 0.0
+  Knee_L: -0.5
+  Knee_R: -0.5
+  Ankle_P_L: -0.25
+  Ankle_P_R: -0.25
+  Ankle_R_L: 0.0
+  Ankle_R_R: 0.0
+action_clip: null
+raw_action_clip: 10.0
+stiffness:
+  Hip_F_L: 200.0
+  Hip_F_R: 200.0
+  Hip_A_L: 150.0
+  Hip_A_R: 150.0
+  Hip_R_L: 150.0
+  Hip_R_R: 150.0
+  Knee_L: 200.0
+  Knee_R: 200.0
+  Ankle_P_L: 40.0
+  Ankle_P_R: 40.0
+  Ankle_R_L: 40.0
+  Ankle_R_R: 40.0
+damping:
+  Hip_F_L: 5.0
+  Hip_F_R: 5.0
+  Hip_A_L: 5.0
+  Hip_A_R: 5.0
+  Hip_R_L: 5.0
+  Hip_R_R: 5.0
+  Knee_L: 5.0
+  Knee_R: 5.0
+  Ankle_P_L: 2.0
+  Ankle_P_R: 2.0
+  Ankle_R_L: 2.0
+  Ankle_R_R: 2.0
