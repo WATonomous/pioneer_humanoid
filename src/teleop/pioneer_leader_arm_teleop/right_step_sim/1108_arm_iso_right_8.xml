@@ -1,0 +1,125 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="1108 Arm Iso - 8-DOF right arm">
+  <compiler angle="degree" meshdir="stl_8" inertiafromgeom="false" discardvisual="false" />
+  <option gravity="0 0 0" timestep="0.01" />
+  <visual>
+    <headlight ambient=".35 .35 .38" diffuse=".65 .65 .65" specular=".3 .3 .3" />
+  </visual>
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" width="256" height="256" rgb1=".16 .18 .21" rgb2=".20 .22 .25" />
+    <material name="floor" texture="grid" texrepeat="8 8" reflectance=".06" />
+    <mesh name="arm_4" file="arm_4.stl" inertia="shell" />
+    <mesh name="arm_6" file="arm_6.stl" inertia="shell" />
+    <mesh name="arm_7" file="arm_7.stl" inertia="shell" />
+    <mesh name="arm_8" file="arm_8.stl" inertia="shell" />
+    <mesh name="arm_9" file="arm_9.stl" inertia="shell" />
+    <mesh name="wrist_mirror_1" file="wrist_mirror_1.stl" inertia="shell" />
+    <mesh name="wrist_mirror_2" file="wrist_mirror_2.stl" inertia="shell" />
+    <mesh name="wrist_mirror_3" file="wrist_mirror_3.stl" inertia="shell" />
+    <mesh name="wrist_mirror_4" file="wrist_mirror_4.stl" inertia="shell" />
+    <mesh name="wrist_mirror_6" file="wrist_mirror_6.stl" inertia="shell" />
+    <mesh name="grip_mirror_1" file="grip_mirror_1.stl" inertia="shell" />
+    <mesh name="grip_mirror_2" file="grip_mirror_2.stl" inertia="shell" />
+    <mesh name="grip_mirror_3" file="grip_mirror_3.stl" inertia="shell" />
+    <mesh name="grip_mirror_4" file="grip_mirror_4.stl" inertia="shell" />
+    <mesh name="arm_1" file="arm_1.stl" inertia="shell" />
+    <mesh name="arm_3" file="arm_3.stl" inertia="shell" />
+    <mesh name="arm_5" file="arm_5.stl" inertia="shell" />
+    <mesh name="arm_2" file="arm_2.stl" inertia="shell" />
+    <mesh name="wrist_original_1" file="wrist_original_1.stl" inertia="shell" />
+    <mesh name="wrist_original_3" file="wrist_original_3.stl" inertia="shell" />
+    <mesh name="right_wrist_solid_5" file="right_wrist_solid_5.stl" inertia="shell" />
+    <mesh name="right_wrist_solid_6" file="right_wrist_solid_6.stl" inertia="shell" />
+    <mesh name="right_wrist_solid_7" file="right_wrist_solid_7.stl" inertia="shell" />
+    <mesh name="right_wrist_solid_8" file="right_wrist_solid_8.stl" inertia="shell" />
+    <mesh name="wrist_original_4" file="wrist_original_4.stl" inertia="shell" />
+    <mesh name="right_wrist_solid_1" file="right_wrist_solid_1.stl" inertia="shell" />
+    <mesh name="right_wrist_solid_2" file="right_wrist_solid_2.stl" inertia="shell" />
+    <mesh name="right_wrist_solid_3" file="right_wrist_solid_3.stl" inertia="shell" />
+    <mesh name="right_wrist_solid_4" file="right_wrist_solid_4.stl" inertia="shell" />
+    <mesh name="right_wrist_solid_9" file="right_wrist_solid_9.stl" inertia="shell" />
+    <mesh name="wrist_original_2" file="wrist_original_2.stl" inertia="shell" />
+    <mesh name="grip_original_1" file="grip_original_1.stl" inertia="shell" />
+    <mesh name="grip_original_2" file="grip_original_2.stl" inertia="shell" />
+    <mesh name="grip_original_3" file="grip_original_3.stl" inertia="shell" />
+    <mesh name="grip_original_4" file="grip_original_4.stl" inertia="shell" />
+  </asset>
+  <worldbody>
+    <light pos="1 -.4 1.8" dir="-.4 .2 -.8" directional="true" diffuse=".75 .75 .75" />
+    <geom name="floor" type="plane" size="2 2 .01" material="floor" />
+    <geom name="arm_4" type="mesh" mesh="arm_4" rgba=".47 .49 .52 1" contype="0" conaffinity="0" mass="0" />
+    <geom name="arm_6" type="mesh" mesh="arm_6" rgba=".47 .49 .52 1" contype="0" conaffinity="0" mass="0" />
+    <geom name="arm_7" type="mesh" mesh="arm_7" rgba=".47 .49 .52 1" contype="0" conaffinity="0" mass="0" />
+    <geom name="arm_8" type="mesh" mesh="arm_8" rgba=".47 .49 .52 1" contype="0" conaffinity="0" mass="0" />
+    <geom name="arm_9" type="mesh" mesh="arm_9" rgba=".47 .49 .52 1" contype="0" conaffinity="0" mass="0" />
+    <geom name="wrist_mirror_1" type="mesh" mesh="wrist_mirror_1" rgba=".47 .49 .52 1" contype="0" conaffinity="0" mass="0" />
+    <geom name="wrist_mirror_2" type="mesh" mesh="wrist_mirror_2" rgba=".47 .49 .52 1" contype="0" conaffinity="0" mass="0" />
+    <geom name="wrist_mirror_3" type="mesh" mesh="wrist_mirror_3" rgba=".47 .49 .52 1" contype="0" conaffinity="0" mass="0" />
+    <geom name="wrist_mirror_4" type="mesh" mesh="wrist_mirror_4" rgba=".47 .49 .52 1" contype="0" conaffinity="0" mass="0" />
+    <geom name="wrist_mirror_6" type="mesh" mesh="wrist_mirror_6" rgba=".47 .49 .52 1" contype="0" conaffinity="0" mass="0" />
+    <geom name="grip_mirror_1" type="mesh" mesh="grip_mirror_1" rgba=".47 .49 .52 1" contype="0" conaffinity="0" mass="0" />
+    <geom name="grip_mirror_2" type="mesh" mesh="grip_mirror_2" rgba=".47 .49 .52 1" contype="0" conaffinity="0" mass="0" />
+    <geom name="grip_mirror_3" type="mesh" mesh="grip_mirror_3" rgba=".47 .49 .52 1" contype="0" conaffinity="0" mass="0" />
+    <geom name="grip_mirror_4" type="mesh" mesh="grip_mirror_4" rgba=".47 .49 .52 1" contype="0" conaffinity="0" mass="0" />
+    <body name="right_link_1" pos="0 -0.163325 0.799163">
+      <inertial pos="0 0 0" mass=".1" diaginertia=".001 .001 .001" />
+      <joint name="shoulder_flexion" type="hinge" axis="0 1 0" range="-132 102" />
+      <geom name="arm_1" type="mesh" mesh="arm_1" rgba=".52 .65 .8 1" contype="0" conaffinity="0" mass="0" />
+      <body name="right_link_2" pos="0 -0.116 0">
+        <inertial pos="0 0 0" mass=".1" diaginertia=".001 .001 .001" />
+        <joint name="shoulder_abduction" type="hinge" axis="1 0 0" range="-90 20" />
+        <geom name="arm_3" type="mesh" mesh="arm_3" rgba=".52 .65 .8 1" contype="0" conaffinity="0" mass="0" />
+        <body name="right_link_3" pos="-0.007021 0 -0.116307">
+          <inertial pos="0 0 0" mass=".1" diaginertia=".001 .001 .001" />
+          <joint name="shoulder_rotation" type="hinge" axis="0 0 -1" range="-80 213.5" />
+          <geom name="arm_5" type="mesh" mesh="arm_5" rgba=".52 .65 .8 1" contype="0" conaffinity="0" mass="0" />
+          <body name="right_link_4" pos="0 0 -0.184599">
+            <inertial pos="0 0 0" mass=".1" diaginertia=".001 .001 .001" />
+            <joint name="elbow_flexion" type="hinge" axis="0 -1 0" range="-100 132.5" />
+            <geom name="arm_2" type="mesh" mesh="arm_2" rgba=".52 .65 .8 1" contype="0" conaffinity="0" mass="0" />
+            <body name="right_link_5" pos="0 -0.00225 -0.1075">
+              <inertial pos="0 0 0" mass=".1" diaginertia=".001 .001 .001" />
+              <joint name="forearm_rotation" type="hinge" axis="0 0 1" range="-248 75.4" />
+              <geom name="wrist_original_1" type="mesh" mesh="wrist_original_1" rgba=".26 .30 .35 1" contype="0" conaffinity="0" mass="0" />
+              <geom name="wrist_original_3" type="mesh" mesh="wrist_original_3" rgba=".70 .74 .77 1" contype="0" conaffinity="0" mass="0" />
+              <geom name="right_wrist_solid_5" type="mesh" mesh="right_wrist_solid_5" rgba=".52 .65 .8 1" contype="0" conaffinity="0" mass="0" />
+              <geom name="right_wrist_solid_6" type="mesh" mesh="right_wrist_solid_6" rgba=".52 .65 .8 1" contype="0" conaffinity="0" mass="0" />
+              <geom name="right_wrist_solid_7" type="mesh" mesh="right_wrist_solid_7" rgba=".52 .65 .8 1" contype="0" conaffinity="0" mass="0" />
+              <geom name="right_wrist_solid_8" type="mesh" mesh="right_wrist_solid_8" rgba=".70 .74 .77 1" contype="0" conaffinity="0" mass="0" />
+              <body name="right_link_6" pos="-7.4e-05 0 -0.05397">
+                <inertial pos="0 0 0" mass=".1" diaginertia=".001 .001 .001" />
+                <joint name="wrist_deviation" type="hinge" axis="1 0 0" range="-75 75" />
+                <geom name="wrist_original_4" type="mesh" mesh="wrist_original_4" rgba=".26 .30 .35 1" contype="0" conaffinity="0" mass="0" />
+                <geom name="right_wrist_solid_1" type="mesh" mesh="right_wrist_solid_1" rgba=".52 .65 .8 1" contype="0" conaffinity="0" mass="0" />
+                <geom name="right_wrist_solid_2" type="mesh" mesh="right_wrist_solid_2" rgba=".52 .65 .8 1" contype="0" conaffinity="0" mass="0" />
+                <geom name="right_wrist_solid_3" type="mesh" mesh="right_wrist_solid_3" rgba=".52 .65 .8 1" contype="0" conaffinity="0" mass="0" />
+                <geom name="right_wrist_solid_4" type="mesh" mesh="right_wrist_solid_4" rgba=".52 .65 .8 1" contype="0" conaffinity="0" mass="0" />
+                <geom name="right_wrist_solid_9" type="mesh" mesh="right_wrist_solid_9" rgba=".70 .74 .77 1" contype="0" conaffinity="0" mass="0" />
+                <body name="right_link_7" pos="0 0 -0.06">
+                  <inertial pos="0 0 0" mass=".1" diaginertia=".001 .001 .001" />
+                  <joint name="wrist_flexion" type="hinge" axis="0 -1 0" range="-130 130" />
+                  <geom name="wrist_original_2" type="mesh" mesh="wrist_original_2" rgba=".52 .65 .8 1" contype="0" conaffinity="0" mass="0" />
+                  <geom name="grip_original_1" type="mesh" mesh="grip_original_1" rgba=".70 .74 .77 1" contype="0" conaffinity="0" mass="0" />
+                  <geom name="grip_original_2" type="mesh" mesh="grip_original_2" rgba=".52 .65 .8 1" contype="0" conaffinity="0" mass="0" />
+                  <body name="finger_inboard_body" pos="0 0 0">
+                    <inertial pos="0 0 0" mass=".1" diaginertia=".001 .001 .001" />
+                    <joint name="finger_inboard" type="slide" axis="1 0 0" range="0 0.03" />
+                    <geom name="grip_original_3" type="mesh" mesh="grip_original_3" rgba=".70 .74 .77 1" contype="0" conaffinity="0" mass="0" />
+                  </body>
+                  <body name="finger_outboard_body" pos="0 0 0">
+                    <inertial pos="0 0 0" mass=".1" diaginertia=".001 .001 .001" />
+                    <joint name="finger_outboard" type="slide" axis="-1 0 0" range="0 0.03" />
+                    <geom name="grip_original_4" type="mesh" mesh="grip_original_4" rgba=".70 .74 .77 1" contype="0" conaffinity="0" mass="0" />
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <equality>
+    <joint joint1="finger_outboard" joint2="finger_inboard" polycoef="0 1 0 0 0" />
+  </equality>
+</mujoco>
