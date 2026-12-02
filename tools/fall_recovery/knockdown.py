@@ -88,8 +88,9 @@ def make_env():
     cfg.observations.policy.enable_corruption = False
     cfg.commands.motion.track_prob = 0.0
     cfg.episode_length_s = 1.0e6
-    # implicit PD, no actuation delay: half the per-step cost, and zero delay is within what the policy was trained on
-    cfg.scene.robot = getup_cfg().replace(prim_path="{ENV_REGEX_NS}/Robot")
+    # nominal motors (with their torque-speed lines), no actuation delay, no random pushes: the balls are the pushes
+    cfg.scene.robot = getup_cfg(delay_steps=(0, 0)).replace(prim_path="{ENV_REGEX_NS}/Robot")
+    cfg.events.motors = cfg.events.push = None
     for b in range(args.balls):
         setattr(cfg.scene, f"ball_{b}", ball_cfg(b))
 

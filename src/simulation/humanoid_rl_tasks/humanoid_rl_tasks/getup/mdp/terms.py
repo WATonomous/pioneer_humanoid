@@ -184,7 +184,8 @@ class action_rate_2nd(ManagerTermBase):
 def dof_vel_limits(env, ratio: float = 0.9):
     """sum_j min(1, [|qd_j| - ratio qd_max_j]+)"""
     a = env.scene["robot"]
-    return ((a.data.joint_vel.abs() - ratio * a.data.joint_vel_limits).clamp(min=0).clamp(max=1.0)).sum(-1)
+    # soft_joint_vel_limits: the actuators' velocity_limit, here the motors' no-load speeds
+    return ((a.data.joint_vel.abs() - ratio * a.data.soft_joint_vel_limits).clamp(min=0).clamp(max=1.0)).sum(-1)
 
 
 def contact_acc(env, command_name: str = "motion", cap: float = 1.0e4):
@@ -309,6 +310,29 @@ def randomize_joint_zero_bias(env, env_ids, asset_cfg, other_range: tuple = (-0.
     term = env.action_manager.get_term(action_name) if hasattr(env, "action_manager") else None
     if term is not None and isinstance(getattr(term, "_offset", None), torch.Tensor):
         term._offset[ids] += bias[:, term._joint_ids] if not isinstance(term._joint_ids, slice) else bias
+
+
+def randomize_motors(env, env_ids, strength_range: tuple = (0.85, 1.0), bus_voltage_range: tuple = (36.0, 49.0),
+                     nominal_voltage: float = 41.0, friction: dict | None = None):
+    """per env: the battery voltage (no-load speeds scale with it, but for the wrists' regulated rail); per env and joint:
+    torque strength (peak and stall, only down: a motor can't exceed its peak) and joint friction up to ``friction``'s
+    (group -> Nm)"""
+    a = env.scene["robot"]
+    n, dev = env.num_envs, env.device
+    ids = torch.arange(n, device=dev) if env_ids is None else env_ids
+    volts = math_utils.sample_uniform(*bus_voltage_range, (len(ids), 1), dev) / nominal_voltage
+    for name, act in a.actuators.items():
+        shape = (len(ids), act.effort_limit.shape[1])
+        if hasattr(act, "stall"):
+            s = math_utils.sample_uniform(*strength_range, shape, dev)
+            act.effort_limit[ids] *= s
+            act.stall[ids] *= s
+            if name != "wrist":
+                act.velocity_limit[ids] *= volts
+        if friction:
+            f = torch.rand(shape, device=dev) * friction[name]
+            a.write_joint_friction_coefficient_to_sim(f, joint_dynamic_friction_coeff=f, joint_ids=act.joint_indices,
+                                                      env_ids=ids)
 
 
 # ---- terminations -----------------------------------------------------------------------------------------------------

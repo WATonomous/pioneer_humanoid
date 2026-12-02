@@ -23,7 +23,7 @@ from isaaclab.terrains import TerrainImporterCfg
 from isaaclab.utils import configclass
 from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
 
-from pioneer_humanoid.getup import getup_cfg
+from pioneer_humanoid.getup import BUS_VOLTAGE, MOTORS, SIM_MOTOR_GROUPS, getup_cfg
 from pioneer_humanoid.getup_urdf import CONTACT_GROUPS
 
 from . import mdp
@@ -131,7 +131,8 @@ class TerminationsCfg:
 
 @configclass
 class EventsCfg:
-    """The paper's Table S2 dynamics randomization, sampled once per env at the start, in every stage."""
+    """The paper's Table S2 dynamics randomization, in every stage, plus motor strength, battery voltage, joint friction,
+    the other links' masses and pushes. Sampled once per env at the start (pushes: during the episode)."""
     friction = EventTerm(
         func=mdp.randomize_rigid_body_material, mode="startup",
         params={"asset_cfg": SceneEntityCfg("robot", body_names=".*"), "static_friction_range": (0.3, 1.2),
@@ -158,8 +159,20 @@ class EventsCfg:
                 "operation": "scale"})
     gains = EventTerm(
         func=mdp.randomize_actuator_gains, mode="startup",
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "stiffness_distribution_params": (0.9, 1.1),
-                "damping_distribution_params": (0.9, 1.1), "operation": "scale"})
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "stiffness_distribution_params": (0.85, 1.15),
+                "damping_distribution_params": (0.85, 1.15), "operation": "scale"})
+    other_mass = EventTerm(
+        func=mdp.randomize_rigid_body_mass, mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot", body_names=["base", "neck_link", "head", "[lr]_arm_link.*", "[lr]_forearm",
+                                                                 "[lr]_hand_.*"]),
+                "mass_distribution_params": (0.9, 1.1), "operation": "scale"})
+    motors = EventTerm(
+        func=mdp.randomize_motors, mode="startup",
+        params={"strength_range": (0.85, 1.0), "bus_voltage_range": (36.0, 49.0), "nominal_voltage": BUS_VOLTAGE,
+                "friction": {g: 0.5 * MOTORS[m].friction for g, (_, m, *_) in SIM_MOTOR_GROUPS.items()}})
+    push = EventTerm(
+        func=mdp.push_by_setting_velocity, mode="interval", interval_range_s=(5.0, 10.0),
+        params={"velocity_range": {"x": (-0.5, 0.5), "y": (-0.5, 0.5), "yaw": (-0.5, 0.5)}})
 
 
 @configclass
@@ -178,7 +191,7 @@ class GetupTrackEnvCfg(ManagerBasedRLEnvCfg):
         self.episode_length_s = 13.0                # a get-up (up to 12 s) and a little
         self.sim.render_interval = self.decimation
         self.sim.physics_material = self.scene.terrain.physics_material
-        self.sim.physx.gpu_max_rigid_patch_count = 10 * 2**15
+        self.sim.physx.gpu_max_rigid_patch_count = 20 * 2**15       # room for 8k envs
         self.scene.contact_forces.update_period = self.sim.dt
 
 
