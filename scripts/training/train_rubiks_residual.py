@@ -23,8 +23,10 @@ MAX_SECONDS = 8
 RESIDUAL_LIMIT = np.array([0.14] * 6 + [0.30], dtype=np.float32)
 TASK = "sim leader teleop demonstration"
 ROLLOUT_STEPS = 1024
-WRIST_COST_PER_CM = 0.005
-JOINT_COST_PER_RAD = 0.02
+SUCCESS_BONUS = 6.0
+MAX_SUCCESS_MOTION_COST = 0.25
+WRIST_COST_PER_CM = 0.002
+JOINT_COST_PER_RAD = 0.01
 
 
 def perturb_start(scene: SceneEnv, seed: int) -> dict:
@@ -138,7 +140,6 @@ class RubiksResidual(gym.Env):
         self.previous_joints = joints
         self.wrist_travel_cm += wrist_cm
         self.joint_travel_rad += joint_rad
-        motion_cost = self.wrist_cost_per_cm * wrist_cm + self.joint_cost_per_rad * joint_rad
         self.held = self.held + 1 / FPS if self.scene.success(self.scene.model, data) else 0.0
         success = self.held >= HOLD_S
         truncated = not success and self.steps >= FPS * MAX_SECONDS
@@ -146,16 +147,21 @@ class RubiksResidual(gym.Env):
         approach = max(self.best_approach, 1 - np.linalg.norm(self._relative_cube()) / 0.18)
         lift = max(self.best_lift, min(max(data.userdata[0], 0.0) / LIFT_MIN, 1.0))
         first_grasp = not self.grasp_seen and self._two_finger_contact()
+        motion_cost = 0.0
+        if success:
+            # Only completed pick-and-place episodes earn a motion-adjusted bonus.
+            motion_cost = min(MAX_SUCCESS_MOTION_COST, self.wrist_cost_per_cm * self.wrist_travel_cm
+                              + self.joint_cost_per_rad * self.joint_travel_rad)
         # Pay these bonuses once as the episode reaches a new best, never for repeated contact.
         reward = (0.4 * (approach - self.best_approach) + 1.5 * (lift - self.best_lift)
-                  + 0.35 * first_grasp + 6 * success - 0.002 - 0.01 * np.mean(np.square(action)) - motion_cost)
+                  + 0.35 * first_grasp + SUCCESS_BONUS * success - motion_cost - 0.002 - 0.01 * np.mean(np.square(action)))
         self.best_approach, self.best_lift = approach, lift
         self.grasp_seen |= first_grasp
         if not (success or truncated):
             self.base_action = self._act_action()
         info = {"is_success": success, "peak_lift_cm": round(float(data.userdata[0]) * 100, 2),
                 "elapsed_s": round(float(data.time), 2), "wrist_travel_cm": self.wrist_travel_cm,
-                "joint_travel_rad": self.joint_travel_rad}
+                "joint_travel_rad": self.joint_travel_rad, "motion_cost": motion_cost}
         return self._observation(), float(reward), success, truncated, info
 
     def close(self):
@@ -182,6 +188,24 @@ def score(env, model, seeds, label):
     return {"successes": successes, "trial_count": len(rows), "wilson_95": wilson(successes, len(rows)), "trials": rows}
 
 
+def prefer_checkpoint(candidate, incumbent):
+    """Favor success count, then wrist and joint travel on shared successes."""
+    if candidate["successes"] != incumbent["successes"]:
+        return candidate["successes"] > incumbent["successes"]
+
+    candidate_trials = {row["seed"]: row for row in candidate["trials"] if row["success"]}
+    incumbent_trials = {row["seed"]: row for row in incumbent["trials"] if row["success"]}
+    shared_seeds = sorted(candidate_trials.keys() & incumbent_trials.keys())
+    if not shared_seeds:
+        return False
+
+    def travel(trials):
+        return tuple(math.fsum(trials[seed][metric] for seed in shared_seeds)
+                     for metric in ("wrist_travel_cm", "joint_travel_rad"))
+
+    return travel(candidate_trials) < travel(incumbent_trials)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--policy", type=str, required=True)
@@ -190,9 +214,9 @@ def main():
     parser.add_argument("--steps", type=int, default=24576)
     parser.add_argument("--save-every", type=int, default=8192)
     parser.add_argument("--wrist-cost-per-cm", type=float, default=WRIST_COST_PER_CM,
-                        help="Reward penalty per cm of measured wrist travel (default: %(default)s)")
+                        help="Success bonus deduction per cm of measured wrist travel (default: %(default)s)")
     parser.add_argument("--joint-cost-per-rad", type=float, default=JOINT_COST_PER_RAD,
-                        help="Reward penalty per rad of total measured arm joint travel (default: %(default)s)")
+                        help="Success bonus deduction per rad of total measured arm joint travel (default: %(default)s)")
     parser.add_argument("--smoke", action="store_true", help="Run environment checks and one PPO update")
     args = parser.parse_args()
     if min(args.steps, args.save_every) < ROLLOUT_STEPS or args.steps % ROLLOUT_STEPS or args.save_every % ROLLOUT_STEPS:
@@ -233,12 +257,15 @@ def main():
 
         # Select on development seeds only; report the original benchmark and a new matched test.
         development = {}
+        best = None
         for path in checkpoints:
             candidate = PPO.load(path, device="cpu")
             development[path.name] = score(env, candidate, range(4000, 4012), f"development/{path.stem}")
-        best = max(checkpoints, key=lambda path: development[path.name]["successes"])
+            if best is None or prefer_checkpoint(development[path.name], development[best.name]):
+                best = path
         chosen = PPO.load(best, device="cpu")
         report = {"act_checkpoint": args.policy, "motion_costs": motion_costs, "selected_residual": best.name, "reference": reference,
+                  "success_bonus": SUCCESS_BONUS, "max_success_motion_cost": MAX_SUCCESS_MOTION_COST,
                   "corrected_reference": trial(env, chosen, None), "development": development, "evaluation": {}}
         for name, seeds in (("benchmark", range(2026, 2066)), ("fresh", range(8000, 8040))):
             report["evaluation"][name] = {
