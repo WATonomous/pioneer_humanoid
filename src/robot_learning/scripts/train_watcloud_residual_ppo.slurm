@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# From the repository root: sbatch scripts/training/train_watcloud_rubiks_residual.slurm <pretrained_model>
+# From the repository root: sbatch src/robot_learning/scripts/train_watcloud_residual_ppo.slurm <pretrained_model>
 #SBATCH --job-name=rubiks-residual
 #SBATCH --output=slurm-rubiks-residual-%j.out
 #SBATCH --error=slurm-rubiks-residual-%j.err
@@ -68,7 +68,7 @@ fi
 if [[ -n "${RL_JOINT_COST_PER_RAD:-}" ]]; then
   trainer_args+=(--joint-cost-per-rad "$RL_JOINT_COST_PER_RAD")
 fi
-"$PYTHON" -u scripts/training/train_rubiks_residual.py "${trainer_args[@]}" --output "$RESULTS/smoke" --smoke
-"$PYTHON" -u scripts/training/train_rubiks_residual.py "${trainer_args[@]}" --output "$RESULTS" \
+"$PYTHON" -u src/robot_learning/scripts/train_residual_ppo.py "${trainer_args[@]}" --output "$RESULTS/smoke" --smoke
+"$PYTHON" -u src/robot_learning/scripts/train_residual_ppo.py "${trainer_args[@]}" --output "$RESULTS" \
   --steps "${RL_STEPS:-24576}" --save-every "${RL_SAVE_EVERY:-8192}"
 echo "Residual models and evaluation: $RESULTS"
