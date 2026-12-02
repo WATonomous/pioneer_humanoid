@@ -176,14 +176,13 @@ downhill slopes, starting at curriculum level zero. Generator parameters are
 1–5 cm rough-height samples, 2–8 cm box offsets and slope grade 0–0.20
 (approximately 11.3° nominal maximum); these are not validated terrain limits.
 The PPO experiment is `pioneer_whole_body_rough_specialist`, with a default
-1,500-update probe budget. No trained specialist checkpoint is supplied.
+1,500-update probe budget. Pioneer Generalist v1 is supplied for playback and fine-tuning.
 
 Predictor outputs default to a unique per-config directory under that experiment.
 For a warm start, explicitly set both the PPO checkpoint and `env.load_run_dir`
 to the matching predictor source. Keep `env.log_dir` unique per run. PLAY freezes
-predictor training and defaults to the published predictor; when viewing another
-checkpoint, provide its matched predictor too. A fresh predictor still follows
-the existing 500-update bootstrap/refit schedule.
+predictor training and loads the matching predictor beside the selected checkpoint.
+A fresh predictor still follows the existing 500-update bootstrap/refit schedule.
 
 Inside the provided Isaac Docker container, from the repository root:
 
@@ -192,9 +191,9 @@ Inside the provided Isaac Docker container, from the repository root:
 rl-train --task=Isaac-Locomotion-RoughSpecialist-PioneerWholeBody-v0 \
   --headless --num_envs 1024 --max_iterations 1500 --run_name rough_probe
 
-# Preview this terrain preset using the existing, colocated published pair.
+# Play the bundled Pioneer Generalist v1 checkpoint and its frozen predictor.
 rl-play --task=Isaac-Locomotion-RoughSpecialist-PioneerWholeBody-Play-v0 \
-  --checkpoint models/pioneer_whole_body_rough_foothold/model_4500.pt \
+  --checkpoint models/pioneer_generalist_v1/model_pioneer_generalist_v1.pt \
   --num_envs 1 --real-time
 ```
 
@@ -216,6 +215,47 @@ fresh checkpoints before the first refit have no learned predictor yet.
 Local validation used a 200-update weight warm-start with a frozen matched
 predictor, followed by 500 playback steps. It verified setup/optimization health,
 not convergence or improved gait; it was not the fresh-training command above.
+
+#### Simulation reference: Pioneer Generalist v1
+
+Pioneer Generalist v1 is the evaluated checkpoint called `guarded240` in the
+benchmark logs. It uses a guarded actor update after 240 updates of downhill
+practice and runs as one policy with the frozen `foot_model_3505.pt`, without
+heading feedback. Both files are in `models/pioneer_generalist_v1/`. The checkpoint
+contains the evaluated model weights and a fresh Adam optimizer, so it can start
+a new fine-tuning run at iteration zero. It does not resume an earlier optimizer
+history, and the fresh-training command above does not reproduce these weights.
+
+In the team Isaac container, the policy had no falls in 480 matched first attempts
+across flat, bumps, boxes, uphill and downhill. Compared with the earlier `6046`
+checkpoint, it completed more straight rough routes (44/128 vs. 32/128) and more
+clean downhill turns (44/64 vs. 27/64), but fewer clean box turns (22/64 vs. 28/64).
+These are 30-second trials at a 0.5 m/s forward command. A separate 60-second
+test at 14% uphill grade found 0/32 on-route completions despite no falls. This is
+a simulation reference, not a claim of stair capability or hardware readiness.
+
+#### Fine-tune Pioneer Generalist v1
+
+From the repository root in the Isaac container, seed the experiment's run
+directory and point the new run at the bundled predictor. The two overrides keep
+that predictor active and frozen while PPO updates the policy.
+
+```bash
+seed_dir="$PWD/outputs/rl/pioneer_whole_body_rough_specialist/0000_pioneer_generalist_v1"
+mkdir -p "$seed_dir"
+cp models/pioneer_generalist_v1/model_pioneer_generalist_v1.pt "$seed_dir/"
+
+rl-train --task=Isaac-Locomotion-RoughSpecialist-PioneerWholeBody-v0 \
+  --headless --num_envs 1024 --max_iterations 200 --run_name generalist_v1_tune \
+  --resume True --load_run '^0000_pioneer_generalist_v1$' \
+  --checkpoint '^model_pioneer_generalist_v1[.]pt$' \
+  env.load_run_dir="$PWD/models/pioneer_generalist_v1" \
+  ++env.observations.policy.foothold_scan.params.train_fpm=false \
+  ++env.observations.critic.foothold_scan.params.train_fpm=false
+```
+
+To play a new checkpoint later, copy `foot_model_3505.pt` beside it so playback
+uses the same predictor.
 
 ### Flat/blind reference interface
 
