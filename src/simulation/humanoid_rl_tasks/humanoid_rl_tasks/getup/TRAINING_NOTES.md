@@ -12,14 +12,17 @@ Whole-body Pioneer, 29 DoF (fingers fixed), hips widened (Hip_F -35..140, Hip_A 
 | group | URDF (Nm) | needed (Nm) | sim limit (Nm) |
 |---|---|---|---|
 | hip_knee | 222 | 153 | 200 |
-| hip_abd | 120 | 106 | 130 |
-| hip_rot | 60 | 96 | 120 |
-| ankle | 60 | 64 | 80 |
+| hip_abd | 120 | 106 | 120 |
+| hip_rot | 120 | 96 | 120 |
+| ankle | 72 | 64 | 72 |
 | waist | 60 | 92 | 100 |
 | neck | 5 | 6 | 8 |
 | shoulder | 53 | 48 | 60 |
 | upper_arm | 22 | 44 (hits the limit) | 44 |
 | wrist | 2 | 11 | 15 |
+
+The policy was trained with hip_abd 130 and ankle 80 Nm; both were then capped at the finalized motors' peaks (AK80-64
+120, AK60-39 V3.0 72), above what the policy needs.
 
 ## Data
 
