@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Measure a gyro's scale, axis misalignment, bias and time offset against a reference that knows how the IMU turned.
 
-    python slam_tools/gyro_check.py --run data/run1                      # reference: VO keyframe rotations
-    python slam_tools/gyro_check.py --euroc ~/data/euroc/V1_01_easy      # reference: EuRoC's Vicon (independent)
-    python slam_tools/gyro_check.py --run RUNS/euroc8_V1_01_easy         # reference: VO on EuRoC (run_tum_loop.py)
+    python slam_tools/gyro_check.py data/run1                     # D455 run (vo.py output)
+    python slam_tools/gyro_check.py RUNS/euroc8_V1_01_easy        # VO on EuRoC (run_tum_loop.py output)
 
 Model: the true rate is M (raw - b) at time stamp + td. M = I + D: D's diagonal is each axis's scale error, its
 antisymmetric part is a rotation between the gyro and the frame the backend assumes (an error in T_cam_imu's rotation),
@@ -16,12 +15,13 @@ turn), a time offset with how fast it turns, a bias with time. So a check, not j
 the first half of the segments only and scored on the second half, against a bias-only fit. If M is real, it predicts
 the half it never saw better than the bias alone does.
 
-Reference rotations:
-  --run DIR    keyframes.txt (each keyframe's VO rotation from the keyframe before it; tracking gaps left out) and
-               imu.txt in DIR; T_cam_imu from DIR/t_cam_imu.txt if there is one (EuRoC runs), else --t-cam-imu, else the
-               D455 left IR calibration. Same files, frames and slicing (imu_between) as the backend.
-  --euroc DIR  EuRoC's Vicon marker poses (mav0/vicon0, Vicon rooms only), every --segment seconds. The Vicon does not
-               use the IMU, unlike state_groundtruth_estimate0 (fused with this IMU, so it would hide a scale error).
+The reference: VO's rotation of each keyframe from the keyframe before it (keyframes.txt; tracking gaps left out), with
+imu.txt from the same folder; T_cam_imu from DIR/t_cam_imu.txt if there is one (EuRoC runs), else --t-cam-imu, else the
+D455 left IR calibration. Same files, frames and slicing (imu_between) as the backend.
+
+Why not EuRoC's ground truth: state_groundtruth_estimate0 is fused with this same IMU (it would hide a scale error), and
+the Vicon's clock isn't synced to the IMU (V2_01: best offset beyond 30 ms, ~4 deg error per 1 s segment), so
+neither is a fair reference. Running the same tool on EuRoC VO is the control: a calibrated IMU should come out at M ~ I.
 """
 import argparse
 import os
@@ -35,9 +35,9 @@ sys.path.insert(0, os.path.join(HERE, "..", "slam_core"))
 
 from slam_core.backend.imu_fusion.imu import imu_between, read_imu  # noqa: E402
 from slam_core.backend.imu_fusion.preintegration import T_CAM_IMU  # noqa: E402
-from slam_core.types.pose import from_tum, quat_to_rot  # noqa: E402
+from slam_core.types.pose import from_tum  # noqa: E402
 
-MAX_SEGMENT = 1.5         # s: longer keyframe gaps are left out (--euroc: 1.5 x --segment)
+MAX_SEGMENT = 1.5         # s: longer keyframe gaps are left out (padding every segment to the longest costs time)
 HUBER_K = 1.345           # Huber threshold, in robust standard deviations of the segment residual
 TD_GRID = np.arange(-0.030, 0.0301, 0.0025)   # s, time offsets tried
 
@@ -58,33 +58,6 @@ def vo_segments(run_dir, T_cam_imu):
         R_cam = from_tum(v[3:10])[:3, :3]                      # T_prev_kf: VO's own measurement, not the odom chain
         segs.append((stamps[prev], t, R_ci.T @ R_cam @ R_ci))
     return segs
-
-
-def vicon_segments(seq_dir, step):
-    from slam_core.io.euroc import _T_BS, _mav0, _rows, read_sensor_yaml
-    mav = _mav0(seq_dir)
-    if not os.path.isdir(os.path.join(mav, "vicon0")):
-        raise SystemExit(f"{seq_dir}: no vicon0 (only the Vicon rooms V1_*, V2_* have one)")
-    R_BS = _T_BS(read_sensor_yaml(os.path.join(mav, "vicon0", "sensor.yaml")))[:3, :3]   # marker frame in the body (IMU)
-    rows = np.array(_rows(os.path.join(mav, "vicon0", "data.csv")), dtype=float)
-    t = rows[:, 0] * 1e-9
-    R_w_marker = [quat_to_rot([qx, qy, qz, qw]) for qw, qx, qy, qz in rows[:, 4:8]]
-    picks = [0]
-    for i in range(1, len(t)):
-        if t[i] - t[picks[-1]] >= step - 1e-6:
-            picks.append(i)
-    segs = []
-    for a, b in zip(picks[:-1], picks[1:]):
-        if t[b] - t[a] > step * 1.5:            # a dropout in the Vicon
-            continue
-        R_marker = R_w_marker[a].T @ R_w_marker[b]
-        segs.append((t[a], t[b], R_BS @ R_marker @ R_BS.T))   # R_w_B = R_w_marker R_BS^T
-    return segs
-
-
-def euroc_imu(seq_dir):
-    from slam_core.io.euroc import load_imu
-    return load_imu(seq_dir)
 
 
 # --- the fit ---
@@ -168,27 +141,17 @@ FULL = np.ones(12, bool)
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    src = ap.add_mutually_exclusive_group(required=True)
-    src.add_argument("--run", help="VO output folder (keyframes.txt, imu.txt)")
-    src.add_argument("--euroc", help="EuRoC sequence folder with mav0/vicon0")
-    ap.add_argument("--t-cam-imu", help="4x4 text file; default DIR/t_cam_imu.txt, else the D455 left IR calibration")
-    ap.add_argument("--segment", type=float, default=0.5, help="--euroc: seconds per Vicon segment")
+    ap.add_argument("run", help="VO output folder (keyframes.txt, imu.txt)")
+    ap.add_argument("--t-cam-imu", help="4x4 text file; default RUN/t_cam_imu.txt, else the D455 left IR calibration")
     ap.add_argument("--td", type=float, help="use this time offset (s) instead of searching for one")
     args = ap.parse_args()
 
-    if args.run:
-        tci_path = args.t_cam_imu or os.path.join(args.run, "t_cam_imu.txt")
-        T_cam_imu = np.loadtxt(tci_path) if os.path.exists(tci_path) else T_CAM_IMU
-        segs = vo_segments(args.run, T_cam_imu)
-        imu = read_imu(os.path.join(args.run, "imu.txt"))
-        print(f"reference: VO keyframe rotations, {args.run} (T_cam_imu: "
-              f"{tci_path if os.path.exists(tci_path) else 'D455 left IR default'})")
-    else:
-        global MAX_SEGMENT
-        MAX_SEGMENT = max(MAX_SEGMENT, 1.5 * args.segment)
-        segs = vicon_segments(os.path.expanduser(args.euroc), args.segment)
-        imu = euroc_imu(os.path.expanduser(args.euroc))
-        print(f"reference: Vicon, {args.euroc}, {args.segment} s segments")
+    tci_path = args.t_cam_imu or os.path.join(args.run, "t_cam_imu.txt")
+    T_cam_imu = np.loadtxt(tci_path) if os.path.exists(tci_path) else T_CAM_IMU
+    segs = vo_segments(args.run, T_cam_imu)
+    imu = read_imu(os.path.join(args.run, "imu.txt"))
+    print(f"reference: VO keyframe rotations, {args.run} (T_cam_imu: "
+          f"{tci_path if os.path.exists(tci_path) else 'D455 left IR default'})")
 
     def prepare(td):
         G, DT, keep = slice_segments(imu, segs, td)
@@ -236,7 +199,7 @@ def main():
     print(f"\nbias b (rad/s):        {np.array2string(xf[9:], precision=5)}  +- {np.array2string(sd[9:], precision=5)}")
     print(f"  (bias-only fit:      {np.array2string(xb[9:], precision=5)})")
     print("scale error per axis (%): " + "   ".join(f"{a}: {100 * D[i, i]:+.3f} +- {100 * Dsd[i, i]:.3f}"
-                                                   for i, a in enumerate("xyz")))
+                                                    for i, a in enumerate("xyz")))
     print("  heading error per 360 deg turn about that axis (deg): "
           + "   ".join(f"{a}: {360 * D[i, i]:+.2f}" for i, a in enumerate("xyz")))
     theta = np.array([skew[2, 1], skew[0, 2], skew[1, 0]])
