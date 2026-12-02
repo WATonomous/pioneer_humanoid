@@ -74,6 +74,57 @@ from isaaclab_tasks.utils import get_checkpoint_path, parse_env_cfg
 installed_rsl_rl_version = metadata.version("rsl-rl-lib")
 
 
+def export_policy_meta(env, agent_cfg, task: str, checkpoint: str, path: str) -> None:
+    """policy_meta.yaml beside policy.onnx: what the real-robot deploy needs and the .onnx lacks
+    (src/interfacing/can/scripts/policy_deploy.py, issue #626). Read from the live env, not the cfg."""
+    import yaml
+
+    base = env.unwrapped
+    obs_mgr = base.observation_manager
+    term = base.action_manager.get_term("joint_pos")
+    robot = base.scene["robot"]
+    joints = list(term._joint_names)
+    if joints != list(robot.joint_names):
+        raise RuntimeError(f"action joints {joints} != articulation joints {robot.joint_names}: "
+                           "joint_pos / joint_vel observations would be in another order")
+
+    def per_joint(x):
+        if isinstance(x, (int, float)):
+            return {j: float(x) for j in joints}
+        return {j: float(v) for j, v in zip(joints, x[0].tolist())}
+
+    clip = getattr(term, "_clip", None)
+    action_clip = None
+    if clip is not None:
+        action_clip = {j: [float(lo), float(hi)] for j, (lo, hi) in zip(joints, clip[0].tolist())
+                       if lo > -float("inf") or hi < float("inf")} or None
+    ids = [robot.joint_names.index(j) for j in joints]
+    meta = {
+        "task": task,
+        "checkpoint": os.path.abspath(checkpoint),
+        "step_dt": float(base.step_dt),
+        "observation": [
+            {"name": n, "dim": int(d[-1]),
+             "scale": None if c.scale is None else (float(c.scale) if isinstance(c.scale, (int, float)) else "non-scalar"),
+             "clip": [float(v) for v in c.clip] if c.clip else None}
+            for n, d, c in zip(obs_mgr.active_terms["policy"], obs_mgr.group_obs_term_dim["policy"],
+                               obs_mgr._group_obs_term_cfgs["policy"])
+        ],
+        "joint_names": joints,
+        # target = default_joint_pos + action_scale * action, then action_clip (rad)
+        "action_scale": per_joint(term._scale),
+        "default_joint_pos": per_joint(term._offset),
+        "action_clip": action_clip,
+        "raw_action_clip": agent_cfg.clip_actions,  # rsl_rl clamps the raw action to +- this first
+        # nominal gains: joint_stiffness / joint_damping carry the per-reset randomisation
+        "stiffness": {j: float(robot.data.default_joint_stiffness[0, i]) for j, i in zip(joints, ids)},
+        "damping": {j: float(robot.data.default_joint_damping[0, i]) for j, i in zip(joints, ids)},
+    }
+    with open(path, "w", encoding="utf-8") as f:
+        yaml.safe_dump(meta, f, sort_keys=False)
+    print(f"[INFO] policy meta -> {path}")
+
+
 def main():
     """Play with RSL-RL agent."""
     task_name = args_cli.task.split(":")[-1]
@@ -178,6 +229,13 @@ def main():
             normalizer = None
         export_policy_as_jit(policy_nn, normalizer=normalizer, path=export_model_dir, filename="policy.pt")
         export_policy_as_onnx(policy_nn, normalizer=normalizer, path=export_model_dir, filename="policy.onnx")
+    meta_path = os.path.join(export_model_dir, "policy_meta.yaml")
+    if os.path.exists(meta_path):
+        os.remove(meta_path)  # never leave an old one beside the new policy.onnx
+    try:
+        export_policy_meta(env, agent_cfg, train_task_name, resume_path, meta_path)
+    except Exception as e:  # not every task has a "joint_pos" action on a "robot"; play on regardless
+        print(f"[WARN] no policy_meta.yaml: {e}")
 
     dt = env.unwrapped.step_dt
 
