@@ -169,6 +169,8 @@ class EventsCfg:
     motors = EventTerm(
         func=mdp.randomize_motors, mode="startup",
         params={"strength_range": (0.85, 1.0), "bus_voltage_range": (36.0, 49.0), "nominal_voltage": BUS_VOLTAGE,
+                # safety margin: the policy only ever gets this share of the real peak torque and no-load speed
+                "torque_margin": 0.8, "speed_margin": 0.85,
                 "friction": {g: 0.5 * MOTORS[m].friction for g, (_, m, *_) in SIM_MOTOR_GROUPS.items()}})
     push = EventTerm(
         func=mdp.push_by_setting_velocity, mode="interval", interval_range_s=(5.0, 10.0),
@@ -220,6 +222,8 @@ class RecoverRewardsCfg(RewardsCfg):
     feet_slip = RewTerm(func=mdp.feet_slip, weight=-10.0)
     stumbling = RewTerm(func=mdp.stumbling, weight=-10.0)
     head_contact = RewTerm(func=mdp.head_contact, weight=-5.0)
+    # safety margin: use well under the motors' peak torque (and, below, no-load speed)
+    torque_margin = RewTerm(func=mdp.torque_margin, weight=-10.0, params={"ratio": 0.6})
 
     def __post_init__(self):
         # the paper's stage 3 disables the reference-contact terms (its planner-contact term has no counterpart here)
@@ -232,6 +236,8 @@ class RecoverRewardsCfg(RewardsCfg):
         self.action_rate_2nd.weight = -0.25
         self.contact_acc.weight = -0.05
         self.joint_torque.weight = -5.0e-5
+        self.dof_vel_limits.weight = -5.0
+        self.dof_vel_limits.params = {"ratio": 0.7}
 
 
 @configclass

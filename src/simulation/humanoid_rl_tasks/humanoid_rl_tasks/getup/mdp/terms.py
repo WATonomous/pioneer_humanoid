@@ -188,6 +188,12 @@ def dof_vel_limits(env, ratio: float = 0.9):
     return ((a.data.joint_vel.abs() - ratio * a.data.soft_joint_vel_limits).clamp(min=0).clamp(max=1.0)).sum(-1)
 
 
+def torque_margin(env, ratio: float = 0.6):
+    """summed share of each motor's peak torque used beyond ``ratio``"""
+    a = env.scene["robot"]
+    return (a.data.applied_torque.abs() / a.data.joint_effort_limits - ratio).clamp(min=0).sum(-1)
+
+
 def contact_acc(env, command_name: str = "motion", cap: float = 1.0e4):
     """summed contact-group accelerations, capped"""
     c = _cmd(env, command_name)
@@ -313,10 +319,12 @@ def randomize_joint_zero_bias(env, env_ids, asset_cfg, other_range: tuple = (-0.
 
 
 def randomize_motors(env, env_ids, strength_range: tuple = (0.85, 1.0), bus_voltage_range: tuple = (36.0, 49.0),
-                     nominal_voltage: float = 41.0, friction: dict | None = None):
+                     nominal_voltage: float = 41.0, friction: dict | None = None, torque_margin: float = 1.0,
+                    speed_margin: float = 1.0):
     """per env: the battery voltage (no-load speeds scale with it, but for the wrists' regulated rail); per env and joint:
     torque strength (peak and stall, only down: a motor can't exceed its peak) and joint friction up to ``friction``'s
-    (group -> Nm)"""
+    (group -> Nm). torque_margin / speed_margin: the share of the motors' peak torque and no-load speed the policy gets at all
+    (a safety margin)"""
     a = env.scene["robot"]
     n, dev = env.num_envs, env.device
     ids = torch.arange(n, device=dev) if env_ids is None else env_ids
@@ -324,11 +332,12 @@ def randomize_motors(env, env_ids, strength_range: tuple = (0.85, 1.0), bus_volt
     for name, act in a.actuators.items():
         shape = (len(ids), act.effort_limit.shape[1])
         if hasattr(act, "stall"):
-            s = math_utils.sample_uniform(*strength_range, shape, dev)
+            s = math_utils.sample_uniform(*strength_range, shape, dev) * torque_margin
             act.effort_limit[ids] *= s
             act.stall[ids] *= s
             if name != "wrist":
                 act.velocity_limit[ids] *= volts
+            act.velocity_limit[ids] *= speed_margin
         if friction:
             f = torch.rand(shape, device=dev) * friction[name]
             a.write_joint_friction_coefficient_to_sim(f, joint_dynamic_friction_coeff=f, joint_ids=act.joint_indices,

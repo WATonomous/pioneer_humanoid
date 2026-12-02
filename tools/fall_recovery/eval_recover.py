@@ -1,6 +1,7 @@
 """How often does a stage-3 checkpoint get up? One fall episode per env (all classes, deterministic actions, no observation
-noise); prints the share that stood for 1 s at some point and the share still standing at the end, with the training's
-domain randomization and pushes, and without them (--nominal).
+noise); prints the share that stood for 1 s at some point and the share still standing at the end, and how much of each
+motor's peak torque and no-load speed it used. With the training's domain randomization and pushes, or without (--nominal);
+either way on the motors' full limits times --torque_scale / --speed_scale (not the training's safety margin).
 
     isaaclab.sh -p tools/fall_recovery/eval_recover.py --checkpoint <model.pt> --headless [--num_envs 2048 --nominal]
 """
@@ -13,9 +14,13 @@ parser.add_argument("--checkpoint", required=True)
 parser.add_argument("--num_envs", type=int, default=2048)
 parser.add_argument("--nominal", action="store_true", help="no domain randomization or pushes (actuation delay stays)")
 parser.add_argument("--task", default="Isaac-Getup-Recover-PioneerHumanoid-v0")
+parser.add_argument("--torque_scale", type=float, default=1.0, help="share of each motor's peak torque available")
+parser.add_argument("--speed_scale", type=float, default=1.0, help="share of each motor's no-load speed available")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
 app = AppLauncher(args).app
+
+import re  # noqa: E402
 
 import gymnasium as gym  # noqa: E402
 import torch  # noqa: E402
@@ -26,6 +31,7 @@ from isaaclab_tasks.utils import parse_env_cfg  # noqa: E402
 
 import humanoid_rl_tasks  # noqa: E402,F401
 from humanoid_rl_tasks.getup.agents.rsl_rl_ppo_cfg import GetupRecoverPPORunnerCfg  # noqa: E402
+from pioneer_humanoid.getup_urdf import MOTORS, SIM_MOTOR_GROUPS  # noqa: E402
 
 
 def main():
@@ -36,6 +42,8 @@ def main():
     if args.nominal:
         for name in list(vars(env_cfg.events)):
             setattr(env_cfg.events, name, None)
+    else:
+        env_cfg.events.motors.params.update(torque_margin=1.0, speed_margin=1.0)
     env = gym.make(args.task, cfg=env_cfg)
     uenv = env.unwrapped
     cmd = uenv.command_manager.get_term("motion")
@@ -47,6 +55,12 @@ def main():
     policy = runner.get_inference_policy(device=uenv.device)
 
     n, dev = args.num_envs, uenv.device
+    robot = uenv.scene["robot"]
+    for a in robot.actuators.values():
+        a.effort_limit *= args.torque_scale
+        a.stall *= args.torque_scale
+        a.velocity_limit *= args.speed_scale
+    torque, speed = [], []
     with torch.inference_mode():
         env.reset()
         obs = env.get_observations()
@@ -57,6 +71,8 @@ def main():
         for k in range(int(env_cfg.episode_length_s / uenv.step_dt) + 2):
             obs, _, done, _ = env.step(policy(obs))
             alive &= ~done.bool()
+            torque.append(robot.data.applied_torque[alive][::4].abs().half())
+            speed.append(robot.data.joint_vel[alive][::4].abs().half())
             new = alive & cmd.succeeded & ~ok
             t_ok[new] = (k + 1) * uenv.step_dt
             ok |= new
@@ -66,7 +82,20 @@ def main():
     per = "  ".join(f"{c} {ok[cls == i].float().mean():6.1%}" for i, c in enumerate(("easy", "medium", "hard")))
     print(f"\n[eval] {args.checkpoint}\n[eval] {'nominal' if args.nominal else 'randomized + pushes'}, {n} falls: "
           f"got up {ok.float().mean():6.1%} ({per}), standing at end {end.float().mean():6.1%}, "
-          f"median time {t_ok[ok].median().item() if ok.any() else float('nan'):.1f} s", flush=True)
+          f"median time {t_ok[ok].median().item() if ok.any() else float('nan'):.1f} s  "
+          f"[torque x{args.torque_scale:g}, speed x{args.speed_scale:g}]", flush=True)
+
+    # usage, as a share of the motor's full peak torque / no-load speed
+    torque, speed = torch.cat(torque).float(), torch.cat(speed).float()
+    print(f"[use] {'group':10s} {'torque p99':>10s} {'p99.9':>6s} {'>80%':>6s} {'speed p99':>10s} {'p99.9':>6s} {'>80%':>6s}")
+    for g, (exprs, motor, *_) in SIM_MOTOR_GROUPS.items():
+        idx = [i for i, x in enumerate(robot.joint_names) if any(re.fullmatch(e, x) for e in exprs)]
+        row = f"[use] {g:10s}"
+        for data, limit in ((torque, MOTORS[motor].peak), (speed, MOTORS[motor].no_load)):
+            r = data[:, idx].flatten() / limit
+            q = torch.quantile(r[torch.randperm(r.numel(), device=r.device)[:2_000_000]], torch.tensor([0.99, 0.999], device=r.device))
+            row += f" {q[0]:10.0%} {q[1]:6.0%} {(r > 0.8).float().mean():6.2%}"
+        print(row, flush=True)
 
 
 if __name__ == "__main__":
