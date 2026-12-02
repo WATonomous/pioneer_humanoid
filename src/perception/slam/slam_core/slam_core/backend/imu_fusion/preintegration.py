@@ -41,6 +41,13 @@ class ImuNoise:
 D455_ALLAN = ImuNoise(GYRO_NOISE_DENSITY, ACCEL_NOISE_DENSITY, GYRO_RANDOM_WALK, ACCEL_RANDOM_WALK)   # as measured
 D455_NOISE = D455_ALLAN.scaled(IMU_NOISE_SCALE)                                                     # as used
 
+# Camera-IMU time offset (s): the backend shifts every IMU stamp by it, so a reading stamped s happened at camera time
+# s + IMU_TIME_OFFSET. Kalibr's "timeshift cam0 to imu0" (results-imucam.txt) is defined by t_imu = t_cam + shift, so
+# IMU_TIME_OFFSET = -shift. 0 for now: our Kalibr run's offset is "about -2.8 ms" but the result file with its sign is
+# not in the repo, and on the four D455 office recordings +2.8 and -2.8 ms both change the end gap by at most 1 cm and
+# 0.1 deg, in no consistent direction, so the data can't settle the sign either. Set it once the file is checked.
+IMU_TIME_OFFSET = 0.0
+
 INTEGRATION_SIGMA_SQ = 1e-8  # covariance added for integration error (a fudge term)
 GRAVITY = 9.81               # m/s^2
 
