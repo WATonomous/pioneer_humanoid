@@ -14,6 +14,7 @@ import numpy as np
 import pose_math as pm
 from arm_model import LeftArm
 from arm_sim import EPISODE_STEPS, Sim
+from metrics import CONTROL_DT
 from reward import PoseReward
 from sampling import collision_free, sample_goal, sample_start
 
@@ -52,6 +53,12 @@ class EnvConfig:
     # goals, so it is redrawn until it fits), otherwise 5% to 20%. Goals within 5% of a limit are left out.
     band_goals: bool = False
     center_goal_prob: float = 0.5
+
+    # Paper setup: actions are not clipped to [-1, 1] (its rl_games config clips at 100). The default keeps the clip.
+    clip_action: bool = True
+    # Joint speed cap (rad/s) on the accumulated reference z: if a step would move any joint faster, the WHOLE action is
+    # shrunk by one factor (same direction, smaller size). 0 = off. The real arm's joint_command caps at 90 deg/s = 1.57.
+    max_ref_speed: float = 0.0
 
     # Error-dependent action gain beta (paper Eq. 6). beta is 1 once either error is above its upper threshold u, and
     # beta_min once both are below their lower l. The lower thresholds are the paper's (Appendix A). The UPPER ones are
@@ -133,7 +140,7 @@ class PolicyIKEnv:
 
     def step(self, action):
         """Apply one action. Returns (obs, reward, terminated, truncated, info)."""
-        action = np.clip(np.array(action), -1, 1, out=None)
+        action = np.clip(np.array(action), -1, 1, out=None) if self.cfg.clip_action else np.array(action, dtype=float)
 
         p_t, R_t = self._tool_pose()
         e_pos, e_rot = pm.pose_errors(p_t, R_t, self.p_goal, self.R_goal)
@@ -143,6 +150,11 @@ class PolicyIKEnv:
         c = self.cfg
         e_p, e_R = np.linalg.norm(e_pos), np.linalg.norm(e_rot)        # m and rad
         self.beta = max(gain(e_p, c.l_pos, c.u_pos, c.beta_min), gain(e_R, c.l_rot, c.u_rot, c.beta_min))
+        if c.max_ref_speed > 0:
+            biggest = c.eta * self.beta * float(np.max(np.abs(action)))        # largest joint move this step (rad)
+            cap = c.max_ref_speed * CONTROL_DT
+            if biggest > cap:
+                action = action * (cap / biggest)
         self.z = np.clip(self.z + self.cfg.eta * self.beta * action, self.lo, self.hi)
 
         # Sets the motor targets to z and runs the 20 physics substeps of one control step

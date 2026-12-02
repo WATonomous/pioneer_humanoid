@@ -29,7 +29,8 @@ class PolicyIKGymEnv(gym.Env):
         super().__init__()
         self.env = PolicyIKEnv(cfg or EnvConfig(), seed=seed)
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(OBS_DIM,), dtype=np.float32)
-        self.action_space = spaces.Box(-1.0, 1.0, shape=(ACTION_DIM,), dtype=np.float32)
+        bound = 1.0 if self.env.cfg.clip_action else 100.0
+        self.action_space = spaces.Box(-bound, bound, shape=(ACTION_DIM,), dtype=np.float32)
         self._e_p, self._e_R = [], []        # per-step errors of the episode so far, for the success score
 
     def reset(self, *, seed=None, options=None):

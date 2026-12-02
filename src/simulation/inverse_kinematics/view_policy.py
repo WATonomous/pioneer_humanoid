@@ -9,6 +9,7 @@ Red sphere + axes = the goal, cyan sphere + axes = where the tool point is. Afte
 episode was a strict success (final-second error within 1 mm and 0.2 deg) and the final position error.
 """
 import argparse
+import json
 import time
 from pathlib import Path
 
@@ -46,16 +47,28 @@ def main():
     ap.add_argument("--min-limit-frac", type=float, default=0.0,
                     help="only show goals whose joints are all at least this fraction of their range from the limits "
                          "(0.10 = 10%%); the trained policy is much more reliable on those. 0 = any goal")
+    ap.add_argument("--max-ref-speed", type=float, default=None,
+                    help="joint reference speed cap in rad/s (default: the value in config.json next to the model, else none). "
+                         "Models trained with a cap (model) must be run with it")
+    ap.add_argument("--steps", type=int, default=0, help="episode length in control steps (default: 360 for a capped model, else 160)")
     args = ap.parse_args()
 
     path = args.model or newest_model()
     model = PPO.load(path, device="cpu")
-    genv = PolicyIKGymEnv(EnvConfig(), seed=args.seed)
+    clip = float(model.action_space.high[0]) <= 1.0     # models trained with clip_action=False saved a wider action space (the committed model/)
+    cap = args.max_ref_speed
+    if cap is None:                                      # read the cap the model was trained with, if a config.json sits beside it
+        cfg_file = Path(path).with_name("config.json")
+        cap = json.loads(cfg_file.read_text())["env"].get("max_ref_speed", 0.0) if cfg_file.exists() else 0.0
+    env_kw = dict(clip_action=clip, max_ref_speed=cap)
+    if args.steps or cap > 0:
+        env_kw["max_steps"] = args.steps or 360
+    genv = PolicyIKGymEnv(EnvConfig(**env_kw), seed=args.seed)
     env = genv.env
-    print(f"model: {path}")
+    print(f"model: {path}" + (f" (reference speed cap {cap} rad/s, {env_kw['max_steps']} steps)" if cap > 0 else ""))
     stats = None                    # models trained with --normalize need the same observation scaling here
     if Path(stats_path(path)).exists():
-        stats = VecNormalize.load(stats_path(path), DummyVecEnv([lambda: PolicyIKGymEnv(EnvConfig(), seed=0)]))
+        stats = VecNormalize.load(stats_path(path), DummyVecEnv([lambda: PolicyIKGymEnv(EnvConfig(**env_kw), seed=0)]))
         stats.training, stats.norm_reward = False, False
         print("using the saved observation normalization")
 
