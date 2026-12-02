@@ -64,13 +64,13 @@ safety:
       pitch:   # AKH70-48, id 56 (planned)
         active: false
       roll:   # AK80-64, id 57 (planned)
-        active: true
+        active: false
         mit_max_track_err: 15.0
         mit_kp: 70.0
         mit_kd: 4.4
         mit_max_torque: 60.0
       yaw:   # AK60-39, id 58 (planned)
-        active: true
+        active: false
         control_type: 0
         mit_kp: 70.0
         mit_kd: 4.4
