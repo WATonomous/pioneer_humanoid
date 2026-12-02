@@ -224,7 +224,8 @@ def main(argv=None) -> int:
     ap.add_argument("--vy", type=float, default=0.0, help="command, m/s (default 0)")
     ap.add_argument("--wz", type=float, default=0.0, help="command, rad/s (default 0)")
     ap.add_argument("--box", type=float, default=5.0,
-                    help="deg: what is sent stays within default +- box (default 5)")
+                    help="deg: what is sent stays within default +- box, cut off at each joint's "
+                         "limits minus --limit-margin (default 5)")
     ap.add_argument("--seconds", type=float, default=20.0, help="policy run length, s (default 20)")
     ap.add_argument("--ease", type=float, default=3.0,
                     help="s to ease the policy in at the start and out at the end (default 3)")
@@ -327,11 +328,12 @@ def main(argv=None) -> int:
         info = joint_map[motor[j]]
         lo, hi = (info["lower"], info["upper"]) if info["limit_range"] else (-math.inf, math.inf)
         limits[j] = (lo, hi)
-        if live and not (lo + args.limit_margin <= default_deg[j] - args.box and
-                         default_deg[j] + args.box <= hi - args.limit_margin):
-            refused.append(f"{j}: default {default_deg[j]:+.2f} +- box {args.box:g} does not "
-                           f"fit inside its limits [{lo:g}, {hi:g}] minus the "
-                           f"{args.limit_margin:g} deg margin")
+        # The box may run past a limit: what is sent is clamped to the limits minus the margin
+        # (and joint_command clamps to the limits again). The default pose itself, where the
+        # approach goes, must be inside.
+        if live and not lo + args.limit_margin <= default_deg[j] <= hi - args.limit_margin:
+            refused.append(f"{j}: default {default_deg[j]:+.2f} is not inside its limits "
+                           f"[{lo:g}, {hi:g}] minus the {args.limit_margin:g} deg margin")
     if refused:
         for msg in refused:
             print("REFUSED: " + msg)
@@ -427,9 +429,11 @@ def main(argv=None) -> int:
         for j in joints:
             lo, hi = limits[j]
             d = default_deg[j]
+            rng = (f"[{max(d - args.box, lo + args.limit_margin):+.1f}, "
+                   f"{min(d + args.box, hi - args.limit_margin):+.1f}]")
             print(f"{j:<12}{urdf[j]:>9}{motor[j]:>6}{meta['scale'][idx[j]]:>7.3f}"
                   f"{origin[slot[j]]:>+9.2f}{d:>+9.2f}"
-                  f"{f'[{d - args.box:+.1f}, {d + args.box:+.1f}]':>18}"
+                  f"{rng:>18}"
                   f"{f'[{lo:g}, {hi:g}]':>18}")
         print(f"command vx {args.vx:g} m/s, vy {args.vy:g} m/s, wz {args.wz:g} rad/s; "
               + ("OBSERVE: nothing is published" if args.observe else

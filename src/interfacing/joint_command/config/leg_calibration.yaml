@@ -55,25 +55,25 @@ right:
       limit_range: true
     roll:
       can_id: 52
-      lower_limit: -10.4315392971038818
+      lower_limit: -10.431539297103882
       upper_limit: 10.196172714233398
       direction: 1
-      zero_offset: -5.584447860717773
+      zero_offset: 2.0654807090759277
       limit_range: true
     yaw:
       can_id: 58
       lower_limit: -19.376086235046387
       upper_limit: 35.28793811798096
       direction: 1
-      zero_offset: 8.709990501403809
+      zero_offset: -6.262012958526611
       limit_range: true
   knee:
     pitch:
       can_id: 59
-      lower_limit: -30.099998474121094
+      lower_limit: -40.099998474121094
       upper_limit: 29.800000190734863
       direction: 1
-      zero_offset: 20.0
+      zero_offset: 15.399999618530273
       limit_range: true
   ankle:
     pitch:
@@ -88,5 +88,5 @@ right:
       lower_limit: -25.999999284744263
       upper_limit: 38.799999952316284
       direction: 1
-      zero_offset: 3.299999952316284
+      zero_offset: 19.5
       limit_range: true
