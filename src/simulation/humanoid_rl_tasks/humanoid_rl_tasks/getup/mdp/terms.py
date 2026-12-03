@@ -261,18 +261,19 @@ def arm_pose_error(robot):
 
 
 def foot_gap(robot):
-    """sideways distance between the feet (m), in the base yaw frame"""
+    """sideways distance from the right foot to the left (m), in the base yaw frame: negative when the legs are crossed"""
     if not hasattr(robot, "_foot_ids"):
         robot._foot_ids = [robot.body_names.index("l_foot"), robot.body_names.index("r_foot")]
     d = robot.data.body_pos_w[:, robot._foot_ids[0]] - robot.data.body_pos_w[:, robot._foot_ids[1]]
     d = math_utils.quat_apply_inverse(math_utils.yaw_quat(robot.data.root_quat_w), d)
-    return d[:, 1].abs()
+    return d[:, 1]
 
 
-def feet_apart(env, command_name: str = "motion", max_gap: float = 0.25, tol: float = 0.2):
-    """standing: how far the feet are apart beyond ``max_gap`` (m)"""
+def feet_stance(env, command_name: str = "motion", min_gap: float = 0.18, max_gap: float = 0.28, tol: float = 0.2):
+    """standing: how far (m) the foot gap is outside [min_gap, max_gap]: too close or crossed, as much as too wide"""
     c = _cmd(env, command_name)
-    return (foot_gap(c.robot) - max_gap).clamp(min=0.0) * _standing_height(c, tol) * _fall(c)
+    gap = foot_gap(c.robot)
+    return ((min_gap - gap).clamp(min=0.0) + (gap - max_gap).clamp(min=0.0)) * _standing_height(c, tol) * _fall(c)
 
 
 def neutral_arms(env, command_name: str = "motion", tol: float = 0.2):

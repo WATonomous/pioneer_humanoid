@@ -97,7 +97,9 @@ def main():
           f"{(arm_dev.amax(1) < 20).float().mean():.0%} with every arm joint within 20 deg of neutral", flush=True)
 
     print(f"[stance] foot gap standing at 11 s: mean {gap.mean():.2f} m, p10 {gap.quantile(0.1):.2f}, p90 {gap.quantile(0.9):.2f} "
-          f"(hips 0.17 m apart); {(gap < 0.3).float().mean():.0%} under 0.30 m", flush=True)
+          f"(hips 0.17 m apart); "
+          f"{((gap > 0.15) & (gap < 0.31)).float().mean():.0%} within 0.15-0.31 m, {(gap < 0.12).float().mean():.1%} under 0.12 m, "
+          f"{(gap < 0).float().mean():.1%} crossed", flush=True)
 
     # usage, as a share of the motor's full peak torque / no-load speed
     torque, speed = torch.cat(torque).float(), torch.cat(speed).float()
