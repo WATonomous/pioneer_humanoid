@@ -79,7 +79,7 @@ class TelemetryRecorder(Node):
 
     def _on_pose(self, msg: ArmPose, side: str) -> None:
         self._record_request(list(msg.shoulder.position[:3]) + list(msg.elbow.position[:2]) +
-                             list(msg.wrist.position[:1]), side)
+                             list(msg.wrist.position[:2]), side)
 
     def _on_leg_pose(self, msg: LegPose, side: str) -> None:
         self._record_request(list(msg.hip.position[:3]) + list(msg.knee.position[:1]) +

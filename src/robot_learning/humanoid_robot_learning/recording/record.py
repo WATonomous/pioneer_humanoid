@@ -1,4 +1,3 @@
-# Old 6-DoF arm only (today's real arm). 8dof is the default; the real arm moves to 8dof soon.
 """Record teleoperation data from ROS 2 (real arm) or dry-run tests."""
 
 from __future__ import annotations
@@ -22,7 +21,7 @@ from humanoid_robot_learning.recording.snapshot import ObservationSnapshot
 logger = logging.getLogger(__name__)
 
 _PKG_ROOT = Path(__file__).resolve().parents[2]
-_DEFAULT_SCHEMA = _PKG_ROOT / "config" / "pioneer_humanoid_dataset_schema.yaml"
+_DEFAULT_SCHEMA = _PKG_ROOT / "config" / "pioneer_8dof_dataset_schema.yaml"
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -35,7 +34,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--schema",
         type=str,
         default=str(_DEFAULT_SCHEMA),
-        help="dataset_schema YAML (default: config/pioneer_humanoid_dataset_schema.yaml)",
+        help="dataset_schema YAML (default: config/pioneer_8dof_dataset_schema.yaml)",
     )
     parser.add_argument(
         "--cameras",
@@ -103,7 +102,7 @@ def _check_real_support(cfg: dict[str, Any]) -> None:
     """Fail fast on schema fields the real arm cannot supply yet."""
     problems = []
     names = list(cfg["joint_names"])
-    supplied = [*ARM_POSE_JOINT_NAMES, GRIPPER_JOINT_NAME]  # GripperRecordBuffer's 7 values
+    supplied = [*ARM_POSE_JOINT_NAMES, GRIPPER_JOINT_NAME]  # GripperRecordBuffer's 8 values
     if names != supplied:
         missing = [n for n in names if n not in supplied]
         problems.append(f"joint_names {missing or names} have no ROS source (the recorder supplies {supplied})")

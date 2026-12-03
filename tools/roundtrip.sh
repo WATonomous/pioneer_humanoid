@@ -1,8 +1,8 @@
 # Angle benchmark through the teleop path (roundtrip.py in the joint_command container),
 # then plot. See that script for the sequence.
 #
-#   tools/roundtrip.sh --joints elbow.yaw --offset "0,0,0,0,5,0"
-#   tools/roundtrip.sh --pose "0,0,10,20,0,0" --label reach-a
+#   tools/roundtrip.sh --joints elbow.yaw --offset "0,0,0,0,5,0,0"
+#   tools/roundtrip.sh --pose "0,0,10,20,0,0,0" --label reach-a
 #   tools/roundtrip.sh --limb leg --joints knee.pitch --offset "0,0,0,5,0,0" --vel 5
 #
 # Needs can_node and joint_command_node running. Env: JC_SERVICE (default joint_command),
