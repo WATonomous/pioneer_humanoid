@@ -24,10 +24,11 @@ def main():
     p.add_argument("--out", default="traj_vo.txt")
     p.add_argument("--max-frames", type=int, default=0, help="0 = all")
     p.add_argument("--bag", action="store_true", help="sequence is a ROS 2 bag folder")  # 2. new flag
+    p.add_argument("--kf-min-inliers", type=int, default=100, help="new keyframe when inliers drop below this")
     args = p.parse_args()
 
     ds = Ros2BagDataset(args.sequence) if args.bag else TUMDataset(args.sequence)  # 3. pick loader
-    tr = Tracker()
+    tr = Tracker(kf_min_inliers=args.kf_min_inliers)
     n = n_ok = n_kf = 0
     t0 = time.perf_counter()
     with open(args.out, "w") as f:
