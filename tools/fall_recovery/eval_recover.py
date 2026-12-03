@@ -31,7 +31,7 @@ from isaaclab_tasks.utils import parse_env_cfg  # noqa: E402
 
 import humanoid_rl_tasks  # noqa: E402,F401
 from humanoid_rl_tasks.getup.agents.rsl_rl_ppo_cfg import GetupRecoverPPORunnerCfg  # noqa: E402
-from humanoid_rl_tasks.getup.mdp.terms import arm_pose_error  # noqa: E402
+from humanoid_rl_tasks.getup.mdp.terms import arm_pose_error, foot_gap  # noqa: E402
 from pioneer_humanoid.getup_urdf import MOTORS, SIM_MOTOR_GROUPS  # noqa: E402
 
 
@@ -58,6 +58,7 @@ def main():
     n, dev = args.num_envs, uenv.device
     robot = uenv.scene["robot"]
     arm_dev = torch.zeros(1, 14, device=dev)
+    gap = torch.zeros(1, device=dev)
     for a in robot.actuators.values():
         a.effort_limit *= args.torque_scale
         a.stall *= args.torque_scale
@@ -81,6 +82,7 @@ def main():
             end = torch.where(alive, cmd.standing(), end)
             if k == int(11.0 / uenv.step_dt):
                 arm_dev = torch.rad2deg(arm_pose_error(robot))[alive & cmd.standing()]
+                gap = foot_gap(robot)[alive & cmd.standing()]
             if not alive.any():
                 break
     per = "  ".join(f"{c} {ok[cls == i].float().mean():6.1%}" for i, c in enumerate(("easy", "medium", "hard")))
@@ -93,6 +95,9 @@ def main():
     print(f"[arm] {len(arm_dev)} standing at 11 s: mean joint error {arm_dev.mean():.1f} deg, worst joint of a robot: "
           f"median {arm_dev.amax(1).median():.1f} p90 {arm_dev.amax(1).quantile(0.9):.1f} deg, "
           f"{(arm_dev.amax(1) < 20).float().mean():.0%} with every arm joint within 20 deg of neutral", flush=True)
+
+    print(f"[stance] foot gap standing at 11 s: mean {gap.mean():.2f} m, p10 {gap.quantile(0.1):.2f}, p90 {gap.quantile(0.9):.2f} "
+          f"(hips 0.17 m apart); {(gap < 0.3).float().mean():.0%} under 0.30 m", flush=True)
 
     # usage, as a share of the motor's full peak torque / no-load speed
     torque, speed = torch.cat(torque).float(), torch.cat(speed).float()
