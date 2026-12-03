@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Run VO + loop closure on a TUM RGB-D sequence and score it against the ground truth.
+"""Run VO + loop closure on a TUM RGB-D or EuRoC sequence and score it against the ground truth.
 
     python slam_tools/run_tum_loop.py DATASET_DIR --loop-mode module --out runs/room_module
 
-DATASET_DIR is an unpacked TUM sequence (e.g. rgbd_dataset_freiburg1_room, which has several loop closures).
+DATASET_DIR is an unpacked TUM sequence (e.g. rgbd_dataset_freiburg1_room, which has several loop closures) or an
+unpacked EuRoC sequence in the ASL layout (a folder with mav0/ in it; depth comes from the stereo pair, see
+slam_core.io.euroc). For EuRoC the IMU (imu.txt) and the camera-IMU transform (t_cam_imu.txt) are also written to --out,
+with the IMU's noise values (imu_noise.txt), ready for
+slam_tools/backend/replay_vo_keyframes.py --imu ... --t-cam-imu ... --imu-noise ....
 --loop-mode: none (VO only), radius (the old brute force search), module (slam_core.loop_closure).
 Writes the usual vo.py outputs to --out, runs prototype/pose_graph.py (needs gtsam), then prints the trajectory
 error (ATE RMSE, rigid alignment like evo's default) of the raw VO trajectory and of the optimized one.
@@ -58,7 +62,7 @@ def main():
     args = ap.parse_args()
 
     import vo
-    from slam_core.io.tum import TUMDataset, load_groundtruth
+    from slam_core.io import euroc, tum
 
     over = dict(kv.split("=") for kv in args.set)
     fields = vo.Params.__dataclass_fields__
@@ -69,7 +73,8 @@ def main():
         over["loop_mode"] = args.loop_mode
     p = vo.Params(**over)
 
-    data = TUMDataset(args.dataset)
+    is_euroc = os.path.isdir(os.path.join(args.dataset, "mav0"))
+    data = euroc.EuRoCDataset(args.dataset) if is_euroc else tum.TUMDataset(args.dataset)
     V = vo.VO(vo.load_xfeat(p.top_k), p)
     n, lost, t0 = 0, 0, time.time()
     for i in range(0, len(data), args.step):
@@ -85,7 +90,15 @@ def main():
     V.write(args.out)
     print(f"{n} frames, {lost} lost, {len(V.refs)} keyframes, {len(V.loops)} loops, {time.time() - t0:.0f}s")
 
-    gt = load_groundtruth(args.dataset)
+    gt = (euroc if is_euroc else tum).load_groundtruth(args.dataset)
+    if is_euroc:        # what the backend needs to replay this run with the IMU
+        stamp, gyro, accel = euroc.load_imu(args.dataset)
+        np.savetxt(os.path.join(args.out, "imu.txt"), np.column_stack([stamp, gyro, accel]), fmt="%.9f",
+                   header="stamp gyro_x gyro_y gyro_z accel_x accel_y accel_z  (s, rad/s, m/s^2, IMU frame)")
+        np.savetxt(os.path.join(args.out, "t_cam_imu.txt"), data.T_cam_imu, header="IMU pose in the rectified left camera")
+        n = euroc.load_imu_noise(args.dataset)
+        np.savetxt(os.path.join(args.out, "imu_noise.txt"), [[n.gyro_noise, n.accel_noise, n.gyro_random_walk, n.accel_random_walk]],
+                   header="gyro_noise accel_noise gyro_random_walk accel_random_walk  (EuRoC imu0/sensor.yaml)")
     raw = read_traj(os.path.join(args.out, "trajectory_vo.txt"))
     print(f"ATE raw VO: {ate(raw, gt)[0]:.3f} m over {ate(raw, gt)[1]} poses")
 
