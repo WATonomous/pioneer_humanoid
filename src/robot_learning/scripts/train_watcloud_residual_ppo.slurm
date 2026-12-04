@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# From the repository root: sbatch src/robot_learning/scripts/train_watcloud_residual_ppo.slurm <pretrained_model>
+# From the repository root: sbatch src/robot_learning/scripts/train_watcloud_residual_ppo.slurm <pretrained_model> [trainer options]
 #SBATCH --job-name=rubiks-residual
 #SBATCH --output=slurm-rubiks-residual-%j.out
 #SBATCH --error=slurm-rubiks-residual-%j.err
@@ -10,11 +10,12 @@
 #SBATCH --gres=gpu:rtx_3090:1
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
-if [[ $# != 1 || ! -s "$1/model.safetensors" ]]; then
+if [[ $# == 0 || ! -s "$1/model.safetensors" ]]; then
   echo 'Pass the path to the validated ACT pretrained_model directory.' >&2
   exit 1
 fi
 POLICY="$(realpath "$1")"
+shift
 TRAIN_STORAGE="${TRAIN_STORAGE:-/mnt/wato-drive2/$USER/pioneer-training}"
 VENV_DIR="${VENV_DIR:-$TRAIN_STORAGE/venv-lerobot043}"
 PYTHON="$VENV_DIR/bin/python"
@@ -68,7 +69,7 @@ fi
 if [[ -n "${RL_JOINT_COST_PER_RAD:-}" ]]; then
   trainer_args+=(--joint-cost-per-rad "$RL_JOINT_COST_PER_RAD")
 fi
-"$PYTHON" -u src/robot_learning/scripts/train_residual_ppo.py "${trainer_args[@]}" --output "$RESULTS/smoke" --smoke
-"$PYTHON" -u src/robot_learning/scripts/train_residual_ppo.py "${trainer_args[@]}" --output "$RESULTS" \
-  --steps "${RL_STEPS:-24576}" --save-every "${RL_SAVE_EVERY:-8192}"
+"$PYTHON" -u src/robot_learning/scripts/train_residual_ppo.py "${trainer_args[@]}" "$@" --output "$RESULTS/smoke" --smoke
+"$PYTHON" -u src/robot_learning/scripts/train_residual_ppo.py "${trainer_args[@]}" \
+  --steps "${RL_STEPS:-24576}" --save-every "${RL_SAVE_EVERY:-8192}" "$@" --output "$RESULTS"
 echo "Residual models and evaluation: $RESULTS"

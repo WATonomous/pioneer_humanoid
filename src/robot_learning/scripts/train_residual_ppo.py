@@ -1,7 +1,4 @@
-"""Train bounded PPO corrections to a frozen ACT cube policy in MuJoCo.
-
-Set both motion costs to zero to run the original reward as a baseline.
-"""
+"""Train bounded PPO corrections to a frozen ACT cube policy in MuJoCo."""
 
 import argparse
 import json
@@ -188,10 +185,12 @@ def score(env, model, seeds, label):
     return {"successes": successes, "trial_count": len(rows), "wilson_95": wilson(successes, len(rows)), "trials": rows}
 
 
-def prefer_checkpoint(candidate, incumbent):
-    """Favor success count, then wrist and joint travel on shared successes."""
+def prefer_checkpoint(candidate, incumbent, *, optimize_motion: bool):
+    """Favor success count and optionally break ties by travel on shared successes."""
     if candidate["successes"] != incumbent["successes"]:
         return candidate["successes"] > incumbent["successes"]
+    if not optimize_motion:
+        return False
 
     candidate_trials = {row["seed"]: row for row in candidate["trials"] if row["success"]}
     incumbent_trials = {row["seed"]: row for row in incumbent["trials"] if row["success"]}
@@ -211,12 +210,17 @@ def main():
     parser.add_argument("--policy", type=str, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda", help="Device for frozen ACT inference")
-    parser.add_argument("--steps", type=int, default=24576)
+    parser.add_argument("--steps", type=int, default=24576, help="Training steps to run, including when fine-tuning")
     parser.add_argument("--save-every", type=int, default=8192)
+    parser.add_argument("--optimize-motion", nargs="?", const="selection", default="off",
+                        choices=("off", "selection", "reward", "both"),
+                        help="Use motion in checkpoint selection, the PPO reward, or both. "
+                        "With no value, use selection. With the flag omitted, use success only.")
     parser.add_argument("--wrist-cost-per-cm", type=float, default=WRIST_COST_PER_CM,
-                        help="Success bonus deduction per cm of measured wrist travel (default: %(default)s)")
+                        help="Reward-mode deduction per cm of measured wrist travel (default: %(default)s)")
     parser.add_argument("--joint-cost-per-rad", type=float, default=JOINT_COST_PER_RAD,
-                        help="Success bonus deduction per rad of total measured arm joint travel (default: %(default)s)")
+                        help="Reward-mode deduction per rad of measured arm joint travel (default: %(default)s)")
+    parser.add_argument("--resume-from", type=Path, help="Saved PPO checkpoint to fine-tune for --steps additional steps")
     parser.add_argument("--smoke", action="store_true", help="Run environment checks and one PPO update")
     args = parser.parse_args()
     if min(args.steps, args.save_every) < ROLLOUT_STEPS or args.steps % ROLLOUT_STEPS or args.save_every % ROLLOUT_STEPS:
@@ -224,10 +228,18 @@ def main():
     motion_costs = {"wrist_cost_per_cm": args.wrist_cost_per_cm, "joint_cost_per_rad": args.joint_cost_per_rad}
     if any(not math.isfinite(cost) or cost < 0 for cost in motion_costs.values()):
         parser.error("motion costs must be finite and nonnegative")
+    if args.optimize_motion not in ("reward", "both"):
+        motion_costs = dict.fromkeys(motion_costs, 0.0)
+    select_for_motion = args.optimize_motion in ("selection", "both")
+    if args.resume_from is not None:
+        if not args.resume_from.is_file():
+            parser.error(f"PPO checkpoint does not exist: {args.resume_from}")
+        if args.output.resolve() == args.resume_from.resolve().parent:
+            parser.error("Use a separate output directory when fine-tuning a checkpoint.")
 
     args.output.mkdir(parents=True, exist_ok=True)
     env = RubiksResidual(args.policy, args.device, **motion_costs)
-    print(f"Motion reward costs: {motion_costs}", flush=True)
+    print(f"Motion optimization: {args.optimize_motion}. Reward costs: {motion_costs}", flush=True)
     try:
         reference = trial(env, None, None)
         print(f"Zero-correction reference: {reference}", flush=True)
@@ -235,18 +247,27 @@ def main():
             raise RuntimeError("Zero correction failed to reproduce the ACT reference success")
         if args.smoke:
             check_env(env, warn=True, skip_render_check=True)
-        model = PPO("MlpPolicy", env, n_steps=ROLLOUT_STEPS, batch_size=128, n_epochs=5,
-                    learning_rate=3e-4, gamma=0.99, seed=90210, device="cpu", verbose=1,
-                    policy_kwargs={"net_arch": [64, 64], "log_std_init": -1.25})
-        # Begin at zero deterministic correction while keeping stochastic exploration available.
-        torch.nn.init.zeros_(model.policy.action_net.weight)
-        torch.nn.init.zeros_(model.policy.action_net.bias)
-        horizon = ROLLOUT_STEPS if args.smoke else args.steps
         checkpoints = []
+        if args.resume_from is None:
+            model = PPO("MlpPolicy", env, n_steps=ROLLOUT_STEPS, batch_size=128, n_epochs=5,
+                        learning_rate=3e-4, gamma=0.99, seed=90210, device="cpu", verbose=1,
+                        policy_kwargs={"net_arch": [64, 64], "log_std_init": -1.25})
+            # Begin at zero deterministic correction while keeping stochastic exploration available.
+            torch.nn.init.zeros_(model.policy.action_net.weight)
+            torch.nn.init.zeros_(model.policy.action_net.bias)
+        else:
+            model = PPO.load(args.resume_from, env=env, device="cpu")
+            if not args.smoke:
+                # Keep the starting policy eligible if fine-tuning reduces development success.
+                path = args.output / f"residual-{model.num_timesteps}.zip"
+                model.save(path)
+                checkpoints.append(path)
+
+        horizon = ROLLOUT_STEPS if args.smoke else args.steps
         for start in range(0, horizon, args.save_every):
             end = min(horizon, start + args.save_every)
             model.learn(end - start, reset_num_timesteps=False)
-            path = args.output / f"residual-{end}.zip"
+            path = args.output / f"residual-{model.num_timesteps}.zip"
             model.save(path)
             checkpoints.append(path)
             print(f"Saved {path}", flush=True)
@@ -260,11 +281,14 @@ def main():
         best = None
         for path in checkpoints:
             candidate = PPO.load(path, device="cpu")
-            development[path.name] = score(env, candidate, range(4000, 4012), f"development/{path.stem}")
-            if best is None or prefer_checkpoint(development[path.name], development[best.name]):
+            result = score(env, candidate, range(4000, 4012), f"development/{path.stem}")
+            development[path.name] = result
+            if best is None or prefer_checkpoint(result, development[best.name], optimize_motion=select_for_motion):
                 best = path
         chosen = PPO.load(best, device="cpu")
-        report = {"act_checkpoint": args.policy, "motion_costs": motion_costs, "selected_residual": best.name, "reference": reference,
+        report = {"act_checkpoint": args.policy, "optimize_motion": args.optimize_motion, "motion_costs": motion_costs,
+                  "resume_from": str(args.resume_from.resolve()) if args.resume_from is not None else None,
+                  "selected_residual": best.name, "reference": reference,
                   "success_bonus": SUCCESS_BONUS, "max_success_motion_cost": MAX_SUCCESS_MOTION_COST,
                   "corrected_reference": trial(env, chosen, None), "development": development, "evaluation": {}}
         for name, seeds in (("benchmark", range(2026, 2066)), ("fresh", range(8000, 8040))):
