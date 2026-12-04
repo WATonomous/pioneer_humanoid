@@ -1,4 +1,4 @@
-"""Train bounded PPO corrections to a frozen ACT cube policy in MuJoCo."""
+"""Train bounded PPO corrections to a frozen Pioneer policy on a scored MuJoCo scene."""
 
 import argparse
 import json
@@ -9,9 +9,10 @@ import gymnasium as gym
 import mujoco
 import numpy as np
 import torch
-from humanoid_mujoco_scenes.rubiks_markers.scene import CUBE_GEOM, CUBE_YAW, LIFT_MIN, cube_height
-from humanoid_robot_learning.sim.evaluate import ACTION_DIM, CONTROL_DT, HOLD_S, SceneEnv, load_policy, wilson
-from pioneer_humanoid.arm_8dof_params import LEFT_EE_BODY, TCP_LOCAL
+from humanoid_mujoco_scenes import list_scenes, scene_success
+from humanoid_robot_learning.recording.schema import ARM_SETS
+from humanoid_robot_learning.sim.evaluate import ACTION_DIM, CONTROL_DT, HOLD_S, SceneEnv, SeededNoise, load_policy, training_task, wilson
+from pioneer_humanoid.arm_8dof_params import LEFT_EE_BODY, RIGHT_EE_BODY
 from stable_baselines3 import PPO
 from stable_baselines3.common.env_checker import check_env
 
@@ -20,11 +21,7 @@ try:
 except ImportError:
     from lerobot.utils.control_utils import predict_action
 
-FPS = 25
-MAX_SECONDS = 8
-RESIDUAL_LIMIT = np.array([0.14] * (ACTION_DIM - 1) + [0.30], dtype=np.float32)
-SCENE = "rubiks_markers"
-TASK = "sim leader teleop demonstration"
+DEFAULT_SCENE = "rubiks_markers"
 ROLLOUT_STEPS = 1024
 SUCCESS_BONUS = 6.0
 MAX_SUCCESS_MOTION_COST = 0.25
@@ -32,142 +29,127 @@ WRIST_COST_PER_CM = 0.002
 JOINT_COST_PER_RAD = 0.01
 
 
-def perturb_start(scene: SceneEnv, seed: int) -> dict:
-    """Perturb the cube pose and the seven starting arm joints."""
-    rng = np.random.default_rng(seed)
-    cube_start = scene.model.joint("rubiks_cube").qposadr[0]
-    cube = scene.data.qpos[cube_start:cube_start + 7]
-    xy = rng.uniform(-0.02, 0.02, size=2)
-    yaw_deg = float(rng.uniform(-10.0, 10.0))
-    arm_delta_deg = rng.uniform(-3.0, 3.0, size=len(scene.arm_qpos))
-    cube[:2] += xy
-    half_yaw = (CUBE_YAW + np.deg2rad(yaw_deg)) / 2
-    cube[3:] = [np.cos(half_yaw), 0, 0, np.sin(half_yaw)]
-    home = scene.data.qpos[scene.arm_qpos]
-    arm = np.clip(home + np.deg2rad(arm_delta_deg), scene.arm_lo, scene.arm_hi)
-    scene.data.qpos[scene.arm_qpos] = arm
-    scene.data.ctrl[scene.arm_acts] = arm
-    mujoco.mj_forward(scene.model, scene.data)
-    return {"cube_xy_m": xy.tolist(), "cube_yaw_deg": yaw_deg, "arm_joint_delta_deg": np.rad2deg(arm - home).tolist()}
+class ResidualEnv(gym.Env):
+    """The frozen policy drives the task. PPO observes its command, proprioception and scene progress."""
 
-
-class RubiksResidual(gym.Env):
-    """ACT supplies absolute targets. PPO sees the simulator pose and adds a small offset."""
-
-    def __init__(self, policy_path: str, device: str, *, wrist_cost_per_cm: float, joint_cost_per_rad: float):
+    def __init__(self, policy_path, device, *, scene, arms, task, fps, max_seconds, arm_jitter_deg,
+                 wrist_cost_per_cm, joint_cost_per_rad):
         self.device = torch.device(device)
         self.wrist_cost_per_cm = wrist_cost_per_cm
         self.joint_cost_per_rad = joint_cost_per_rad
-        self.act, self.pre, self.post = load_policy(policy_path, str(self.device))
-        cfg = self.act.config
-        if cfg.type != "act" or cfg.temporal_ensemble_coeff is not None or getattr(cfg, "use_relative_actions", False):
-            raise ValueError("Use an ACT checkpoint with absolute actions and temporal ensembling disabled.")
-        state = cfg.input_features.get("observation.state")
-        action = cfg.output_features.get("action")
-        if state is None or tuple(state.shape) != (ACTION_DIM,) or action is None or tuple(action.shape) != (ACTION_DIM,):
-            raise ValueError("Use a current Pioneer left-arm ACT checkpoint with seven joints and one gripper value in state and action.")
-        self.act.requires_grad_(False)
-        cameras = {key.removeprefix("observation.images."): tuple(f.shape[1:]) for key, f in cfg.image_features.items()}
-        self.scene = SceneEnv(SCENE, cameras)
+        self.fps = fps
+        self.max_steps = round(fps * max_seconds)
+        self.ctrl_steps = round(1 / (fps * CONTROL_DT))
+        self.arm_jitter_deg = arm_jitter_deg
+
+        policy, self.pre, self.post = load_policy(policy_path, str(self.device))
+        cfg = policy.config
+        action_dim = len(ARM_SETS[arms]) * ACTION_DIM
+        state = (cfg.input_features or {}).get("observation.state")
+        action = (cfg.output_features or {}).get("action")
+        if action is None or tuple(action.shape) != (action_dim,) or (state is not None and tuple(state.shape) != (action_dim,)):
+            raise ValueError(f"--arms {arms} requires {action_dim} values in the policy action and any joint state input.")
+        self.policy = SeededNoise(policy.requires_grad_(False))
+        self.use_act_queue = (cfg.type == "act" and cfg.temporal_ensemble_coeff is None
+                              and not getattr(cfg, "use_relative_actions", False))
+        self.task_override = task
+        self.dataset_task = training_task(policy_path) if task is None and cfg.type != "act" else None
+
+        cameras = {key.removeprefix("observation.images."): tuple(feature.shape[1:])
+                   for key, feature in cfg.image_features.items()}
+        self.scene = SceneEnv(scene, cameras, arms=arms)
         model = self.scene.model
-        self.cube = model.body("rubiks_cube").id
-        self.cube_geom = model.geom(CUBE_GEOM).id
-        cube_joint = model.joint("rubiks_cube").id
-        self.cube_vel = slice(model.jnt_dofadr[cube_joint], model.jnt_dofadr[cube_joint] + 6)
         arm_joints = model.actuator_trnid[self.scene.arm_acts, 0]
         self.arm_vel = model.jnt_dofadr[arm_joints]
-        self.wrist_body = model.body(LEFT_EE_BODY).id
-        self.fingers = {model.body(name).id for name in ("left_finger_a", "left_finger_b")}
-        self.ctrl_steps = round(1 / (FPS * CONTROL_DT))
-        self.action_space = gym.spaces.Box(-1.0, 1.0, (ACTION_DIM,), np.float32)
-        self.observation_space = gym.spaces.Box(-np.inf, np.inf, (39,), np.float32)
+        ee_bodies = {"left": LEFT_EE_BODY, "right": RIGHT_EE_BODY}
+        self.wrists = [model.body(ee_bodies[side]).id for side in self.scene.sides]
+        self.residual_limit = np.tile([0.14] * (ACTION_DIM - 1) + [0.30], len(self.scene.sides)).astype(np.float32)
+        self.action_space = gym.spaces.Box(-1.0, 1.0, (action_dim,), np.float32)
+        # State, arm velocity, frozen command, task progress and elapsed fraction.
+        observation_dim = 2 * action_dim + len(arm_joints) + 2
+        self.observation_space = gym.spaces.Box(-np.inf, np.inf, (observation_dim,), np.float32)
 
     @torch.inference_mode()
-    def _act_action(self) -> np.ndarray:
-        # The pinned ACT implementation consumes queued actions without looking at a new frame.
-        # Apply the same postprocessor while avoiding render and image preprocessing until replanning.
-        if self.act._action_queue:
-            action = self.post(self.act._action_queue.popleft())
+    def _policy_action(self) -> np.ndarray:
+        # Absolute ACT chunks can reuse queued actions without rendering another frame.
+        if self.use_act_queue and self.policy._action_queue:
+            action = self.post(self.policy._action_queue.popleft())
         else:
-            action = predict_action(self.scene.observe(), self.act, self.device, self.pre, self.post, False, task=TASK)
-        return action.reshape(-1).cpu().numpy()
+            task = self.task_override or self.instruction or self.dataset_task
+            action = predict_action(self.scene.observe(), self.policy, self.device, self.pre, self.post, False, task=task)
+        command = action.reshape(-1).cpu().numpy()
+        if command.shape != self.action_space.shape or not np.isfinite(command).all():
+            raise ValueError("The frozen policy must return one finite command in the selected arm layout.")
+        return command
 
-    def _relative_cube(self) -> np.ndarray:
-        data = self.scene.data
-        wrist = data.xpos[self.wrist_body]
-        tcp = wrist + data.xmat[self.wrist_body].reshape(3, 3) @ TCP_LOCAL
-        return data.xpos[self.cube] - tcp
-
-    def _two_finger_contact(self) -> bool:
-        model, data = self.scene.model, self.scene.data
-        touched = set()
-        for contact in data.contact[: data.ncon]:
-            if self.cube_geom in (contact.geom1, contact.geom2):
-                other = contact.geom2 if contact.geom1 == self.cube_geom else contact.geom1
-                touched.add(model.geom_bodyid[other])
-        return self.fingers.issubset(touched)
+    def _read_progress(self):
+        if self.scene.progress is None:
+            return 0.0, None
+        completed, total, instruction = self.scene.progress(self.scene.model, self.scene.data)
+        return float(np.clip(completed / total, 0.0, 1.0)) if total > 0 else 0.0, instruction
 
     def _observation(self) -> np.ndarray:
-        scene, data = self.scene, self.scene.data
-        closure = np.mean((data.qpos[scene.grip_qpos] - scene.grip_open) / (scene.grip_closed - scene.grip_open))
         return np.concatenate((
-            data.qpos[scene.arm_qpos], 0.2 * data.qvel[self.arm_vel], [np.clip(closure, 0, 1)], self.base_action,
-            10 * self._relative_cube(), data.xquat[self.cube], 0.2 * data.qvel[self.cube_vel],
-            [self.steps / (FPS * MAX_SECONDS), np.clip(cube_height(scene.model, data) / LIFT_MIN, -1, 2),
-             min(data.userdata[0] / LIFT_MIN, 2)],
+            self.scene.state(), 0.2 * self.scene.data.qvel[self.arm_vel], self.base_action,
+            [self.progress, self.steps / self.max_steps],
         )).astype(np.float32)
+
+    def _perturb_arm(self, seed: int):
+        scene = self.scene
+        home = scene.data.qpos[scene.arm_qpos]
+        rng = np.random.default_rng([seed, 3])
+        offsets = rng.uniform(-self.arm_jitter_deg, self.arm_jitter_deg, size=len(home))
+        arm = np.clip(home + np.deg2rad(offsets), scene.arm_lo, scene.arm_hi)
+        scene.data.qpos[scene.arm_qpos] = arm
+        scene.data.ctrl[scene.arm_acts] = arm
+        mujoco.mj_forward(scene.model, scene.data)
+        return {"arm_joint_delta_deg": np.rad2deg(arm - home).tolist()}
 
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
         options = options or {}
-        self.layout_seed = options.get("layout_seed") if "layout_seed" in options else int(self.np_random.integers(100_000, 2**31))
-        self.scene.reset(0 if self.layout_seed is None else self.layout_seed)
-        self.offsets = {} if self.layout_seed is None else perturb_start(self.scene, self.layout_seed)
+        layout = options.get("layout_seed")
+        if layout is None:
+            layout = int(self.np_random.integers(100_000, 2**31))
+        self.scene.reset(layout)
+        self.offsets = self._perturb_arm(layout) if self.arm_jitter_deg else {}
         self.steps, self.held = 0, 0.0
-        self.best_lift = 0.0
-        self.best_approach = 0.0
-        self.grasp_seen = False
-        self.previous_wrist = self.scene.data.xpos[self.wrist_body].copy()
+        self.progress, self.instruction = self._read_progress()
+        self.best_progress = self.progress
+        self.previous_wrist = self.scene.data.xpos[self.wrists]
         self.previous_joints = self.scene.data.qpos[self.scene.arm_qpos]
         self.wrist_travel_cm = 0.0
         self.joint_travel_rad = 0.0
-        self.act.reset()
-        self.base_action = self._act_action()
+        self.policy.reset(layout)
+        self.base_action = self._policy_action()
         return self._observation(), {}
 
     def step(self, action):
-        correction = np.clip(action, -1, 1) * RESIDUAL_LIMIT
+        correction = np.clip(action, -1, 1) * self.residual_limit
         self.scene.step(self.base_action + correction, self.ctrl_steps)
         self.steps += 1
         data = self.scene.data
-        wrist = data.xpos[self.wrist_body]
+        wrist = data.xpos[self.wrists]
         joints = data.qpos[self.scene.arm_qpos]
-        wrist_cm = 100 * float(np.linalg.norm(wrist - self.previous_wrist))
-        joint_rad = float(np.abs(joints - self.previous_joints).sum())
-        self.previous_wrist[:] = wrist
+        self.wrist_travel_cm += 100 * float(np.linalg.norm(wrist - self.previous_wrist, axis=1).sum())
+        self.joint_travel_rad += float(np.abs(joints - self.previous_joints).sum())
+        self.previous_wrist = wrist
         self.previous_joints = joints
-        self.wrist_travel_cm += wrist_cm
-        self.joint_travel_rad += joint_rad
-        self.held = self.held + 1 / FPS if self.scene.success(self.scene.model, data) else 0.0
+        self.held = self.held + 1 / self.fps if self.scene.success(self.scene.model, data) else 0.0
         success = self.held >= HOLD_S
-        truncated = not success and self.steps >= FPS * MAX_SECONDS
+        truncated = not success and self.steps >= self.max_steps
 
-        approach = max(self.best_approach, 1 - np.linalg.norm(self._relative_cube()) / 0.18)
-        lift = max(self.best_lift, min(max(data.userdata[0], 0.0) / LIFT_MIN, 1.0))
-        first_grasp = not self.grasp_seen and self._two_finger_contact()
+        self.progress, self.instruction = self._read_progress()
+        progress_gain = max(0.0, self.progress - self.best_progress)
+        self.best_progress += progress_gain
         motion_cost = 0.0
         if success:
-            # Only completed pick-and-place episodes earn a motion-adjusted bonus.
             motion_cost = min(MAX_SUCCESS_MOTION_COST, self.wrist_cost_per_cm * self.wrist_travel_cm
                               + self.joint_cost_per_rad * self.joint_travel_rad)
-        # Pay these bonuses once as the episode reaches a new best, never for repeated contact.
-        reward = (0.4 * (approach - self.best_approach) + 1.5 * (lift - self.best_lift)
-                  + 0.35 * first_grasp + SUCCESS_BONUS * success - motion_cost - 0.002 - 0.01 * np.mean(np.square(action)))
-        self.best_approach, self.best_lift = approach, lift
-        self.grasp_seen |= first_grasp
+        reward = 1.5 * progress_gain + SUCCESS_BONUS * success - motion_cost - 0.002 - 0.01 * np.mean(np.square(action))
         if not (success or truncated):
-            self.base_action = self._act_action()
-        info = {"is_success": success, "peak_lift_cm": round(float(data.userdata[0]) * 100, 2),
+            self.base_action = self._policy_action()
+        info = {"is_success": success, "progress": 1.0 if success else self.progress,
                 "elapsed_s": round(float(data.time), 2), "wrist_travel_cm": self.wrist_travel_cm,
                 "joint_travel_rad": self.joint_travel_rad, "motion_cost": motion_cost}
         return self._observation(), float(reward), success, truncated, info
@@ -179,7 +161,7 @@ class RubiksResidual(gym.Env):
 def trial(env, model, seed):
     obs, _ = env.reset(options={"layout_seed": seed})
     while True:
-        action = np.zeros(ACTION_DIM, dtype=np.float32) if model is None else model.predict(obs, deterministic=True)[0]
+        action = np.zeros(env.action_space.shape, dtype=np.float32) if model is None else model.predict(obs, deterministic=True)[0]
         obs, _, done, truncated, info = env.step(action)
         if done or truncated:
             return {"seed": seed, "success": info.pop("is_success"), **info, **env.offsets}
@@ -218,9 +200,20 @@ def prefer_checkpoint(candidate, incumbent, *, optimize_motion: bool):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--policy", required=True, help="ACT checkpoint trained for the current Pioneer arm in rubiks_markers")
+    parser.add_argument("--scene", default=DEFAULT_SCENE, choices=[name for name in list_scenes() if scene_success(name) is not None])
+    parser.add_argument("--arms", choices=ARM_SETS, default="left", help="Arm layout of the policy checkpoint")
+    parser.add_argument("--policy", required=True, help="LeRobot pretrained_model directory for the selected scene and arms")
+    parser.add_argument("--task", help="Language instruction overriding the scene and training dataset instructions")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda", help="Device for frozen ACT inference")
+    parser.add_argument("--device", choices=("cuda", "cpu", "mps"), default="cuda", help="Device for frozen policy inference")
+    parser.add_argument("--fps", type=int, default=25, help="Control rate matching the training data")
+    parser.add_argument("--max-seconds", type=float, default=40, help="Episode time limit (default: 40)")
+    parser.add_argument("--arm-jitter-deg", type=float, default=0.0, help="Maximum starting joint offset in randomized layouts")
+    parser.add_argument("--reference-seed", type=int, default=0, help="Layout seed for the zero-correction reference (default: 0)")
+    parser.add_argument("--require-reference-success", action="store_true", help="Stop if the zero-correction reference fails the task")
+    parser.add_argument("--development-seed", type=int, default=4000, help="First of 12 checkpoint selection layouts")
+    parser.add_argument("--eval-seed", type=int, default=2026, help="First of 40 matched evaluation layouts")
+    parser.add_argument("--fresh-seed", type=int, default=8000, help="First of 40 additional evaluation layouts")
     parser.add_argument("--steps", type=int, default=24576, help="Training steps to run, including when fine-tuning")
     parser.add_argument("--save-every", type=int, default=8192)
     parser.add_argument("--optimize-motion", nargs="?", const="selection", default="off",
@@ -234,6 +227,20 @@ def main():
     parser.add_argument("--resume-from", type=Path, help="Saved PPO checkpoint to fine-tune for --steps additional steps")
     parser.add_argument("--smoke", action="store_true", help="Run environment checks and one PPO update")
     args = parser.parse_args()
+    if args.fps <= 0 or 1 / CONTROL_DT % args.fps:
+        parser.error(f"--fps must be a positive divisor of {1 / CONTROL_DT:g} Hz")
+    max_seconds = args.max_seconds
+    if not math.isfinite(max_seconds) or max_seconds < 1 / args.fps:
+        parser.error("--max-seconds must allow at least one control step")
+    if not math.isfinite(args.arm_jitter_deg) or args.arm_jitter_deg < 0:
+        parser.error("--arm-jitter-deg must be finite and nonnegative")
+    if args.reference_seed < 0:
+        parser.error("--reference-seed must be nonnegative")
+    development_seeds = range(args.development_seed, args.development_seed + 12)
+    evaluation_suites = {"matched": range(args.eval_seed, args.eval_seed + 40), "fresh": range(args.fresh_seed, args.fresh_seed + 40)}
+    splits = (development_seeds, *evaluation_suites.values())
+    if any(split.start < 0 for split in splits) or len(set().union(*splits)) != sum(map(len, splits)):
+        parser.error("Development and evaluation layout seed ranges must be nonnegative and disjoint")
     if min(args.steps, args.save_every) < ROLLOUT_STEPS or args.steps % ROLLOUT_STEPS or args.save_every % ROLLOUT_STEPS:
         parser.error(f"step counts must be positive multiples of {ROLLOUT_STEPS}")
     motion_costs = {"wrist_cost_per_cm": args.wrist_cost_per_cm, "joint_cost_per_rad": args.joint_cost_per_rad}
@@ -249,13 +256,16 @@ def main():
             parser.error("Use a separate output directory when fine-tuning a checkpoint.")
 
     args.output.mkdir(parents=True, exist_ok=True)
-    env = RubiksResidual(args.policy, args.device, **motion_costs)
+    task_config = {"scene": args.scene, "arms": args.arms, "task": args.task}
+    env = ResidualEnv(args.policy, args.device, fps=args.fps, max_seconds=max_seconds,
+                      arm_jitter_deg=args.arm_jitter_deg, **task_config, **motion_costs)
+    print(f"Scene: {args.scene}. Arms: {args.arms}. Frozen policy: {env.policy.config.type}", flush=True)
     print(f"Motion optimization: {args.optimize_motion}. Reward costs: {motion_costs}", flush=True)
     try:
-        reference = trial(env, None, None)
+        reference = trial(env, None, args.reference_seed)
         print(f"Zero-correction reference: {reference}", flush=True)
-        if not reference["success"]:
-            raise RuntimeError("Zero correction failed to reproduce the ACT reference success")
+        if args.require_reference_success and not reference["success"]:
+            raise RuntimeError("The frozen policy failed on the reference layout")
         if args.smoke:
             check_env(env, warn=True, skip_render_check=True)
         checkpoints = []
@@ -266,8 +276,11 @@ def main():
             # Begin at zero deterministic correction while keeping stochastic exploration available.
             torch.nn.init.zeros_(model.policy.action_net.weight)
             torch.nn.init.zeros_(model.policy.action_net.bias)
+            model.residual_task = task_config
         else:
             model = PPO.load(args.resume_from, env=env, device="cpu")
+            if getattr(model, "residual_task", None) != task_config:
+                raise ValueError("Resume a residual checkpoint from the same scene, arm layout and task instruction.")
             if not args.smoke:
                 # Keep the starting policy eligible if fine-tuning reduces development success.
                 path = args.output / f"residual-{model.num_timesteps}.zip"
@@ -284,7 +297,7 @@ def main():
             print(f"Saved {path}", flush=True)
         if args.smoke:
             reload = PPO.load(checkpoints[0], device="cpu")
-            print(f"Reloaded trained rollout: {trial(env, reload, 4000)}", flush=True)
+            print(f"Reloaded trained rollout: {trial(env, reload, development_seeds.start)}", flush=True)
             return
 
         # Select on development seeds only, then compare both policies on held-out layouts.
@@ -292,19 +305,21 @@ def main():
         best = None
         for path in checkpoints:
             candidate = PPO.load(path, device="cpu")
-            result = score(env, candidate, range(4000, 4012), f"development/{path.stem}")
+            result = score(env, candidate, development_seeds, f"development/{path.stem}")
             development[path.name] = result
             if best is None or prefer_checkpoint(result, development[best.name], optimize_motion=select_for_motion):
                 best = path
         chosen = PPO.load(best, device="cpu")
-        report = {"scene": SCENE, "act_checkpoint": args.policy, "optimize_motion": args.optimize_motion, "motion_costs": motion_costs,
+        report = {**task_config, "base_checkpoint": args.policy, "policy_type": env.policy.config.type,
+                  "fps": args.fps, "max_seconds": max_seconds, "arm_jitter_deg": args.arm_jitter_deg,
+                  "optimize_motion": args.optimize_motion, "motion_costs": motion_costs,
                   "resume_from": str(args.resume_from.resolve()) if args.resume_from is not None else None,
                   "selected_residual": best.name, "reference": reference,
                   "success_bonus": SUCCESS_BONUS, "max_success_motion_cost": MAX_SUCCESS_MOTION_COST,
-                  "corrected_reference": trial(env, chosen, None), "development": development, "evaluation": {}}
-        for name, seeds in (("matched", range(2026, 2066)), ("fresh", range(8000, 8040))):
+                  "corrected_reference": trial(env, chosen, args.reference_seed), "development": development, "evaluation": {}}
+        for name, seeds in evaluation_suites.items():
             report["evaluation"][name] = {
-                "act": score(env, None, seeds, f"{name}/act"),
+                "base": score(env, None, seeds, f"{name}/base"),
                 "corrected": score(env, chosen, seeds, f"{name}/corrected"),
             }
         (args.output / "results.json").write_text(json.dumps(report, indent=2) + "\n")

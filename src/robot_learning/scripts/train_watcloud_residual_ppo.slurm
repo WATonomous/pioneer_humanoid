@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # From the repository root: sbatch src/robot_learning/scripts/train_watcloud_residual_ppo.slurm <pretrained_model> [trainer options]
-#SBATCH --job-name=rubiks-residual
-#SBATCH --output=slurm-rubiks-residual-%j.out
-#SBATCH --error=slurm-rubiks-residual-%j.err
+#SBATCH --job-name=residual-ppo
+#SBATCH --output=slurm-residual-ppo-%j.out
+#SBATCH --error=slurm-residual-ppo-%j.err
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=16G
@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 if [[ $# == 0 || ! -s "$1/model.safetensors" ]]; then
-  echo 'Pass the current Pioneer left-arm ACT pretrained_model directory for rubiks_markers.' >&2
+  echo 'Pass a local LeRobot pretrained_model directory matching the selected scene and arms.' >&2
   exit 1
 fi
 POLICY="$(realpath "$1")"
@@ -19,7 +19,7 @@ shift
 TRAIN_STORAGE="${TRAIN_STORAGE:-/mnt/wato-drive2/$USER/pioneer-training}"
 VENV_DIR="${VENV_DIR:-$TRAIN_STORAGE/venv-lerobot070}"
 PYTHON="$VENV_DIR/bin/python"
-RESULTS="$TRAIN_STORAGE/runs/rubiks-residual-$SLURM_JOB_ID"
+RESULTS="$TRAIN_STORAGE/runs/residual-ppo-$SLURM_JOB_ID"
 RL_DEPS="$RESULTS/rl-deps"
 SIM_REVISION="$(git rev-parse HEAD)"
 SOURCE="$RESULTS/sim-source"
@@ -47,7 +47,7 @@ git archive "$SIM_REVISION" src/robot_learning src/pioneer_humanoid \
 "$PYTHON" -m pip install --no-compile --no-deps --target "$RL_DEPS" \
   stable-baselines3==2.7.0 gymnasium==1.2.3
 export PYTHONPATH="$SOURCE/src/robot_learning:$SOURCE/src/pioneer_humanoid:$SOURCE/src/simulation/mujoco_scenes:$RL_DEPS:$SIM_DEPS"
-echo "Frozen ACT: $POLICY"
+echo "Frozen policy: $POLICY"
 echo "Simulator revision: $SIM_REVISION"
 trainer_args=(--policy "$POLICY")
 if [[ -n "${RL_WRIST_COST_PER_CM:-}" ]]; then

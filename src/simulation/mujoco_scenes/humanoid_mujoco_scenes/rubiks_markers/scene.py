@@ -96,8 +96,20 @@ def placed(model: mujoco.MjModel, data: mujoco.MjData) -> bool:
     return supported
 
 
+def reset(model: mujoco.MjModel, data: mujoco.MjData, rng: np.random.Generator) -> None:
+    start = model.joint("rubiks_cube").qposadr[0]
+    data.qpos[start:start + 2] += rng.uniform(-0.02, 0.02, size=2)
+    half_yaw = (CUBE_YAW + np.deg2rad(rng.uniform(-10.0, 10.0))) / 2
+    data.qpos[start + 3:start + 7] = [np.cos(half_yaw), 0.0, 0.0, np.sin(half_yaw)]
+
+
+def progress(model: mujoco.MjModel, data: mujoco.MjData) -> tuple[int, int, str]:
+    completed = int(data.userdata[0] >= LIFT_MIN) + int(placed(model, data))
+    return completed, 2, "pick up the Rubik's cube and set it down on the table"
+
+
 @scene("rubiks_markers", camera=dict(lookat=[0.5, 0.0, T], distance=1.9, azimuth=20, elevation=-30),
-       step=track_lift, success=placed)
+       step=track_lift, reset=reset, progress=progress)
 def build(spec: mujoco.MjSpec) -> None:
     spec.nuserdata = 1  # Peak cube lift, cleared by mj_resetData.
     add_workcell(spec)
