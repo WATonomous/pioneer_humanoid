@@ -1,4 +1,3 @@
-# Old 6-DoF arm only (today's real arm). 8dof is the default; the real arm moves to 8dof soon.
 """Leader arm -> real arm(s) teleop with a phased start: no need to put the leader at home.
 
     python3 real_arm_teleop.py [--arms right|bimanual] [--slow-rate 15] [--home-rate 5] [--skip-zero]
@@ -9,7 +8,7 @@ At start it asks "start at home? [y/N]". y adds the HOME phase between CHECK and
          open, then Enter: the leader's current reading becomes its zero (this run only, not saved).
          Refuses if any active real joint reads more than ZERO_TOL_DEG from 0 there: its calibration
          is stale, re-run calibrate_actuators.py. The real arm's zero is never changed here (joint_command
-         loads it from arm_calibration.yaml). --skip-zero keeps leader_arm.json's zeros.
+         loads it from arm_calibration.yaml). --skip-zero keeps leader_arm_8dof.json's zeros.
   CHECK  read-only. Leader vs real arm, side by side. Nothing is published.
          Enter starts HOME (y) or SLOW (n) once every active joint reports feedback and is inside its
          calibrated limits.
@@ -97,7 +96,9 @@ def start_failures(rows: list[dict], real_grip: float | None, arm: RealArm) -> l
         name = row["joint"]["name"]
         if name not in arm.active:
             continue
-        if row["real"] is None:
+        if not row["joint"].get("calibrated", True):
+            out.append(f"{name}: not calibrated (null direction / zero_offset in arm_calibration.yaml)")
+        elif row["real"] is None:
             out.append(f"{name}: no feedback")
         elif row["out_of_hw"]:
             j = row["joint"]
@@ -213,9 +214,9 @@ def self_test() -> None:
 def run() -> None:
     parser = argparse.ArgumentParser(description="Leader arm -> real arm teleop: CHECK -> SLOW -> LIVE, Enter to advance.")
     parser.add_argument("--arms", choices=tuple(ARM_SETS), default="left",
-                        help="real arms to drive, one leader board each (leader_arm.json)")
+                        help="real arms to drive, one leader board each (leader_arm_8dof.json)")
     parser.add_argument("--leader-arm", type=Path, default=DEFAULT_LEADER_ARM,
-                        help="leader boards file from calibrate_leader.py (default: leader_arm.json here)")
+                        help="leader boards file from calibrate_leader.py (default: leader_arm_8dof.json here)")
     parser.add_argument("--baud", type=int, default=1_000_000, help="leader serial baud rate")
     parser.add_argument("--arm-calibration", dest="mapping", default=None,
                         help="the real arm's arm_calibration.yaml (default: auto, as joint_command)")
@@ -224,7 +225,7 @@ def run() -> None:
     parser.add_argument("--home-rate", type=float, default=HOME_RATE_DEG_S,
                         help=f"HOME phase (if you answer y): deg/s per joint (default {HOME_RATE_DEG_S:g})")
     parser.add_argument("--skip-zero", action="store_true",
-                        help="skip ZERO: keep the leader zeros from leader_arm.json")
+                        help="skip ZERO: keep the leader zeros from leader_arm_8dof.json")
     parser.add_argument("--self-test", action="store_true", help="check the logic and exit (no ROS, no leader)")
     args = parser.parse_args()
     if args.self_test:

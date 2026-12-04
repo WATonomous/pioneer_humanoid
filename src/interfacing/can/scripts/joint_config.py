@@ -15,10 +15,12 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 
-# The six ArmPose slots, in message order -- identical to joint_command_core.cpp's jointPaths().
+# The seven ArmPose slots, in message order -- identical to joint_command_core.cpp's armJointPaths().
+# On pioneer_bimanual_arm_8dof: shoulder_pitch, shoulder_roll, shoulder_yaw, elbow, forearm_roll
+# (elbow.yaw), wrist_pitch, wrist_yaw.
 ARM_POSE_JOINTS = [
     ("shoulder", "pitch"), ("shoulder", "roll"), ("shoulder", "yaw"),
-    ("elbow", "pitch"), ("elbow", "yaw"), ("wrist", "pitch"),
+    ("elbow", "pitch"), ("elbow", "yaw"), ("wrist", "pitch"), ("wrist", "yaw"),
 ]
 ARM_POSE_NAMES = [f"{group}.{joint}" for group, joint in ARM_POSE_JOINTS]
 
@@ -141,7 +143,7 @@ def same_yaml(a: Path, b: Path) -> bool:
 
 def load_joint_map(path: Path, arm_side: str, limb: str = "arm") -> Dict[int, dict]:
     """-> {motor_id: {"name", "side", "direction", "zero_offset", "lower", "upper", "slot",
-    "calibrated"}}. A null direction / zero_offset (an uncalibrated leg joint) gives
+    "calibrated"}}. A null direction / zero_offset (a joint not calibrated yet) gives
     calibrated=False with direction 1 and zero_offset 0 as placeholders: never move it."""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if arm_side not in data:
@@ -171,7 +173,7 @@ def load_joint_map(path: Path, arm_side: str, limb: str = "arm") -> Dict[int, di
             walk(child, f"{prefix}.{key}" if prefix else key)
 
     walk(data[arm_side], "")
-    # Tag the six joints an ArmPose / LegPose carries, so their setpoints can be matched up.
+    # Tag the joints an ArmPose (seven) / LegPose (six) carries, so their setpoints can be matched up.
     for slot, (group, joint) in enumerate(pose_joints(limb)):
         node = data[arm_side].get(group, {}).get(joint)
         if node and int(node["can_id"]) in out:
@@ -234,8 +236,9 @@ def motor_to_cmd_deg(info: dict, motor_deg: float) -> float:
 
 def gripper_position(info: dict, cmd_deg: float) -> float:
     """Gripper command angle -> position, 0 = open (its calibrated zero) .. 1 = closed
-    (upper_limit), as joint_command maps it. Not clamped, so a bad calibration shows."""
-    return cmd_deg / info["upper"]
+    (upper_limit), as joint_command maps it. Not clamped, so a bad calibration shows. NaN while
+    the gripper has no closed limit yet (upper_limit 0: not calibrated)."""
+    return cmd_deg / info["upper"] if info["upper"] else float("nan")
 
 
 def cmd_to_motor_deg(info: dict, cmd_deg: float) -> float:

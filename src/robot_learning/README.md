@@ -2,9 +2,8 @@
 
 Teleoperate the Pioneer arms, record the demos as a **LeRobot** dataset, train a policy (ACT, SmolVLA, pi0.5, …) on it and run evals.
 
-**The robot is `pioneer_bimanual_arm_8dof`** (7-DoF + gripper per arm), recorded in MuJoCo or Isaac. The old 6-DoF arms
-(`pioneer_v1_*` datasets) remain only in the real-arm stack, not yet ported; the real arm will soon be
-8dof too. The Quest VR teleop (`src/teleop/quest_controller_teleop`) records both 8dof arms with `--record`
+**The robot is `pioneer_bimanual_arm_8dof`** (7-DoF + gripper per arm), in MuJoCo, Isaac and on the real arm: one
+schema for all three. Datasets of the old 6-DoF arms (`pioneer_v1_*`, 7 values per arm) do not fit it. The Quest VR teleop (`src/teleop/quest_controller_teleop`) records both 8dof arms with `--record`
 (right B starts / saves a take): see its README.
 
 ## 1. Collect demos
@@ -48,12 +47,7 @@ sessions append).
 `shoulder_pitch`, `shoulder_roll`, `shoulder_yaw`, `elbow`, `forearm_roll`, `wrist_pitch`, `wrist_yaw` (rad),
 `gripper`. Datasets `pioneer_8dof_left_arm` / `_right_arm` / `_bimanual` (the Quest records `_bimanual`).
 
-**Old 6-DoF arms**, `config/pioneer_humanoid_dataset_schema.yaml` (today's real arm): **7 values** per arm,
-`shoulder_pitch`, `shoulder_roll`, `shoulder_yaw`, `elbow_pitch`, `elbow_roll`, `wrist_pitch` (rad), `gripper`.
-Datasets `pioneer_v1_*`, never mixed with 8dof.
-
-`evaluate.py` (MuJoCo) runs 8dof policies only (8 actions). Camera poses:
-`pioneer_humanoid/arm_8dof_params.py` (8dof), `arm_params.py` (old arms).
+`evaluate.py` (MuJoCo) runs 8dof policies only (8 actions). Camera poses: `pioneer_humanoid/arm_8dof_params.py`.
 
 ## 3. Train
 
@@ -121,12 +115,12 @@ Sim rollout for a flow-matching policy (pi0 / pi0.5 / SmolVLA) on the push-block
 
 ## 4. Real arm (planned)
 
-Not runnable yet. The plan is the same leader arm and the same schema, saved under `datasets/pioneer_v1_left_arm/real/`:
+Not runnable yet. The plan is the same leader arm and the same schema, saved under `datasets/pioneer_8dof_left_arm/real/`:
 
 - [#327](https://github.com/WATonomous/pioneer_humanoid/issues/327) — `pioneer_leader_arm_teleop.py --target real`: dry-run by default, `--live` to command the arm; adds the gripper command path.
 - [#328](https://github.com/WATonomous/pioneer_humanoid/issues/328) — real demo recording (cameras, state from motor feedback). Still open there: a separate `humanoid-record` process, or `--target real --record`.
 
-`humanoid-record` (ROS 2, `humanoid_robot_learning/recording/record.py`) records from `/arm/joint_targets`, the gripper motor feedback and the camera topics in the schema (`--cameras wrist_left` for now: `ego` has no real topic yet). Its write path can be tested with no robot:
+`humanoid-record` (ROS 2, `humanoid_robot_learning/recording/record.py`) records from `/arm/left/joint_targets`, the gripper motor feedback and the camera topics in the schema (`--cameras wrist_left` for now: `ego` has no real topic yet). Its write path can be tested with no robot:
 
 ```bash
 pip install -e "src/robot_learning[record]"
@@ -143,8 +137,8 @@ humanoid-record --dry_run --sink lerobot,hdf5 --num_episodes 2 --episode_time_s 
 Each take is its own LeRobot dataset, `real/<session NNN>/take_NNN/`, so D deletes one folder. Combine takes (from one or more sessions) into one dataset before training; `--push_to_hub` also uploads it:
 
 ```bash
-humanoid-merge-takes datasets/pioneer_v1_left_arm/real/001 datasets/pioneer_v1_left_arm/real/002 \
-  --output datasets/pioneer_v1_left_arm/real_merged [--push_to_hub <hf-user>/pioneer_v1_left_arm]
+humanoid-merge-takes datasets/pioneer_8dof_left_arm/real/001 datasets/pioneer_8dof_left_arm/real/002 \
+  --output datasets/pioneer_8dof_left_arm/real_merged [--push_to_hub <hf-user>/pioneer_8dof_left_arm]
 ```
 
 `--sink` (`lerobot`, `hdf5`, or both) exists only on `humanoid-record`; the sim leader and keyboard teleop always write LeRobot.

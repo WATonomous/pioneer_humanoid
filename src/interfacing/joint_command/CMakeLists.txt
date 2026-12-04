@@ -32,7 +32,8 @@ ament_lint_auto_find_test_dependencies()
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
-  # Runs against the SHIPPED config (CONFIG_DIR): an unsafe config fails the build, not the arm.
+  # The shipped config (CONFIG_DIR) is checked against the safety rules: an unsafe config fails the
+  # build, not the arm. Behaviour tests use the calibrated fixture arm in test/config.
   ament_add_gtest(test_joint_command_core
     test/test_joint_command_core.cpp
     src/joint_command_core.cpp
@@ -41,7 +42,8 @@ if(BUILD_TESTING)
   target_include_directories(test_joint_command_core PRIVATE include)
   target_link_libraries(test_joint_command_core yaml-cpp)
   target_compile_definitions(test_joint_command_core
-    PRIVATE CONFIG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/config")
+    PRIVATE CONFIG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/config"
+            TEST_CONFIG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/config")
 endif()
 
 ament_package()

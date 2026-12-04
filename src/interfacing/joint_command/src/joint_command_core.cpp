@@ -27,11 +27,12 @@ constexpr double kRunawayMinErrDeg = 1.0; // ignore jitter around the target
 constexpr int kRunawaySamples = 2;        // consecutive samples, each faster than the last
 constexpr double kRunawayMaxGapSec = 0.2; // older previous sample: restart, no velocity from it
 
-// ArmPose joint order, shared by both config files.
+// ArmPose joint order, shared by both config files. On pioneer_bimanual_arm_8dof: shoulder_pitch,
+// shoulder_roll, shoulder_yaw, elbow, forearm_roll (elbow.yaw), wrist_pitch, wrist_yaw.
 const std::vector<std::pair<std::string, std::string>>& armJointPaths() {
   static const std::vector<std::pair<std::string, std::string>> paths = {
-      {"shoulder", "pitch"}, {"shoulder", "roll"}, {"shoulder", "yaw"},
-      {"elbow", "pitch"},    {"elbow", "yaw"},     {"wrist", "pitch"},
+      {"shoulder", "pitch"}, {"shoulder", "roll"}, {"shoulder", "yaw"}, {"elbow", "pitch"},
+      {"elbow", "yaw"},      {"wrist", "pitch"},   {"wrist", "yaw"},
   };
   return paths;
 }
@@ -105,10 +106,10 @@ bool JointCommandCore::loadFromYaml(const YAML::Node& config, const std::string&
       if (!joint_node) {
         return false;
       }
-      joints_.push_back(loadJointConfig(joint_node));
+      joints_.push_back(loadJointConfig(joint_node, /*allow_uncalibrated=*/true));
     }
     if (arm["gripper"] && arm["gripper"]["open_close"]) {
-      gripper_mapping_ = loadJointConfig(arm["gripper"]["open_close"]);
+      gripper_mapping_ = loadJointConfig(arm["gripper"]["open_close"], /*allow_uncalibrated=*/true);
     }
   }
 
@@ -386,7 +387,8 @@ bool JointCommandCore::validateMitGains() {
   }
   for (size_t i = 0; i < joints_.size(); ++i) {
     // An inactive leg joint is never entered, commanded or watched; it is checked when activated
-    // (active is read at startup, so that is a restart through this check).
+    // (active is read at startup, so that is a restart through this check). Arm joints are
+    // checked even while inactive, so a config never waits unsafe behind active: false.
     if (!isMitJoint(i) || (is_leg_ && !isActive(i))) {
       continue;
     }
@@ -546,17 +548,20 @@ bool JointCommandCore::loadSafetyFromYaml(const YAML::Node& safety_cfg, double c
     last_error_ = e.what();
     return false;
   }
-  if (is_leg_) {
+  {
+    // An uncalibrated joint's zero and direction are unknown: driving it would move it to a
+    // wrong angle, possibly the wrong way.
+    const std::string limb = is_leg_ ? "leg" : "arm";
     std::ostringstream errors;
     for (size_t i = 0; i < joints_.size(); ++i) {
       if (isActive(i) && !joints_[i].calibrated) {
         errors << "\n  " << jointName(i) << " (motor " << static_cast<int>(joints_[i].motor_id)
-               << "): direction / zero_offset are null in leg_calibration.yaml -- calibrate it "
-               << "(calibrate_actuators.py) or set active: false";
+               << "): direction / zero_offset are null in " << limb
+               << "_calibration.yaml -- calibrate it (calibrate_actuators.py) or set active: false";
       }
     }
     if (!errors.str().empty()) {
-      last_error_ = "Active leg joint is not calibrated:" + errors.str();
+      last_error_ = "Active " + limb + " joint is not calibrated:" + errors.str();
       return false;
     }
   }
@@ -628,7 +633,7 @@ JointCommandCore::gravityTorqueMotor(const std::vector<double>& cmd_targets_deg)
   std::vector<double> out(joints_.size(), 0.0);
   // One unknown angle makes every load unknown. Unpowered joints may use gravity_assume_deg;
   // out-of-range ones never do.
-  std::array<double, 6> q_urdf{};
+  ArmAngles q_urdf{};
   for (size_t i = 0; i < q_urdf.size(); ++i) {
     const JointSafetyConfig& s = safety_[i];
     double q_cmd = cmd_targets_deg[i];
@@ -640,7 +645,7 @@ JointCommandCore::gravityTorqueMotor(const std::vector<double>& cmd_targets_deg)
     }
     q_urdf[i] = q_cmd * kDegToRad; // the command frame is the URDF frame
   }
-  const std::array<double, 6> tau =
+  const ArmAngles tau =
       side_ == "right" ? rightArmGravityHoldTorque(q_urdf) : leftArmGravityHoldTorque(q_urdf);
   for (size_t i = 0; i < q_urdf.size(); ++i) {
     // Torque follows the angle's sign mapping: urdf (= cmd) -> motor.
@@ -809,18 +814,22 @@ bool JointCommandCore::isRunaway(size_t joint) const {
 std::vector<common_msgs::msg::MotorCmd>
 JointCommandCore::armPoseToMotorCmds(const common_msgs::msg::ArmPose& pose,
                                      int8_t default_control_type) {
-  if (joints_.size() != 6 && joints_.size() != 7) {
-    throw std::runtime_error("JointCommandCore is not configured for 6 joints (+ gripper)");
+  if (is_leg_ || (joints_.size() != kArmJoints && joints_.size() != kArmJoints + 1)) {
+    throw std::runtime_error("JointCommandCore is not configured for 7 arm joints (+ gripper)");
   }
 
+  // A 6-joint pose (the old arm's, no wrist yaw) is refused, not padded: a missing angle would
+  // otherwise be read as a command to 0.
   if (pose.shoulder.position.size() < 3 || pose.elbow.position.size() < 2 ||
-      pose.wrist.position.size() < 1) {
-    throw std::runtime_error("ArmPose must contain 3 shoulder, 2 elbow, and 1 wrist positions");
+      pose.wrist.position.size() < 2) {
+    throw std::runtime_error("ArmPose must contain 3 shoulder, 2 elbow, and 2 wrist positions "
+                             "(wrist = [pitch, yaw])");
   }
 
   std::vector<double> source_angles = {
       pose.shoulder.position[0], pose.shoulder.position[1], pose.shoulder.position[2],
       pose.elbow.position[0],    pose.elbow.position[1],    pose.wrist.position[0],
+      pose.wrist.position[1],
   };
   if (hasGripper()) {
     // Not in this pose (or not finite): hold where it is rather than open and drop the object.
