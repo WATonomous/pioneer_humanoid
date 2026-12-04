@@ -1,4 +1,4 @@
-"""PioneerNet v13: an RGB-D DINOv3 ViT-B/16 (86M) distilled from DINOv2-S (colour) and DeFM-S (depth).
+"""PioneerNet (v13, v18): an RGB-D DINOv3 ViT-B/16 (86M) distilled from DINOv2-S (colour) and DeFM-S (depth).
 
 Architecture: timm's DINOv3 ViT-B/16 plus a second patch embedding for depth whose output is added to the RGB patch
 embedding (zero-initialised in training, so distillation started from plain DINOv3). Everything after the patch

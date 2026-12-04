@@ -322,6 +322,11 @@ def main():
     ap.add_argument("--bg_n", type=int, default=8000, help="--bg_real: how many real frames to keep in RAM")
     ap.add_argument("--bg_p", type=float, default=0.5, help="--bg_real: P(background replaced) per corrupted sample")
     ap.add_argument("--table_p", type=float, default=0.5, help="--bg_real: P(table re-textured) per corrupted sample")
+    ap.add_argument("--real_mix", type=float, default=0.0,
+                    help="v16 (2026-12-02): fraction of every batch replaced by whole REAL RGB-D frames from the --bg_real "
+                         "pool. They get the nuisance corruptions (photometric, depth noise, modality dropout) but no "
+                         "background swap (the teacher sees the same real scene), and no geometry loss: general images "
+                         "that keep the student's features of real scenes close to the teacher's")
     ap.add_argument("--snap_every", type=int, default=0, help="also save a usable encoder <out>_s<N>k.pt every N steps")
     ap.add_argument("--no_corrupt", action="store_true",
                     help="ablation: the student sees the same clean RGB and depth as the teachers (plain distillation)")
@@ -470,6 +475,13 @@ def main():
         idx = np.sort(np.random.randint(0, n, args.bs))
         rgb = torch.from_numpy(imgs[cam][0][idx]).cuda()
         dep = torch.from_numpy(imgs[cam][1][idx].astype(np.float32)).cuda() / 1000
+        msk = torch.from_numpy(masks[cam][idx]).cuda() if masks is not None else None
+        n_real = int(round(args.real_mix * args.bs)) if (args.real_mix > 0 and real_bg is not None) else 0
+        if n_real:   # v16: the last n_real samples become whole real frames (class 0 = left alone by composite_real)
+            jr = np.random.randint(0, len(real_bg["rgb"]), n_real)
+            rgb = torch.cat([rgb[:args.bs - n_real], torch.from_numpy(real_bg["rgb"][jr]).cuda()])
+            dep = torch.cat([dep[:args.bs - n_real], torch.from_numpy(real_bg["depth"][jr].astype(np.float32)).cuda() / 1000])
+            msk = torch.cat([msk[:args.bs - n_real], torch.zeros_like(msk[:n_real])])
         # random-resized-crop-ish shift (same crop for teacher and student): small translations
         if args.teacher_w > 0:
             with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
@@ -482,7 +494,7 @@ def main():
                 if np.random.rand() < args.clean_frac:
                     s_rgb, s_dep = rgb, dep
                 else:
-                    c_rgb, c_dep = (composite_real(rgb, dep, torch.from_numpy(masks[cam][idx]).cuda(), real_bg, gen,
+                    c_rgb, c_dep = (composite_real(rgb, dep, msk, real_bg, gen,
                                                    args.bg_p, args.table_p) if real_bg is not None else (rgb, dep))
                     s_rgb, s_dep = (corrupt_scene(c_rgb, c_dep, gen, args.scene_aug, args.scene_box_max)
                                     if args.scene_aug > 0 else (c_rgb, c_dep))
@@ -514,6 +526,8 @@ def main():
                 py, pc = geo([f])
             ti = torch.from_numpy(idx)
             m = has_geo[ti].cuda()
+            if n_real:
+                m[args.bs - n_real:] = False   # real frames have no peg / hole labels
             if m.any():
                 gl = F.smooth_l1_loss(py.float()[m], ys[ti].cuda()[m], beta=0.05) + \
                     0.2 * F.cross_entropy(pc.float()[m], ph[ti].cuda()[m])
@@ -537,7 +551,8 @@ def main():
     torch.save(dict(state=student.state_dict(), rgb_teacher=args.rgb_teacher, depth_teacher=args.depth_teacher, real_rgbd=args.real_rgbd,
                     rgb_dim=t_rgb.dim, depth_dim=t_d.dim, arch=arch, geo=args.geo, moddrop=args.moddrop, cam_aug=args.cam_aug,
                     teacher_w=args.teacher_w, no_corrupt=args.no_corrupt, hue_mix=args.hue_mix, extra_scenes=args.extra_scenes, steps=args.steps, seed=args.seed, scene_aug=args.scene_aug,
-                    scene_keep_clean=args.scene_keep_clean, scene_box_max=args.scene_box_max), args.out)
+                    scene_keep_clean=args.scene_keep_clean, scene_box_max=args.scene_box_max,
+                    real_mix=args.real_mix, bg_real=args.bg_real), args.out)
     print("saved", args.out, f"[{time.time()-t0:.0f}s]")
     if os.path.exists(resume):
         os.remove(resume)
