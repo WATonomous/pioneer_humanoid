@@ -17,6 +17,7 @@ travel with the repo.
 | `pioneer_leg_only_rough_foothold/` | `Isaac-Locomotion-RoughFoothold-PioneerLegOnly-v0` | the same with foothold-conditioned perception (`model_3999.pt` + its foot predictor `foot_model_3505.pt`) |
 | `pioneer_humanoid_stairs_foothold/` | `Isaac-Locomotion-StairsStraightFoothold-PioneerHumanoid-v0` | Pioneer whole-body humanoid on the Onshape straight staircase, foothold-conditioned perception, scripted arms (`model_599.pt` + its foot predictor `foot_model_2505.pt`) |
 | `pioneer_whole_body_rough_foothold/` | `Isaac-Locomotion-RoughFoothold-PioneerWholeBody-v0` | Pioneer whole-body humanoid with arm swing, the same foothold task (`model_4500.pt` + `foot_model_3505.pt`); walks down stairs, climbs ~16% at 8-10 cm |
+| `pioneer_generalist_v1/` | `Isaac-Locomotion-RoughSpecialist-PioneerWholeBody-v0` | Full-body generalist for non-stair rough terrain (`model_pioneer_generalist_v1.pt` for playback or warm-start tuning + its frozen `foot_model_3505.pt`) |
 | `badminton_shared_student_ppo/` | `Mjlab-Badminton-Shared-Student-PPO-Priv` | bimanual badminton receive on EKF perception (`model_11996.pt`): one single-arm policy drives whichever arm `badminton_shared_chooser/` picks; arms start at rest, grippers closed on a centred racket. 98.4% bank hits (chooser margin 1.0), hits split 49/51 right/left, 89% net clearance; the deployable one |
 | `badminton_shared_chooser/` | `Mjlab-Badminton-Shared-Student-PPO` | its critic picks the arm from the robot's own observations (`model_11997.pt`); pass it as `--critic-task`/`--critic-checkpoint` |
 
