@@ -1,3 +1,10 @@
+"""Evaluate TR-7 terrain layers and TR-8 decisions on a saved elevation grid (.npy).
+
+Run from src/terrain_mapping/terrain_core with the map's cell size in metres.
+    python terrain_tools/eval_traversability_npy.py elevation.npy --resolution 0.04
+
+Add --labels labels.npy to compare predictions with cells labeled by a reviewer.
+"""
 import argparse
 from dataclasses import replace
 from pathlib import Path

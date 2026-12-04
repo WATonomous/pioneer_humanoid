@@ -108,6 +108,9 @@ python prototype/simulate_tr8.py --report outputs/tr8-report.pdf
 ```
 
 Open `outputs/tr8-report.pdf` in any PDF viewer. The simulator generates the input on your CPU.
+It adds independent Gaussian depth noise per pixel and bins the highest observed point in each cell.
+It omits D455 flying pixels at depth edges and the ETH elevation mapper's filtering. The simulated
+counts therefore describe a simpler sensing pipeline than the recorded-course test.
 Each page shows one scene's elevation, slope, step height, roughness, score, and final decision.
 The counts at the top apply to the sampled surface named on that line. For example, the 14 cm
 vertical edge should be blocked, and the 5° ramp up to a 14 cm landing should be walkable.
@@ -130,7 +133,11 @@ even when its edge is blocked. The layer judges local terrain, not whether a rou
 1. Export `elevation.npy` using [Score a run](../README.md#score-a-run). Keep each bag's grid and labels together.
 2. Before looking at the prediction, identify recognizable floor, step and box edges, and ramp interiors
    from the recording and the elevation image. For the Nov 6 course the measured 14 cm step, 39 cm box edge,
-   and roughly 9° ramp all exceed the configured limits. Include clear floor cells as positive examples.
+   and roughly 9° ramp all exceed the configured limits. Label their edges or incline as blocked.
+   For the [next recording](../recording.md#set-up-the-camera-and-the-scene), also label the 5° ramp
+   interior and the approximately 5 cm board edge as traversable, along with clear floor. A blocked
+   prediction on either passable feature is a false obstacle. A traversable prediction on an over-limit
+   edge or incline is a missed obstacle.
 3. Save your judgments on the same grid. To read coordinates, display the array with
    `plt.imshow(z, origin="lower", interpolation="nearest")` and `plt.show()`. The horizontal axis is the
    column and the vertical axis is the row. Replace the example indices below with cells you reviewed.
@@ -178,7 +185,7 @@ tar -xzf rgbd_dataset_freiburg1_desk.tgz && cd ..
 python prototype/try_world.py                   # or: --data /somewhere/else/rgbd_dataset_freiburg1_desk
 ```
 
-The TUM test in `tests/test_tum.py` runs when the sequence is in `data/` (or `TUM_DATA=/path` is set), tand is skipped otherwise.
+The TUM test in `tests/test_tum.py` runs when the sequence is in `data/` (or `TUM_DATA=/path` is set), and is skipped otherwise.
 
 ## Not done yet
 
