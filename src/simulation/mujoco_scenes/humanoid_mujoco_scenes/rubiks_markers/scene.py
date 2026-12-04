@@ -9,12 +9,16 @@ import mujoco
 import numpy as np
 
 from humanoid_mujoco_scenes import TABLE_TOP_Z, add_workcell, scene
+from pioneer_humanoid.mujoco_bimanual_arm_8dof import ARM_CONTYPE
 
 T = TABLE_TOP_Z
 
 CUBE = 0.057                     # 3x3 Rubik's cube edge
 CUBE_POS = (0.53, 0.06)
 CUBE_YAW = np.radians(32)      # green face turned toward the open front
+CUBE_GEOM = "rubiks_core"
+LIFT_MIN = 0.05
+REST_TOL = 0.005
 # Rubik's colours: yellow top, orange toward the open front (-x), green on the left seen from the front (+y).
 FACE_RGB = {
     "+z": [0.98, 0.85, 0.05], "-z": [0.95, 0.95, 0.95],
@@ -28,7 +32,7 @@ def _add_rubiks_cube(spec: mujoco.MjSpec) -> None:
     h = CUBE / 2
     body = spec.worldbody.add_body(name="rubiks_cube", pos=[*CUBE_POS, T + h], quat=[np.cos(CUBE_YAW / 2), 0, 0, np.sin(CUBE_YAW / 2)])
     body.add_freejoint(name="rubiks_cube")
-    body.add_geom(name="rubiks_core", type=mujoco.mjtGeom.mjGEOM_BOX, size=[h] * 3, mass=0.09,
+    body.add_geom(name=CUBE_GEOM, type=mujoco.mjtGeom.mjGEOM_BOX, size=[h] * 3, mass=0.09,
                   rgba=[0.03, 0.03, 0.03, 1], friction=[0.8, 0.005, 0.0001])
     cell, sticker = CUBE / 3, CUBE / 3 * 0.42
     for face, rgb in FACE_RGB.items():
@@ -67,8 +71,35 @@ def _add_marker(spec: mujoco.MjSpec, name: str, pos, yaw: float, rgb) -> None:
                   quat=along, rgba=[*rgb, 1], contype=0, conaffinity=0, mass=0, group=1)
 
 
-@scene("rubiks_markers", camera=dict(lookat=[0.5, 0.0, T], distance=1.9, azimuth=20, elevation=-30))
+def cube_height(model: mujoco.MjModel, data: mujoco.MjData) -> float:
+    return float(data.xpos[model.body("rubiks_cube").id, 2] - (T + CUBE / 2))
+
+
+def track_lift(model: mujoco.MjModel, data: mujoco.MjData) -> None:
+    data.userdata[0] = max(data.userdata[0], cube_height(model, data))
+
+
+def placed(model: mujoco.MjModel, data: mujoco.MjData) -> bool:
+    """The cube was lifted, then settled on the table clear of both arms."""
+    if data.userdata[0] < LIFT_MIN or abs(cube_height(model, data)) >= REST_TOL:
+        return False
+    cube = model.geom(CUBE_GEOM).id
+    table = model.geom("table").id
+    supported = False
+    for contact in data.contact:
+        if cube not in (contact.geom1, contact.geom2):
+            continue
+        other = contact.geom2 if contact.geom1 == cube else contact.geom1
+        if model.geom_contype[other] & ARM_CONTYPE:
+            return False
+        supported |= other == table
+    return supported
+
+
+@scene("rubiks_markers", camera=dict(lookat=[0.5, 0.0, T], distance=1.9, azimuth=20, elevation=-30),
+       step=track_lift, success=placed)
 def build(spec: mujoco.MjSpec) -> None:
+    spec.nuserdata = 1  # Peak cube lift, cleared by mj_resetData.
     add_workcell(spec)
     _add_rubiks_cube(spec)
     _add_marker(spec, "marker_orange", (0.565, -0.17), np.radians(-120), [1.0, 0.38, 0.02])

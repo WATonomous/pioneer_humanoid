@@ -9,15 +9,21 @@ import gymnasium as gym
 import mujoco
 import numpy as np
 import torch
-from humanoid_mujoco_scenes.rubiks_cube.scene import LIFT_MIN, cube_height
-from humanoid_robot_learning.sim.evaluate import CONTROL_DT, HOLD_S, SceneEnv, load_policy, wilson
-from lerobot.utils.control_utils import predict_action
+from humanoid_mujoco_scenes.rubiks_markers.scene import CUBE_GEOM, CUBE_YAW, LIFT_MIN, cube_height
+from humanoid_robot_learning.sim.evaluate import ACTION_DIM, CONTROL_DT, HOLD_S, SceneEnv, load_policy, wilson
+from pioneer_humanoid.arm_8dof_params import LEFT_EE_BODY, TCP_LOCAL
 from stable_baselines3 import PPO
 from stable_baselines3.common.env_checker import check_env
 
+try:
+    from lerobot.common.control_utils import predict_action
+except ImportError:
+    from lerobot.utils.control_utils import predict_action
+
 FPS = 25
 MAX_SECONDS = 8
-RESIDUAL_LIMIT = np.array([0.14] * 6 + [0.30], dtype=np.float32)
+RESIDUAL_LIMIT = np.array([0.14] * (ACTION_DIM - 1) + [0.30], dtype=np.float32)
+SCENE = "rubiks_markers"
 TASK = "sim leader teleop demonstration"
 ROLLOUT_STEPS = 1024
 SUCCESS_BONUS = 6.0
@@ -27,7 +33,7 @@ JOINT_COST_PER_RAD = 0.01
 
 
 def perturb_start(scene: SceneEnv, seed: int) -> dict:
-    """Reproduce the cube and arm perturbations from the ACT benchmark."""
+    """Perturb the cube pose and the seven starting arm joints."""
     rng = np.random.default_rng(seed)
     cube_start = scene.model.joint("rubiks_cube").qposadr[0]
     cube = scene.data.qpos[cube_start:cube_start + 7]
@@ -35,7 +41,7 @@ def perturb_start(scene: SceneEnv, seed: int) -> dict:
     yaw_deg = float(rng.uniform(-10.0, 10.0))
     arm_delta_deg = rng.uniform(-3.0, 3.0, size=len(scene.arm_qpos))
     cube[:2] += xy
-    half_yaw = np.deg2rad(yaw_deg) / 2
+    half_yaw = (CUBE_YAW + np.deg2rad(yaw_deg)) / 2
     cube[3:] = [np.cos(half_yaw), 0, 0, np.sin(half_yaw)]
     home = scene.data.qpos[scene.arm_qpos]
     arm = np.clip(home + np.deg2rad(arm_delta_deg), scene.arm_lo, scene.arm_hi)
@@ -54,24 +60,27 @@ class RubiksResidual(gym.Env):
         self.joint_cost_per_rad = joint_cost_per_rad
         self.act, self.pre, self.post = load_policy(policy_path, str(self.device))
         cfg = self.act.config
-        if cfg.type != "act" or cfg.temporal_ensemble_coeff is not None or cfg.n_action_steps != 100:
-            raise ValueError("This pilot requires the validated ACT settings (100 actions, no ensembling)")
+        if cfg.type != "act" or cfg.temporal_ensemble_coeff is not None or getattr(cfg, "use_relative_actions", False):
+            raise ValueError("Use an ACT checkpoint with absolute actions and temporal ensembling disabled.")
+        state = cfg.input_features.get("observation.state")
+        action = cfg.output_features.get("action")
+        if state is None or tuple(state.shape) != (ACTION_DIM,) or action is None or tuple(action.shape) != (ACTION_DIM,):
+            raise ValueError("Use a current Pioneer left-arm ACT checkpoint with seven joints and one gripper value in state and action.")
         self.act.requires_grad_(False)
         cameras = {key.removeprefix("observation.images."): tuple(f.shape[1:]) for key, f in cfg.image_features.items()}
-        self.scene = SceneEnv("rubiks_cube", cameras)
+        self.scene = SceneEnv(SCENE, cameras)
         model = self.scene.model
         self.cube = model.body("rubiks_cube").id
-        self.cube_geom = model.geom("rubiks_cube").id
+        self.cube_geom = model.geom(CUBE_GEOM).id
         cube_joint = model.joint("rubiks_cube").id
         self.cube_vel = slice(model.jnt_dofadr[cube_joint], model.jnt_dofadr[cube_joint] + 6)
         arm_joints = model.actuator_trnid[self.scene.arm_acts, 0]
         self.arm_vel = model.jnt_dofadr[arm_joints]
-        self.wrist_body = model.jnt_bodyid[arm_joints[-1]]
-        self.fingers = {model.body(name).id for name in ("link7l", "link8l")}
-        self.finger_geoms = [i for i in range(model.ngeom) if model.geom_bodyid[i] in self.fingers and model.geom_contype[i]]
+        self.wrist_body = model.body(LEFT_EE_BODY).id
+        self.fingers = {model.body(name).id for name in ("left_finger_a", "left_finger_b")}
         self.ctrl_steps = round(1 / (FPS * CONTROL_DT))
-        self.action_space = gym.spaces.Box(-1.0, 1.0, (7,), np.float32)
-        self.observation_space = gym.spaces.Box(-np.inf, np.inf, (36,), np.float32)
+        self.action_space = gym.spaces.Box(-1.0, 1.0, (ACTION_DIM,), np.float32)
+        self.observation_space = gym.spaces.Box(-np.inf, np.inf, (39,), np.float32)
 
     @torch.inference_mode()
     def _act_action(self) -> np.ndarray:
@@ -85,7 +94,9 @@ class RubiksResidual(gym.Env):
 
     def _relative_cube(self) -> np.ndarray:
         data = self.scene.data
-        return data.xpos[self.cube] - data.geom_xpos[self.finger_geoms].mean(axis=0)
+        wrist = data.xpos[self.wrist_body]
+        tcp = wrist + data.xmat[self.wrist_body].reshape(3, 3) @ TCP_LOCAL
+        return data.xpos[self.cube] - tcp
 
     def _two_finger_contact(self) -> bool:
         model, data = self.scene.model, self.scene.data
@@ -168,7 +179,7 @@ class RubiksResidual(gym.Env):
 def trial(env, model, seed):
     obs, _ = env.reset(options={"layout_seed": seed})
     while True:
-        action = np.zeros(7, dtype=np.float32) if model is None else model.predict(obs, deterministic=True)[0]
+        action = np.zeros(ACTION_DIM, dtype=np.float32) if model is None else model.predict(obs, deterministic=True)[0]
         obs, _, done, truncated, info = env.step(action)
         if done or truncated:
             return {"seed": seed, "success": info.pop("is_success"), **info, **env.offsets}
@@ -207,7 +218,7 @@ def prefer_checkpoint(candidate, incumbent, *, optimize_motion: bool):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--policy", type=str, required=True)
+    parser.add_argument("--policy", required=True, help="ACT checkpoint trained for the current Pioneer arm in rubiks_markers")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda", help="Device for frozen ACT inference")
     parser.add_argument("--steps", type=int, default=24576, help="Training steps to run, including when fine-tuning")
@@ -276,7 +287,7 @@ def main():
             print(f"Reloaded trained rollout: {trial(env, reload, 4000)}", flush=True)
             return
 
-        # Select on development seeds only; report the original benchmark and a new matched test.
+        # Select on development seeds only, then compare both policies on held-out layouts.
         development = {}
         best = None
         for path in checkpoints:
@@ -286,12 +297,12 @@ def main():
             if best is None or prefer_checkpoint(result, development[best.name], optimize_motion=select_for_motion):
                 best = path
         chosen = PPO.load(best, device="cpu")
-        report = {"act_checkpoint": args.policy, "optimize_motion": args.optimize_motion, "motion_costs": motion_costs,
+        report = {"scene": SCENE, "act_checkpoint": args.policy, "optimize_motion": args.optimize_motion, "motion_costs": motion_costs,
                   "resume_from": str(args.resume_from.resolve()) if args.resume_from is not None else None,
                   "selected_residual": best.name, "reference": reference,
                   "success_bonus": SUCCESS_BONUS, "max_success_motion_cost": MAX_SUCCESS_MOTION_COST,
                   "corrected_reference": trial(env, chosen, None), "development": development, "evaluation": {}}
-        for name, seeds in (("benchmark", range(2026, 2066)), ("fresh", range(8000, 8040))):
+        for name, seeds in (("matched", range(2026, 2066)), ("fresh", range(8000, 8040))):
             report["evaluation"][name] = {
                 "act": score(env, None, seeds, f"{name}/act"),
                 "corrected": score(env, chosen, seeds, f"{name}/corrected"),
