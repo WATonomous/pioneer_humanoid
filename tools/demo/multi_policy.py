@@ -3,14 +3,13 @@ get-up policy, which takes over by itself whenever the robot is down and hands b
 
     tools/demo/run_demo.sh                                  # window, from the host
     tools/demo/run_demo.sh --headless --autotest            # scripted run, prints what happened
-    tools/demo/run_demo.sh --autotest --record demo.mp4     # the same, filmed
 
 Keys (in the Isaac window): W walk forward, A / D step left / right, Q / E rotate left / right (no walking backwards: the
 walkers weren't trained for it); 0 pick the walking policy from where the robot is (default), 1 flat, 2 rough, 3 stairs;
 7 / 8 / 9 put the robot at the start of the flat / rough / stair area; B a volley of balls; R reset.
 
 The robot is the get-up task's 29-joint model. Walking keeps the motor limits the walkers were trained with, which are
-faster at the hips and ankles than the real motors (--real_motors: no); get-up runs on the real, derated ones.
+faster at the hips and ankles than the real motors; get-up runs on the real, derated ones.
 Real time comes from doing only what one robot needs: one vectorised motor model for all joints, no rewards or
 terminations, the get-up observations only while that policy drives, at most 30 frames a second, physics on the CPU.
 
@@ -26,28 +25,22 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 parser = argparse.ArgumentParser()
 parser.add_argument("--getup", default=os.path.join(REPO, "models", "pioneer_humanoid_getup", "model_8398.pt"))
 parser.add_argument("--balls", type=int, default=15)
-parser.add_argument("--real_motors", action="store_true", help="walk on the get-up policy's motor limits too")
 parser.add_argument("--autotest", action="store_true", help="a scripted run instead of the keyboard")
-parser.add_argument("--record", default="", help="write an mp4")
 AppLauncher.add_app_launcher_args(parser)
 parser.set_defaults(rendering_mode="performance")
 args = parser.parse_args()
-if args.record:
-    args.enable_cameras = True
 app = AppLauncher(args).app
 
 import math  # noqa: E402
 import time  # noqa: E402
 
 import gymnasium as gym  # noqa: E402
-import numpy as np  # noqa: E402
 import torch  # noqa: E402
 from tensordict import TensorDict  # noqa: E402
 
 import isaaclab.sim as sim_utils  # noqa: E402
 import isaaclab.utils.math as math_utils  # noqa: E402
 from isaaclab.markers import VisualizationMarkers, VisualizationMarkersCfg  # noqa: E402
-from isaaclab.sensors import CameraCfg  # noqa: E402
 
 sys.path.insert(0, os.path.join(REPO, "tools", "fall_recovery"))
 import getup_play  # noqa: E402
@@ -76,10 +69,6 @@ class Demo:
             setattr(cfg.rewards, name, None)
         for b in range(args.balls):
             setattr(cfg.scene, f"ball_{b}", getup_play.ball_cfg(b, radius=0.22, mass=3.0, parked_at=parked(b)))
-        if args.record:
-            cfg.scene.cam = CameraCfg(prim_path="{ENV_REGEX_NS}/Cam", update_period=0.0, height=720, width=1280, data_types=["rgb"],
-                                      spawn=sim_utils.PinholeCameraCfg(focal_length=18.0, clipping_range=(0.1, 60.0)),
-                                      offset=CameraCfg.OffsetCfg(convention="world"))
         env, self.getup = getup_play.load_policy(gym.make(getup_play.TASK, cfg=cfg), args.getup)
         self.u = env.unwrapped
         self.dev, self.dt = self.u.device, self.u.step_dt
@@ -119,8 +108,6 @@ class Demo:
             if name == "waist":                      # rigid in the walking model: hold it stiffer
                 act.stiffness *= 3.0
                 act.damping *= 3.0
-            if args.real_motors:
-                continue
             joints = torch.arange(self.robot.num_joints, device=self.dev)[act.joint_indices].tolist()
             for k, j in enumerate(joints):
                 kind = self.robot.joint_names[j].rsplit("_", 1)[0]
@@ -336,28 +323,6 @@ class Window:
             self.report_t, self.frames, self.steps = time.perf_counter(), 0, 0
 
 
-class Video:
-    """a 25 fps mp4 from a camera following the robot, labelled with the active policy"""
-
-    def __init__(self, demo: Demo, path: str):
-        import imageio
-
-        self.demo = demo
-        self.writer = imageio.get_writer(path, fps=25, codec="libx264", quality=7)
-
-    def update(self, eye: torch.Tensor, look: torch.Tensor):
-        import cv2
-
-        camera = self.demo.u.scene["cam"]
-        camera.set_world_poses_from_view(eye[None], look[None])
-        self.demo.u.sim.render()
-        image = camera.data.output["rgb"][0, ..., :3].cpu().numpy().astype(np.uint8).copy()
-        name = self.demo.policy_name
-        cv2.putText(image, f"policy: {name}", (24, 48), cv2.FONT_HERSHEY_SIMPLEX, 1.2,
-                    tuple(int(255 * v) for v in COLOURS[name]), 3)
-        self.writer.append_data(image)
-
-
 def main():
     demo = Demo()
     script = list(SCRIPT) if args.autotest else []
@@ -366,7 +331,6 @@ def main():
         subscription = subscribe_keyboard(queue)  # noqa: F841
         print(__doc__, flush=True)
     window = None if args.headless else Window(demo)
-    video = Video(demo, args.record) if args.record else None
     with torch.inference_mode():
         demo.place("flat")
         step, look = 0, demo.robot.data.root_pos_w[0].clone()
@@ -386,12 +350,8 @@ def main():
             if args.autotest and step % 50 == 0:
                 print(f"[demo] t={t:5.1f}s {demo.policy_name:7s} pos ({float(p[0]):5.2f}, {float(p[1]):6.2f}) height "
                       f"{float(p[2]) - demo.ground:.2f} (base z {float(p[2]):.2f}) cmd vx {float(demo.command[0, 0]):.2f}", flush=True)
-            if video and step % 2 == 0:
-                video.update(eye, look)
             if window:
                 window.update(eye, look)
-    if video:
-        video.writer.close()
     print("[demo] done", flush=True)
     os._exit(0)                          # app.close() can hang for minutes holding the GPU
 
