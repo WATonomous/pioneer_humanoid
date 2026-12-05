@@ -6,7 +6,7 @@ from the retrieval planner.
 
   window:  isaaclab.sh -p tools/fall_recovery/knockdown.py --checkpoint <model.pt> --device cpu
   video:   isaaclab.sh -p tools/fall_recovery/knockdown.py --checkpoint <model.pt> --record out.mp4 --seconds 60 --headless
-           [--single_view] [--height 1080]
+           [--single_view]
 
 The video is a 2x2 grid of cameras following the robot (front, side, back, high), or with --single_view one larger
 three-quarter view. In the window: status ball above the
@@ -21,8 +21,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--checkpoint", required=True)
 parser.add_argument("--record", default="", help="write an mp4 here instead of showing a window")
 parser.add_argument("--seconds", type=float, default=60.0, help="--record: length")
-parser.add_argument("--single_view", action="store_true", help="--record: one camera instead of the 2x2 grid")
-parser.add_argument("--height", type=int, default=720, help="--record --single_view: video height (16:9)")
+parser.add_argument("--single_view", action="store_true", help="--record: one 1280x720 camera instead of the 2x2 grid")
 parser.add_argument("--stand_s", type=float, default=2.0, help="standing this long -> throw")
 parser.add_argument("--balls", type=int, default=1, help="balls thrown at once, each from its own direction")
 parser.add_argument("--spread", type=float, default=40.0, help="deg: the balls' directions around the throw's")
@@ -69,7 +68,7 @@ def make_env():
         setattr(cfg.scene, f"ball_{b}", getup_play.ball_cfg(b, args.ball_radius, args.ball_mass, parked))
 
     if args.record:
-        h, w = (args.height, args.height * 16 // 9) if args.single_view else (480, 640)
+        h, w = (720, 1280) if args.single_view else (480, 640)
         for k in views():
             setattr(cfg.scene, f"cam_{k}", CameraCfg(
                 prim_path=f"{{ENV_REGEX_NS}}/Cam_{k}", update_period=0.0, height=h, width=w, data_types=["rgb"],
