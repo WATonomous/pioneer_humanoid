@@ -27,16 +27,7 @@ policy takes over when the robot is down.
 The sliders change the simulation while it runs (friction leaves the rink alone); "Randomize" draws from narrower ranges.
 Not every combination at the sliders' ends stays upright.
 
-## Preview it
-
-From the repo root (`localhost:8000`):
-
-```
-pip install torch --index-url https://download.pytorch.org/whl/cpu
-pip install mujoco==3.17.0 numpy trimesh fast-simplification
-python tools/web_demo/export.py
-python -m http.server -d outputs/web_demo/site
-```
+## Files
 
 | file | |
 |---|---|
@@ -45,8 +36,8 @@ python -m http.server -d outputs/web_demo/site
 | `app.js`, `view.js`, `viz.js`, `index.html` | the page: controls, 3D scene, overlays |
 | `test.mjs` | runs `sim.js` in Node: `node test.mjs <site dir>` where `@mujoco/mujoco` is installed |
 
-The page loads MuJoCo, three.js and the Inter font from jsDelivr. The MuJoCo version in the pip line, `index.html` and
-the workflow must match.
+The page loads MuJoCo, three.js and the Inter font from jsDelivr. The MuJoCo version in `index.html` and the workflow
+must match.
 
 ## The get-up table
 
@@ -54,7 +45,8 @@ the workflow must match.
 from the retargeted LAFAN1 clips (see `getup/TRAINING_NOTES.md`); `export.py --table` rebuilds it from
 `outputs/fall_recovery/motions/lafan1_getups`.
 
-## Publishing
+## Hosting
 
-`.github/workflows/web_demo.yml` builds and tests the site on pull requests, and publishes it to GitHub Pages from `main`.
-A repo admin enables it once: Settings -> Pages -> Source: GitHub Actions. The page is open to anyone.
+GitHub Pages hosts it. `.github/workflows/web_demo.yml` builds the site with `export.py` and runs `test.mjs` on pull
+requests, and publishes it from `main`. A repo admin enables it once: Settings -> Pages -> Source: GitHub Actions. The
+page is open to anyone.
