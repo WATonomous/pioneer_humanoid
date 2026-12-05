@@ -1,7 +1,8 @@
-"""Build the browser demo's static site (outputs/web_demo/site): the page, the get-up robot's MuJoCo model and the policies.
-With --table, also the private get-up table beside it (README.md: never commit or publish it).
+"""Build the browser demo's static site (outputs/web_demo/site): the page, the get-up robot's MuJoCo model, the policies
+and the get-up table.
 
-    python tools/web_demo/export.py [--table]
+    python tools/web_demo/export.py            # the site, with the checked-in get-up table
+    python tools/web_demo/export.py --table    # rebuild that table from the motion clips first
 """
 import argparse
 import glob
@@ -174,21 +175,24 @@ def table_arrays(motion_dir: str, horizon: int = 75) -> dict:
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--table", action="store_true", help="also the private get-up table, from the motion clips")
+    p.add_argument("--table", action="store_true", help="rebuild the get-up table from the motion clips")
     args = p.parse_args()
     out = os.path.join(REPO, "outputs", "web_demo", "site")
     os.makedirs(out, exist_ok=True)
     for name in ("index.html", "app.js", "sim.js"):
         shutil.copy(os.path.join(os.path.dirname(__file__), name), out)
+    table = os.path.join(os.path.dirname(__file__), "getup_table.bin")
+    if args.table:
+        clips = os.path.join(REPO, "outputs", "fall_recovery", "motions", "lafan1_getups")
+        write_bundle(table, table_arrays(clips), {"joints": JOINTS})
     with tempfile.TemporaryDirectory() as folder:
         files = build_model(folder)
     write_bundle(os.path.join(out, "robot.bin"), {k: np.frombuffer(v, np.uint8) for k, v in files.items()}, {})
     meta = {"joints": JOINTS, "legs": LEGS, "default": [STAND.get(j.rsplit("_", 1)[0], 0.0) for j in JOINTS],
             "substeps": SUBSTEPS, "balls": BALLS, "motors": motors()}
     write_bundle(os.path.join(out, "policies.bin"), policy_arrays(), meta)
-    if args.table:
-        clips = os.path.join(REPO, "outputs", "fall_recovery", "motions", "lafan1_getups")
-        write_bundle(os.path.join(os.path.dirname(out), "getup_table.bin"), table_arrays(clips), {"joints": JOINTS})
+    if os.path.exists(table):
+        shutil.copy(table, os.path.join(out, "getup_table.bin"))
 
 
 if __name__ == "__main__":

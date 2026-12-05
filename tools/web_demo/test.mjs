@@ -1,4 +1,4 @@
-// The page's simulation run headless: walks and, given the private table, gets up after being shoved over.
+// The page's simulation run headless: walks and, given the get-up table, gets up after being shoved over.
 //   node tools/web_demo/test.mjs <site dir> [getup_table.bin]      (from a directory where @mujoco/mujoco is installed)
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";

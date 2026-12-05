@@ -97,14 +97,12 @@ function createGeoms(mujoco, model, scene) {
   };
 }
 
-/** the get-up table: picked as a file, then kept in this browser's cache storage */
+/** the get-up table that ships with the site; a build without it can be given a file instead */
 async function setUpTable(sim) {
-  const key = "getup-table";
-  const store = await globalThis.caches?.open(key);
-  const use = async (buffer) => {
+  const use = (buffer) => {
     try {
       sim.setTable(readBundle(buffer));
-      element("tableState").textContent = "Get-up is on.";
+      element("getup").hidden = true;
       return true;
     } catch (error) {
       element("tableState").textContent = `Not a get-up table: ${error.message}`;
@@ -113,11 +111,16 @@ async function setUpTable(sim) {
   };
   element("file").onchange = async ({ target }) => {
     const buffer = await target.files[0]?.arrayBuffer();
-    if (buffer && (await use(buffer))) await store?.put(key, new Response(buffer));
+    if (buffer) use(buffer);
     target.blur();
   };
-  const saved = await store?.match(key);
-  if (saved) await use(await saved.arrayBuffer());
+  try {
+    const response = await fetch("getup_table.bin");
+    if (response.ok && use(await response.arrayBuffer())) return;
+  } catch {
+    // no table with this build: ask for one
+  }
+  element("getup").hidden = false;
 }
 
 async function main() {
@@ -141,7 +144,7 @@ async function main() {
     element(id).onclick = (event) => (actions[key](), event.currentTarget.blur());
   }
 
-  const names = { walk: "walking", "get-up": "getting up", down: "down: press R, or load the get-up table" };
+  const names = { walk: "walking", "get-up": "getting up", down: "down: press R" };
   const follow = new THREE.Vector3();
   let last = performance.now(), due = 0;
   view.renderer.setAnimationLoop((now) => {

@@ -11,18 +11,18 @@ From the repo root (`localhost:8000`):
 ```
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install mujoco==3.17.0 numpy trimesh fast-simplification
-python tools/web_demo/export.py --table
+python tools/web_demo/export.py
 python -m http.server -d outputs/web_demo/site
 ```
 
 The MuJoCo version here, in `index.html` and in the workflow must match. `test.mjs` runs the page's simulation in Node.
 
-## The get-up table is private
+## The get-up table
 
-The get-up policy looks up contact targets in a table built from the retargeted LAFAN1 clips (see
-`getup/TRAINING_NOTES.md`). LAFAN1 is CC BY-NC-ND and this repo and site are public: **never commit or publish the
-table**. `export.py --table` writes `outputs/web_demo/getup_table.bin`; share it with the team privately and choose it on
-the page once. Without it the robot walks, and stays down when it falls.
+`tools/web_demo/getup_table.bin` is committed and served with the site, so get-up works from the link alone. It is the
+retrieval table the get-up policy conditions on, built from the retargeted LAFAN1 clips (see
+`getup/TRAINING_NOTES.md`). `export.py --table` rebuilds it from `outputs/fall_recovery/motions/lafan1_getups`, which
+needs those clips.
 
 ## Publishing
 

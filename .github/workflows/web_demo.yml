@@ -38,7 +38,8 @@ jobs:
       - name: run the page's simulation headless
         run: |
           cd "$RUNNER_TEMP" && npm install --no-save @mujoco/mujoco@3.17.0
-          node "$GITHUB_WORKSPACE/tools/web_demo/test.mjs" "$GITHUB_WORKSPACE/outputs/web_demo/site"
+          node "$GITHUB_WORKSPACE/tools/web_demo/test.mjs" "$GITHUB_WORKSPACE/outputs/web_demo/site" \
+            "$GITHUB_WORKSPACE/outputs/web_demo/site/getup_table.bin"
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:

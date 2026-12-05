@@ -76,7 +76,7 @@ export class Sim {
     this.reset();
   }
 
-  /** the private get-up table (export.py --table); without it the robot cannot get up */
+  /** the get-up table (getup_table.bin); without it the robot cannot get up */
   setTable({ meta, arrays }) {
     if (meta.joints.join() !== this.meta.joints.join()) throw new Error("the table is for another robot");
     this.table = arrays;
