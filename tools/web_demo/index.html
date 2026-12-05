@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pioneer humanoid in MuJoCo</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #bfc7d1; font: 14px/1.5 system-ui, sans-serif; color: #111; }
+    #panel { position: fixed; top: 12px; left: 12px; width: 270px; padding: 12px 14px; border-radius: 10px; background: #ffffffe0; }
+    h1 { margin: 0 0 6px; font-size: 16px; }
+    #status { font-weight: 600; }
+    kbd { padding: 0 5px; border: 1px solid #999; border-radius: 4px; background: #fff; }
+    button { margin: 6px 4px 0 0; }
+    #getup { margin-top: 10px; border-top: 1px solid #ccc; padding-top: 8px; }
+    [hidden] { display: none; }
+  </style>
+  <!-- the MuJoCo version here must be the one export.py ran with -->
+  <script type="importmap">
+    {"imports": {
+      "@mujoco/mujoco": "https://cdn.jsdelivr.net/npm/@mujoco/mujoco@3.17.0/mujoco.js",
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }}
+  </script>
+</head>
+<body>
+  <div id="panel">
+    <h1>Pioneer humanoid</h1>
+    <div id="status">loading…</div>
+    <div><kbd>W</kbd> walk <kbd>A</kbd><kbd>D</kbd> side step <kbd>Q</kbd><kbd>E</kbd> turn</div>
+    <div>drag to look around, scroll to zoom</div>
+    <button id="balls"><kbd>B</kbd> throw balls</button><button id="reset"><kbd>R</kbd> reset</button>
+    <div id="getup">
+      <div id="tableState">Get-up is off: load the team's <code>getup_table.bin</code> (or drop it on the page).</div>
+      <input id="file" type="file" accept=".bin">
+      <button id="forget" hidden>forget the table</button>
+    </div>
+    <div><small>Simulation only. The table stays in this browser; nothing is uploaded.</small></div>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
