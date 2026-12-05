@@ -8,8 +8,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+# parents[1] = the outer terrain_core/ folder (contains terrain_core/ and terrain_tools/)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# tum.py lives in terrain_core/terrain_tools/
 
-# tum.py lives in terrain_core/terrain_tools/ (parents[1] = the outer terrain_core/ folder)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "terrain_tools"))
 
 FLOOR_Z = -0.9
