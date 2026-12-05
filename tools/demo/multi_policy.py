@@ -5,13 +5,17 @@ get-up policy, which takes over by itself whenever the robot is down and hands b
     isaaclab.sh -p tools/demo/multi_policy.py --headless --autotest # scripted run, prints what happened
     ... --autotest --record demo.mp4                                # the same, filmed
 
-Keys (in the Isaac window): UP walk forward, LEFT / RIGHT turn, Z / X step left / right;
+Keys (in the Isaac window): W walk forward, A / D step left / right, Q / E rotate left / right (no walking backwards: the
+walkers weren't trained for it);
 0 pick the walking policy from where the robot is (default), 1 flat, 2 rough, 3 stairs;
 7 / 8 / 9 put the robot at the start of the flat / rough / stair area; B a volley of balls; R reset.
 
 The robot is the get-up task's 29-joint model. The walking policies drive its 12 leg joints (arms swung on their gait clock,
 the rest held) and keep the motor limits they were trained with, which are faster at the hips and ankles than the real
 motors; the get-up policy runs on its own (real, derated) motor limits. --real_motors keeps those for walking too.
+It runs in real time by doing only what one robot needs: one vectorised motor model for all joints, no rewards or
+terminations, the get-up policy's observations only while it drives, 30 frames a second, physics on the CPU.
+
 Sim only.
 """
 import argparse
@@ -27,6 +31,7 @@ parser.add_argument("--real_motors", action="store_true", help="walk on the get-
 parser.add_argument("--autotest", action="store_true", help="a scripted run instead of the keyboard")
 parser.add_argument("--record", default="", help="mp4 (with --autotest)")
 AppLauncher.add_app_launcher_args(parser)
+parser.set_defaults(rendering_mode="performance")
 args = parser.parse_args()
 if args.record:
     args.enable_cameras = True
@@ -50,11 +55,13 @@ from isaaclab.terrains.utils import create_prim_from_mesh  # noqa: E402
 from isaaclab.utils.warp import convert_to_warp_mesh, raycast_mesh  # noqa: E402
 from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper  # noqa: E402
 from isaaclab_tasks.utils import parse_env_cfg  # noqa: E402
+from tensordict import TensorDict  # noqa: E402
 
 import humanoid_rl_tasks  # noqa: E402,F401
 from humanoid_rl_tasks.getup.agents.rsl_rl_ppo_cfg import GetupRecoverPPORunnerCfg  # noqa: E402
 from pioneer_humanoid.getup import getup_cfg  # noqa: E402
 
+torch.set_num_threads(1)                     # one robot: the tensors are tiny, thread hand-offs cost more than they save
 TASK = "Isaac-Getup-Recover-PioneerHumanoid-v0"
 LEGS = ["Hip_F_L", "Hip_F_R", "Hip_A_L", "Hip_A_R", "Hip_R_L", "Hip_R_R", "Knee_L", "Knee_R", "Ankle_P_L", "Ankle_P_R",
         "Ankle_R_L", "Ankle_R_R"]
@@ -162,6 +169,8 @@ class Demo:
         for name in list(vars(cfg.events)):          # nominal robot: no randomisation, no pushes
             if name != "motors":
                 setattr(cfg.events, name, None)
+        for name in list(vars(cfg.rewards)):         # nothing is learned here
+            setattr(cfg.rewards, name, None)
         # the get-up policy's safety margin, nominal strength and voltage
         cfg.events.motors.params.update(strength_range=(1.0, 1.0), bus_voltage_range=(41.0, 41.0), friction=None)
         for b in range(args.balls):
@@ -226,6 +235,8 @@ class Demo:
         self.stand_t, self.zone_t, self.blend = 0.0, 0.0, 1.0
         self.log = []
         self.obs = None
+        self.pd = None                               # (kp, kd, peak, stall, no-load) over all joints
+        self.robot._apply_actuator_model = self.drive
 
     # ---- modes -----------------------------------------------------------------------------------------------------
     def motors(self, walking: bool):
@@ -249,6 +260,43 @@ class Demo:
                     act.effort_limit[:, k], act.stall[:, k], act.velocity_limit[:, k] = WALK_LIMITS[key][0], 1.0e9, 1.0e9
                     vel[:, j] = WALK_LIMITS[key][1]
         self.robot.write_joint_velocity_limit_to_sim(vel)
+        self.pd = None                               # the groups' gains and limits changed
+
+    def drive(self):
+        """the actuator groups' work (getup.DelayedMotor at zero delay: PD under a torque-speed line) for all joints at once"""
+        if self.pd is None:
+            self.pd = tuple(torch.zeros_like(self.default) for _ in range(5))
+            for act in self.robot.actuators.values():
+                for full, part in zip(self.pd, (act.stiffness, act.damping, act.effort_limit, act.stall, act.velocity_limit)):
+                    full[:, act.joint_indices] = part
+        kp, kd, peak, stall, no_load = self.pd
+        d = self.robot.data
+        torque = kp * (d.joint_pos_target - d.joint_pos) + kd * (d.joint_vel_target - d.joint_vel) + d.joint_effort_target
+        ratio = d.joint_vel / no_load
+        hi = torch.minimum(stall * (1.0 - ratio), peak).clamp(min=0.0)
+        lo = torch.maximum(stall * (-1.0 - ratio), -peak).clamp(max=0.0)
+        applied = torch.clamp(torque, lo, hi)
+        d.computed_torque[:] = torque
+        d.applied_torque[:] = applied
+        self.robot._joint_effort_target_sim[:] = applied
+
+    def observe(self):
+        """the get-up policy's observations, one step further in their history"""
+        return TensorDict(self.u.observation_manager.compute(update_history=True), batch_size=[1])
+
+    def simulate(self, action: torch.Tensor):
+        """one policy step: env.step without the training bookkeeping (and without rendering: the main loop does that)"""
+        u = self.u
+        u.action_manager.process_action(action)
+        for _ in range(u.cfg.decimation):
+            u.action_manager.apply_action()
+            u.scene.write_data_to_sim()
+            u.sim.step(render=False)
+            u.scene.update(dt=u.physics_dt)
+        u.episode_length_buf += 1
+        if self.state == "get-up":
+            self.cmd._update_command()
+            self.obs = self.observe()
 
     def enter_getup(self):
         self.state = "get-up"
@@ -259,9 +307,11 @@ class Demo:
         self.cmd.origin_xy[0] = r.root_pos_w[0, :2]
         self.cmd.odom_drift[:] = 0.0
         self.cmd._retrieve(ids, self.cmd._features(r.joint_pos[:1], r.root_quat_w[:1], r.root_pos_w[:1, 2]), fresh=True)
+        self.cmd.pose_hist_pos[:] = r.root_pos_w[:1]
+        self.cmd.pose_hist_quat[:] = r.root_quat_w[:1]
         self.u.action_manager.reset()
         self.u.observation_manager.reset()
-        self.obs = self.env.get_observations()
+        self.obs = self.observe()
 
     def enter_walk(self, blend_s: float = 0.5):
         self.state = "walk"
@@ -305,7 +355,7 @@ class Demo:
             ball.write_root_velocity_to_sim(torch.cat([v, torch.zeros_like(v)], -1))
 
     def key(self, name: str, pressed: bool):
-        if name in ("UP", "LEFT", "RIGHT", "Z", "X"):
+        if name in ("W", "A", "D", "Q", "E"):
             self.held.add(name) if pressed else self.held.discard(name)
         elif not pressed:
             return
@@ -336,9 +386,9 @@ class Demo:
 
     def walk_command(self):
         speed = self.walkers[self.walk][3]
-        vx = speed if "UP" in self.held else 0.0
-        vy = 0.3 * (("Z" in self.held) - ("X" in self.held))
-        wz = 0.8 * (("LEFT" in self.held) - ("RIGHT" in self.held))
+        vx = speed if "W" in self.held else 0.0
+        vy = 0.3 * (("A" in self.held) - ("D" in self.held))
+        wz = 0.8 * (("Q" in self.held) - ("E" in self.held))
         if self.walk == "stairs":
             vy = 0.0
             if wz == 0.0 and vx > 0.0:           # trained walking along the course: hold its axis (either way)
@@ -426,8 +476,7 @@ class Demo:
         else:
             with torch.inference_mode():
                 action = self.getup(self.obs)
-        with torch.inference_mode():
-            self.obs = self.env.step(action.clone())[0]
+        self.simulate(action.clone())
 
     @property
     def policy_name(self):
@@ -435,9 +484,9 @@ class Demo:
 
 
 # (time s, key, pressed): flat walking, a volley, rough ground, the stairs
-SCRIPT = [(1.0, "UP", True), (4.0, "UP", False), (5.0, "B", True), (7.0, "B", True), (13.0, "UP", True), (15.0, "UP", False),
-          (17.0, "KEY_8", True), (18.0, "UP", True), (28.0, "UP", False), (30.0, "KEY_9", True), (31.0, "UP", True),
-          (50.0, "UP", False)]
+SCRIPT = [(1.0, "W", True), (4.0, "W", False), (5.0, "B", True), (7.0, "B", True), (13.0, "W", True), (15.0, "W", False),
+          (17.0, "KEY_8", True), (18.0, "W", True), (28.0, "W", False), (30.0, "KEY_9", True), (31.0, "W", True),
+          (50.0, "W", False)]
 SCRIPT_END = 54.0
 
 
@@ -480,8 +529,8 @@ def main():
             k.replace("-", "_"): sim_utils.SphereCfg(radius=0.07, visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=c))
             for k, c in COLOURS.items()}))                   # (USD names can't hold a hyphen)
     step, cam = 0, None
+    clock, last_frame, frames, report = time.perf_counter(), 0.0, 0, (time.perf_counter(), 0)
     while app.is_running():
-        t0 = time.time()
         t = step * demo.dt
         while script and t >= script[0][0]:
             queue.append(script.pop(0)[1:])
@@ -498,22 +547,32 @@ def main():
         if args.autotest and step % 50 == 0:
             print(f"[demo] t={t:5.1f}s {demo.policy_name:7s} pos ({float(p[0]):5.2f}, {float(p[1]):6.2f}) "
                   f"height {float(p[2]) - demo.ground:.2f} (base z {float(p[2]):.2f}) cmd vx {float(demo.command[0, 0]):.2f}", flush=True)
-        if writer is not None:
+        if writer is not None and step % 2 == 0:                                     # 25 fps
             c = demo.u.scene["cam"]
             c.set_world_poses_from_view(eye[None], cam[None])
-            if step % 2 == 0:
-                img = c.data.output["rgb"][0, ..., :3].cpu().numpy().astype(np.uint8).copy()
-                cv2.putText(img, f"policy: {demo.policy_name}", (24, 48), cv2.FONT_HERSHEY_SIMPLEX, 1.2,
-                            tuple(int(255 * v) for v in COLOURS[demo.policy_name]), 3)
-                writer.append_data(img)
+            demo.u.sim.render()
+            img = c.data.output["rgb"][0, ..., :3].cpu().numpy().astype(np.uint8).copy()
+            cv2.putText(img, f"policy: {demo.policy_name}", (24, 48), cv2.FONT_HERSHEY_SIMPLEX, 1.2,
+                        tuple(int(255 * v) for v in COLOURS[demo.policy_name]), 3)
+            writer.append_data(img)
         if not args.headless:
-            above = p.clone()
-            above[2] += 1.0
-            marker.visualize(translations=above[None], marker_indices=torch.tensor([list(COLOURS).index(demo.policy_name)]))
-            demo.u.sim.set_camera_view(eye=tuple(eye.tolist()), target=tuple(cam.tolist()))
-            lag = demo.dt - (time.time() - t0)
-            if lag > 0:
-                time.sleep(lag)
+            now = time.perf_counter()
+            clock = max(clock + demo.dt, now - 0.1)                                  # when this step is due; no catching up for ever
+            # a frame at up to 30 a second, skipped while the simulation is behind (but never fewer than 10 a second)
+            if (now - last_frame >= 1.0 / 30.0 and now - clock < 0.02) or now - last_frame >= 0.1:
+                above = p.clone()
+                above[2] += 1.0
+                marker.visualize(translations=above[None], marker_indices=torch.tensor([list(COLOURS).index(demo.policy_name)]))
+                demo.u.sim.set_camera_view(eye=tuple(eye.tolist()), target=tuple(cam.tolist()))
+                demo.u.sim.render()
+                last_frame, frames = now, frames + 1
+            wait = clock - time.perf_counter()
+            if wait > 0:
+                time.sleep(wait)
+            since = time.perf_counter() - report[0]
+            if since >= 5.0:
+                print(f"[demo] speed {(step - report[1]) * demo.dt / since:.2f}x real time, {frames / since:.0f} frames/s", flush=True)
+                report, frames = (time.perf_counter(), step), 0
     if writer is not None:
         writer.close()
     print(f"[demo] done: events {demo.log}", flush=True)
