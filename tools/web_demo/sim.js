@@ -63,7 +63,6 @@ export class Sim {
     const joints = meta.joints.map((name) => id(mujoco.mjtObj.mjOBJ_JOINT, name));
     this.qadr = joints.map((j) => model.jnt_qposadr[j]);
     this.vadr = joints.map((j) => model.jnt_dofadr[j]);
-    this.range = joints.map((j) => [model.jnt_range[2 * j], model.jnt_range[2 * j + 1]]);
     this.act = meta.joints.map((name) => id(mujoco.mjtObj.mjOBJ_ACTUATOR, name));
     this.legs = meta.legs.map((name) => meta.joints.indexOf(name));
     const body = (name) => id(mujoco.mjtObj.mjOBJ_BODY, name);
@@ -234,16 +233,15 @@ export class Sim {
   /** PD under each motor's torque-speed line, every physics step; limp when down with nothing to get up with */
   physics() {
     const { data, meta, mujoco, model } = this;
-    const m = meta.motors, prefix = this.state === "walk" ? "walk_" : "";
-    const [kp, kd, peak, stall, noload] = ["kp", "kd", "peak", "stall", "noload"].map((k) => m[prefix + k]);
+    const motors = meta.motors[this.state === "walk" ? "walk" : "getup"];
     for (let s = 0; s < meta.substeps; s++) {
-      for (let i = 0; i < this.act.length; i++) {
+      motors.forEach(([kp, kd, peak, stall, noload], i) => {
         const q = data.qpos[this.qadr[i]], v = data.qvel[this.vadr[i]];
-        const torque = this.state === "down" ? -kd[i] * v : kp[i] * (this.target[i] - q) - kd[i] * v;
-        const high = Math.max(Math.min(stall[i] * (1 - v / noload[i]), peak[i]), 0);
-        const low = Math.min(Math.max(stall[i] * (-1 - v / noload[i]), -peak[i]), 0);
+        const torque = this.state === "down" ? -kd * v : kp * (this.target[i] - q) - kd * v;
+        const high = Math.max(Math.min(stall * (1 - v / noload), peak), 0);
+        const low = Math.min(Math.max(stall * (-1 - v / noload), -peak), 0);
         data.ctrl[this.act[i]] = clamp(torque, low, high);
-      }
+      });
       mujoco.mj_step(model, data);
     }
   }

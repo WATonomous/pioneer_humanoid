@@ -97,37 +97,27 @@ function createGeoms(mujoco, model, scene) {
   };
 }
 
-/** the get-up table: from a file, kept in this browser's cache storage */
+/** the get-up table: picked as a file, then kept in this browser's cache storage */
 async function setUpTable(sim) {
   const key = "getup-table";
   const store = await globalThis.caches?.open(key);
-  const show = (loaded) => {
-    element("tableState").textContent = loaded ? "Get-up is on." : "Get-up is off: load the team's getup_table.bin (or drop it on the page).";
-    element("file").hidden = loaded;
-    element("forget").hidden = !loaded;
-  };
-  const use = async (buffer, keep) => {
+  const use = async (buffer) => {
     try {
       sim.setTable(readBundle(buffer));
-      if (keep) await store?.put(key, new Response(buffer));
-      show(true);
+      element("tableState").textContent = "Get-up is on.";
+      return true;
     } catch (error) {
       element("tableState").textContent = `Not a get-up table: ${error.message}`;
+      return false;
     }
   };
-  const take = async (file) => file && use(await file.arrayBuffer(), true);
-  element("file").onchange = (event) => take(event.target.files[0]);
-  element("forget").onclick = async () => {
-    await store?.delete(key);
-    location.reload();
+  element("file").onchange = async ({ target }) => {
+    const buffer = await target.files[0]?.arrayBuffer();
+    if (buffer && (await use(buffer))) await store?.put(key, new Response(buffer));
+    target.blur();
   };
-  addEventListener("dragover", (event) => event.preventDefault());
-  addEventListener("drop", (event) => {
-    event.preventDefault();
-    take(event.dataTransfer.files[0]);
-  });
   const saved = await store?.match(key);
-  if (saved) await use(await saved.arrayBuffer(), false);
+  if (saved) await use(await saved.arrayBuffer());
 }
 
 async function main() {

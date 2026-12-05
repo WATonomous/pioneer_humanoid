@@ -1,12 +1,7 @@
-"""Build the browser demo's static site: the page, the MuJoCo model of the get-up robot (meshes thinned) and the policies.
+"""Build the browser demo's static site (outputs/web_demo/site): the page, the get-up robot's MuJoCo model and the policies.
+With --table, also the private get-up table beside it (README.md: never commit or publish it).
 
-    python tools/web_demo/export.py                      # -> outputs/web_demo/site
-    python tools/web_demo/export.py --table              # also outputs/web_demo/getup_table.bin (from the motion clips)
-
-The get-up table is derived from the LAFAN1 clips (CC BY-NC-ND): it is written beside the site, never into it. Share it
-with the team privately and load it into the page; do not commit or publish it.
-
-Needs: mujoco (the version index.html loads), numpy, torch (CPU is enough), trimesh, fast-simplification.
+    python tools/web_demo/export.py [--table]
 """
 import argparse
 import glob
@@ -109,19 +104,18 @@ def write_bundle(path: str, arrays: dict, meta: dict):
 
 
 def motors() -> dict:
-    """per joint, in JOINTS order: the get-up policy's gains and derated motor limits, and the flat walker's"""
-    table = {k: [] for k in ("kp", "kd", "peak", "stall", "noload", "walk_kp", "walk_kd", "walk_peak", "walk_stall", "walk_noload")}
+    """per policy, per joint in JOINTS order: (kp, kd, peak torque, stall torque, no-load speed)"""
+    table = {"getup": [], "walk": []}
     for joint in JOINTS:
         group, (_, motor, kp, kd) = next((g, v) for g, v in SIM_MOTOR_GROUPS.items() if any(re.fullmatch(e, joint) for e in v[0]))
         m, kind = MOTORS[motor], joint.rsplit("_", 1)[0]
         getup = (kp, kd, TORQUE_MARGIN * m.peak, TORQUE_MARGIN * m.stall, SPEED_MARGIN * m.no_load)
-        walk = getup
-        if group == "waist":                     # rigid in the walking model: hold it stiffer
-            walk = (3 * kp, 3 * kd, *getup[2:])
-        if kind in LEG_EFFORT:                   # a flat torque cap
+        stiffer = 3 if group == "waist" else 1           # rigid in the walking model
+        walk = (stiffer * kp, stiffer * kd, *getup[2:])
+        if kind in LEG_EFFORT:                           # a flat torque cap
             walk = (kp, kd, LEG_EFFORT[kind], 1.0e9, 1.0e9)
-        for key, value in zip(table, getup + walk):
-            table[key].append(value)
+        table["getup"].append(getup)
+        table["walk"].append(walk)
     return table
 
 
@@ -180,23 +174,21 @@ def table_arrays(motion_dir: str, horizon: int = 75) -> dict:
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--out", default=os.path.join(REPO, "outputs", "web_demo", "site"))
-    p.add_argument("--table", action="store_true", help="also the private get-up table, beside the site")
-    p.add_argument("--motion_dir", default=os.path.join(REPO, "outputs", "fall_recovery", "motions", "lafan1_getups"))
+    p.add_argument("--table", action="store_true", help="also the private get-up table, from the motion clips")
     args = p.parse_args()
-    out = os.path.abspath(args.out)
+    out = os.path.join(REPO, "outputs", "web_demo", "site")
     os.makedirs(out, exist_ok=True)
     for name in ("index.html", "app.js", "sim.js"):
         shutil.copy(os.path.join(os.path.dirname(__file__), name), out)
     with tempfile.TemporaryDirectory() as folder:
         files = build_model(folder)
-    write_bundle(os.path.join(out, "robot.bin"), {k: np.frombuffer(v, np.uint8) for k, v in files.items()},
-                 {"mujoco": mujoco.__version__})
+    write_bundle(os.path.join(out, "robot.bin"), {k: np.frombuffer(v, np.uint8) for k, v in files.items()}, {})
     meta = {"joints": JOINTS, "legs": LEGS, "default": [STAND.get(j.rsplit("_", 1)[0], 0.0) for j in JOINTS],
             "substeps": SUBSTEPS, "balls": BALLS, "motors": motors()}
     write_bundle(os.path.join(out, "policies.bin"), policy_arrays(), meta)
     if args.table:
-        write_bundle(os.path.join(os.path.dirname(out), "getup_table.bin"), table_arrays(args.motion_dir), {"joints": JOINTS})
+        clips = os.path.join(REPO, "outputs", "fall_recovery", "motions", "lafan1_getups")
+        write_bundle(os.path.join(os.path.dirname(out), "getup_table.bin"), table_arrays(clips), {"joints": JOINTS})
 
 
 if __name__ == "__main__":

@@ -1,0 +1,59 @@
+# The browser demo (tools/web_demo): built and run headless on pull requests, published to GitHub Pages from main.
+name: Web demo
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/web_demo.yml
+      - tools/web_demo/**
+      - src/pioneer_humanoid/**
+      - assets/pioneer_whole_body_humanoid/**
+      - models/pioneer_whole_body_flat/**
+      - models/pioneer_humanoid_getup/**
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/web_demo.yml
+      - tools/web_demo/**
+      - src/pioneer_humanoid/**
+      - assets/pioneer_whole_body_humanoid/**
+      - models/pioneer_whole_body_flat/**
+      - models/pioneer_humanoid_getup/**
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install mujoco==3.17.0 numpy trimesh fast-simplification
+      - run: python tools/web_demo/export.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: run the page's simulation headless
+        run: |
+          cd "$RUNNER_TEMP" && npm install --no-save @mujoco/mujoco@3.17.0
+          node "$GITHUB_WORKSPACE/tools/web_demo/test.mjs" "$GITHUB_WORKSPACE/outputs/web_demo/site"
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: outputs/web_demo/site
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: pages

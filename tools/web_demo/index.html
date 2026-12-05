@@ -12,7 +12,6 @@
     kbd { padding: 0 5px; border: 1px solid #999; border-radius: 4px; background: #fff; }
     button { margin: 6px 4px 0 0; }
     #getup { margin-top: 10px; border-top: 1px solid #ccc; padding-top: 8px; }
-    [hidden] { display: none; }
   </style>
   <!-- the MuJoCo version here must be the one export.py ran with -->
   <script type="importmap">
@@ -31,9 +30,8 @@
     <div>drag to look around, scroll to zoom</div>
     <button id="balls"><kbd>B</kbd> throw balls</button><button id="reset"><kbd>R</kbd> reset</button>
     <div id="getup">
-      <div id="tableState">Get-up is off: load the team's <code>getup_table.bin</code> (or drop it on the page).</div>
+      <div id="tableState">Get-up is off: choose the team's <code>getup_table.bin</code>.</div>
       <input id="file" type="file" accept=".bin">
-      <button id="forget" hidden>forget the table</button>
     </div>
     <div><small>Simulation only. The table stays in this browser; nothing is uploaded.</small></div>
   </div>
