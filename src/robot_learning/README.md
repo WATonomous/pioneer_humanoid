@@ -116,7 +116,18 @@ sbatch src/robot_learning/scripts/train_watcloud_residual_ppo.slurm "$checkpoint
   --scene peg_insert --arms left --optimize-motion=both
 ```
 
-Omit `--optimize-motion` to train and select by task success. Use the flag alone to break checkpoint ties by travel, `--optimize-motion=reward` for the capped travel deduction in the success reward, or `--optimize-motion=both` for both. For staged training, pass `--resume-from` with a residual from the same task and arm layout. The result file records the scene, policy type, layout seeds, success, and motion metrics. For bimanual policies, travel sums both wrists and all fourteen arm joints.
+Omit `--optimize-motion` to train and select by task success. Use the flag alone for travel-aware selection,
+`--optimize-motion=reward` for a travel deduction that smoothly approaches 0.25 on success, or
+`--optimize-motion=both` for both. All motion modes keep every frozen-policy success on the development layouts.
+Travel-aware selection also requires lower average wrist or joint travel and no increase in the other measure on
+the layouts both policies solve. Success count ranks eligible checkpoints first.
+
+`results.json` records the development choice as `selected_residual` and the outcome of the two paired held-out
+checks as `recommended_residual`. In motion modes, both held-out suites must pass the success and travel checks
+for a residual recommendation. If a suite has zero frozen-policy successes, it requires a new success and
+reports travel as unavailable. A null residual means use the frozen policy. These checks apply to the tested
+layouts. For staged training, use `--resume-from` with a residual from the same task and arm layout. For
+bimanual policies, travel sums both wrists and all fourteen arm joints.
 
 Choose layout seeds outside the demonstrations with `--development-seed`, `--eval-seed`, and `--fresh-seed`. Use `--max-seconds` for tasks that need a different episode budget.
 

@@ -12,6 +12,9 @@ import torch
 from humanoid_mujoco_scenes import list_scenes, scene_success
 from humanoid_robot_learning.recording.schema import ARM_SETS
 from humanoid_robot_learning.sim.evaluate import ACTION_DIM, CONTROL_DT, HOLD_S, SceneEnv, SeededNoise, load_policy, training_task, wilson
+from humanoid_robot_learning.sim.residual_selection import (
+    MAX_SUCCESS_MOTION_COST, compare_trials, passes_gate, prefer_checkpoint, success_motion_cost,
+)
 from pioneer_humanoid.arm_8dof_params import LEFT_EE_BODY, RIGHT_EE_BODY
 from stable_baselines3 import PPO
 from stable_baselines3.common.env_checker import check_env
@@ -24,7 +27,6 @@ except ImportError:
 DEFAULT_SCENE = "rubiks_markers"
 ROLLOUT_STEPS = 1024
 SUCCESS_BONUS = 6.0
-MAX_SUCCESS_MOTION_COST = 0.25
 WRIST_COST_PER_CM = 0.002
 JOINT_COST_PER_RAD = 0.01
 
@@ -144,8 +146,8 @@ class ResidualEnv(gym.Env):
         self.best_progress += progress_gain
         motion_cost = 0.0
         if success:
-            motion_cost = min(MAX_SUCCESS_MOTION_COST, self.wrist_cost_per_cm * self.wrist_travel_cm
-                              + self.joint_cost_per_rad * self.joint_travel_rad)
+            motion_cost = success_motion_cost(self.wrist_cost_per_cm * self.wrist_travel_cm
+                                              + self.joint_cost_per_rad * self.joint_travel_rad)
         reward = 1.5 * progress_gain + SUCCESS_BONUS * success - motion_cost - 0.002 - 0.01 * np.mean(np.square(action))
         if not (success or truncated):
             self.base_action = self._policy_action()
@@ -178,26 +180,6 @@ def score(env, model, seeds, label):
     return {"successes": successes, "trial_count": len(rows), "wilson_95": wilson(successes, len(rows)), "trials": rows}
 
 
-def prefer_checkpoint(candidate, incumbent, *, optimize_motion: bool):
-    """Favor success count and optionally break ties by travel on shared successes."""
-    if candidate["successes"] != incumbent["successes"]:
-        return candidate["successes"] > incumbent["successes"]
-    if not optimize_motion:
-        return False
-
-    candidate_trials = {row["seed"]: row for row in candidate["trials"] if row["success"]}
-    incumbent_trials = {row["seed"]: row for row in incumbent["trials"] if row["success"]}
-    shared_seeds = sorted(candidate_trials.keys() & incumbent_trials.keys())
-    if not shared_seeds:
-        return False
-
-    def travel(trials):
-        return tuple(math.fsum(trials[seed][metric] for seed in shared_seeds)
-                     for metric in ("wrist_travel_cm", "joint_travel_rad"))
-
-    return travel(candidate_trials) < travel(incumbent_trials)
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scene", default=DEFAULT_SCENE, choices=[name for name in list_scenes() if scene_success(name) is not None])
@@ -219,11 +201,12 @@ def main():
     parser.add_argument("--optimize-motion", nargs="?", const="selection", default="off",
                         choices=("off", "selection", "reward", "both"),
                         help="Use motion in checkpoint selection, the PPO reward, or both. "
-                        "With no value, use selection. With the flag omitted, use success only.")
+                             "Motion modes protect frozen-policy successes on paired layouts. "
+                             "With no value, use selection. With the flag omitted, use success only.")
     parser.add_argument("--wrist-cost-per-cm", type=float, default=WRIST_COST_PER_CM,
-                        help="Reward-mode deduction per cm of measured wrist travel (default: %(default)s)")
+                        help="Reward-mode wrist weight before smoothly bounding the deduction (default: %(default)s)")
     parser.add_argument("--joint-cost-per-rad", type=float, default=JOINT_COST_PER_RAD,
-                        help="Reward-mode deduction per rad of measured arm joint travel (default: %(default)s)")
+                        help="Reward-mode joint weight before smoothly bounding the deduction (default: %(default)s)")
     parser.add_argument("--resume-from", type=Path, help="Saved PPO checkpoint to fine-tune for --steps additional steps")
     parser.add_argument("--smoke", action="store_true", help="Run environment checks and one PPO update")
     args = parser.parse_args()
@@ -248,6 +231,7 @@ def main():
         parser.error("motion costs must be finite and nonnegative")
     if args.optimize_motion not in ("reward", "both"):
         motion_costs = dict.fromkeys(motion_costs, 0.0)
+    guard_success = args.optimize_motion != "off"
     select_for_motion = args.optimize_motion in ("selection", "both")
     if args.resume_from is not None:
         if not args.resume_from.is_file():
@@ -301,27 +285,45 @@ def main():
             return
 
         # Select on development seeds only, then compare both policies on held-out layouts.
+        base_development = score(env, None, development_seeds, "development/base") if guard_success else None
         development = {}
+        development_comparisons = {}
         best = None
         for path in checkpoints:
             candidate = PPO.load(path, device="cpu")
             result = score(env, candidate, development_seeds, f"development/{path.stem}")
             development[path.name] = result
+            if guard_success:
+                comparison = compare_trials(base_development, result)
+                eligible = passes_gate(comparison, select_for_motion=select_for_motion)
+                development_comparisons[path.name] = {**comparison, "eligible": eligible}
+                if not eligible:
+                    continue
             if best is None or prefer_checkpoint(result, development[best.name], optimize_motion=select_for_motion):
                 best = path
-        chosen = PPO.load(best, device="cpu")
+        selected_residual = best.name if best is not None else None
+        chosen = PPO.load(best, device="cpu") if best is not None else None
+        print(f"Development selection: {selected_residual or 'frozen policy'}", flush=True)
         report = {**task_config, "base_checkpoint": args.policy, "policy_type": env.policy.config.type,
                   "fps": args.fps, "max_seconds": max_seconds, "arm_jitter_deg": args.arm_jitter_deg,
                   "optimize_motion": args.optimize_motion, "motion_costs": motion_costs,
                   "resume_from": str(args.resume_from.resolve()) if args.resume_from is not None else None,
-                  "selected_residual": best.name, "reference": reference,
+                  "selected_residual": selected_residual, "reference": reference,
                   "success_bonus": SUCCESS_BONUS, "max_success_motion_cost": MAX_SUCCESS_MOTION_COST,
-                  "corrected_reference": trial(env, chosen, args.reference_seed), "development": development, "evaluation": {}}
+                  "corrected_reference": trial(env, chosen, args.reference_seed) if chosen is not None else reference,
+                  "base_development": base_development, "development": development,
+                  "development_comparisons": development_comparisons, "evaluation": {}}
         for name, seeds in evaluation_suites.items():
-            report["evaluation"][name] = {
-                "base": score(env, None, seeds, f"{name}/base"),
-                "corrected": score(env, chosen, seeds, f"{name}/corrected"),
-            }
+            base = score(env, None, seeds, f"{name}/base")
+            corrected = score(env, chosen, seeds, f"{name}/corrected") if chosen is not None else base
+            comparison = compare_trials(base, corrected)
+            passed = None
+            if guard_success:
+                passed = chosen is not None and passes_gate(comparison, select_for_motion=True)
+            report["evaluation"][name] = {"base": base, "corrected": corrected, "comparison": comparison, "passed_gate": passed}
+        held_out_passes = all(suite["passed_gate"] for suite in report["evaluation"].values())
+        report["recommended_residual"] = selected_residual if not guard_success or held_out_passes else None
+        print(f"Recommended after evaluation: {report['recommended_residual'] or 'frozen policy'}", flush=True)
         (args.output / "results.json").write_text(json.dumps(report, indent=2) + "\n")
     finally:
         env.close()
