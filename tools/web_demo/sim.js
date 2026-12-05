@@ -1,11 +1,14 @@
-// The demo's simulation, without any page: MuJoCo (WebAssembly), the walking (flat, and foothold-conditioned on terrain) and
-// get-up policies and the switching between them (as tools/demo/multi_policy.py does in Isaac). Used by app.js in the browser and test.mjs in Node.
+// The demo's simulation, without any page: MuJoCo (WebAssembly), the walking (flat; foothold-conditioned on blocks
+// and on stairs) and get-up policies and the switching between them (as tools/demo/multi_policy.py does in Isaac).
+// Used by app.js in the browser and test.mjs in Node.
 
 const DT = 0.02; // one policy step
-const WALK_SPEED = 0.6, PERIOD = 1.0, STANCE = 0.55; // forward speed; the walker's gait clock
+const PERIOD = 1.0, STANCE = 0.55; // the walkers' gait clock
 const RETRIEVE_EVERY = 5, RETRIEVE_SWITCH = 0.8;
 // the foothold walker's height scan: a 33 x 21 grid, 5 cm apart, in the base yaw frame; it sees a 7 x 7 patch per foothold
 export const SCAN = { nx: 33, ny: 21, step: 0.05, patch: 3 };
+// forward speed per walker, and for the foothold ones the extra patch rows behind the heel (as tools/demo/walkers.py)
+const WALKERS = { walk: { speed: 0.6 }, foothold: { speed: 0.5, rows: 0 }, stairs: { speed: 0.4, rows: 1 } };
 /** the knobs of the page's sliders, at the values the demo was tested with */
 export const DEFAULTS = {
   friction: 1, payload: 0, strength: 1, delay: 0, noise: 0, scanNoise: 0, scanOffset: 0, ballMass: 5, ballSpeed: 13,
@@ -54,18 +57,18 @@ function actor(arrays, name) {
 }
 
 /** the foot predictor: two (linear, layer norm, leaky ReLU) layers and a linear one -> two footholds (x, y in the base frame) */
-export function footPredictor(arrays) {
+export function footPredictor(arrays, name) {
   const linear = (i, x) => {
-    const { data, shape: [rows, columns] } = arrays[`foot.${i}.weight`];
-    return Array.from({ length: rows }, (_, r) => x.reduce((sum, v, c) => sum + data[r * columns + c] * v, arrays[`foot.${i}.bias`].data[r]));
+    const { data, shape: [rows, columns] } = arrays[`foot.${name}.${i}.weight`];
+    return Array.from({ length: rows }, (_, r) => x.reduce((sum, v, c) => sum + data[r * columns + c] * v, arrays[`foot.${name}.${i}.bias`].data[r]));
   };
   return (input) => {
-    let x = input.map((v, i) => (v - arrays["foot.mean"].data[i]) / arrays["foot.scale"].data[i]);
+    let x = input.map((v, i) => (v - arrays[`foot.${name}.mean`].data[i]) / arrays[`foot.${name}.scale`].data[i]);
     for (const [i, norm] of [[0, 1], [3, 4]]) {
       x = linear(i, x);
       const mean = x.reduce((a, b) => a + b) / x.length;
       const deviation = Math.sqrt(x.reduce((a, b) => a + (b - mean) ** 2, 0) / x.length + 1e-5);
-      x = x.map((v, k) => ((v - mean) / deviation) * arrays[`foot.${norm}.weight`].data[k] + arrays[`foot.${norm}.bias`].data[k]);
+      x = x.map((v, k) => ((v - mean) / deviation) * arrays[`foot.${name}.${norm}.weight`].data[k] + arrays[`foot.${name}.${norm}.bias`].data[k]);
       x = x.map((v) => (v > 0 ? v : 0.1 * v));
     }
     return linear(6, x);
@@ -89,10 +92,10 @@ export class Sim {
     this.data = new mujoco.MjData(model);
     const { meta, arrays } = policies;
     this.meta = meta;
-    this.walker = actor(arrays, "walk");
-    this.footholdWalker = actor(arrays, "foothold");
-    this.footholds = footPredictor(arrays);
-    this.walkerChoice = "auto"; // or "walk", "foothold"
+    this.walkers = Object.fromEntries(Object.entries(WALKERS).map(([name, walker]) => [name, {
+      ...walker, policy: actor(arrays, name), predict: walker.rows === undefined ? null : footPredictor(arrays, name),
+    }]));
+    this.walkerChoice = "auto"; // or "walk", "foothold", "stairs"
     this.options = { ...DEFAULTS };
     this.getup = actor(arrays, "getup");
     this.table = null;
@@ -112,11 +115,17 @@ export class Sim {
     });
     const geoms = Array.from({ length: model.ngeom }, (_, g) => g);
     const box = mujoco.mjtGeom.mjGEOM_BOX.value;
+    this.ice = geoms.filter((g) => model.geom_priority[g] === 2);
     // the terrain's boxes, axis aligned: [x0, x1, y0, y1, top]
-    this.terrain = geoms.filter((g) => model.geom_group[g] === 2 && model.geom_type[g] === box).map((g) => {
+    const boxes = geoms.filter((g) => model.geom_group[g] === 2 && model.geom_type[g] === box);
+    const extent = (g) => {
       const [x, y, z] = model.geom_pos.subarray(3 * g, 3 * g + 3), [sx, sy, sz] = model.geom_size.subarray(3 * g, 3 * g + 3);
       return [x - sx, x + sx, y - sy, y + sy, z + sz];
-    });
+    };
+    this.terrain = boxes.map(extent);
+    // what the foothold walker is for: neither the rink nor the tall stairs
+    const [left, right] = meta.stairs;
+    this.blocks = boxes.filter((g) => !this.ice.includes(g)).map(extent).filter(([x0, x1]) => x1 < left || x0 > right);
     // per contact group of the get-up planner: the collision boxes of its links
     this.groups = Object.entries(meta.contacts).map(([name, links]) => {
       const bodies = links.map(body);
@@ -142,7 +151,9 @@ export class Sim {
     Object.assign(this.options, changes);
     const { model, options, meta } = this;
     // MuJoCo takes the larger friction of the two geoms: set every one but the balls' (theirs has priority)
-    for (let g = 0; g < model.ngeom; g++) if (!this.ballBodies.includes(model.geom_bodyid[g])) model.geom_friction[3 * g] = options.friction;
+    for (let g = 0; g < model.ngeom; g++) {
+      if (!this.ballBodies.includes(model.geom_bodyid[g]) && !this.ice.includes(g)) model.geom_friction[3 * g] = options.friction;
+    }
     model.body_mass[this.torso] = this.torsoMass + options.payload;
     for (const b of this.ballBodies) {
       model.body_mass[b] = options.ballMass;
@@ -157,11 +168,12 @@ export class Sim {
     this.table = arrays;
   }
 
-  /** standing at the origin, the balls put away */
-  reset() {
+  /** standing at one of the places, the balls put away */
+  reset(place = "start") {
     const { data, meta } = this;
+    const [x, y, yaw] = meta.places[place];
     this.mujoco.mj_resetData(this.model, data);
-    data.qpos[2] = 0.86;
+    data.qpos.set([x, y, 0.86 + this.ground(x, y), Math.cos(yaw / 2), 0, 0, Math.sin(yaw / 2)]);
     this.qadr.forEach((a, i) => (data.qpos[a] = meta.default[i]));
     this.mujoco.mj_forward(this.model, data);
     this.command = [0, 0, 0];
@@ -211,9 +223,9 @@ export class Sim {
 
   /** held keys {w, a, d, q, e} -> the ramped velocity command */
   updateCommand(keys, yaw) {
-    const goal = [keys.w ? WALK_SPEED : 0, 0.3 * (!!keys.a - !!keys.d), 0.8 * (!!keys.q - !!keys.e)];
+    const goal = [keys.w ? this.walkers[this.walking].speed : 0, 0.3 * (!!keys.a - !!keys.d), 0.8 * (!!keys.q - !!keys.e)];
     // the foothold walker was trained steering to a heading and drifts without: hold the one it set off on
-    const hold = this.walking === "foothold" && (keys.w || keys.a || keys.d) && !keys.q && !keys.e;
+    const hold = this.walking !== "walk" && (keys.w || keys.a || keys.d) && !keys.q && !keys.e;
     this.heading = hold ? (this.heading ?? yaw) : null;
     if (hold) goal[2] = clamp(wrap(this.heading - yaw), -0.8, 0.8);
     this.command = this.command.map((c, i) => c + clamp(goal[i] - c, -2 * DT, 2 * DT));
@@ -238,10 +250,10 @@ export class Sim {
       ...this.legs.map((j) => o.dq[j]),
     ];
     const input = [...body, ...this.lastAction, Math.sin(2 * Math.PI * phase), Math.cos(2 * Math.PI * phase)];
-    if (this.walking === "foothold") input.push(...this.footScan(body, o.yaw));
+    const walker = this.walkers[this.walking];
+    if (walker.predict) input.push(...this.footScan(walker, body, o.yaw));
     else this.scan = null;
-    const policy = this.walking === "foothold" ? this.footholdWalker : this.walker;
-    const action = policy(input).map((a) => clamp(a, -10, 10));
+    const action = walker.policy(input).map((a) => clamp(a, -10, 10));
     this.lastAction = action;
     this.steps++;
     const target = [...meta.default];
@@ -263,9 +275,9 @@ export class Sim {
   }
 
   /** per predicted foothold: its x, y and the heights in the patch of scan rays around it; keeps both for drawing */
-  footScan(body, yaw) {
+  footScan(walker, body, yaw) {
     const { options } = this;
-    const predicted = this.footholds(body), z = this.data.qpos[2];
+    const predicted = walker.predict(body), z = this.data.qpos[2];
     const scan = { yaw, feet: [], rays: [] }, input = [];
     const cell = (v, count) => clamp(Math.round(v / SCAN.step) + (count - 1) / 2, 0, count - 1);
     const metres = (i, count) => (i - (count - 1) / 2) * SCAN.step;
@@ -273,7 +285,7 @@ export class Sim {
       const [x, y] = this.fromBase(foot[0], foot[1], yaw);
       scan.feet.push([x, y, this.ground(x, y)]);
       input.push(...foot);
-      for (let i = -SCAN.patch; i <= SCAN.patch; i++) {
+      for (let i = -SCAN.patch - walker.rows; i <= SCAN.patch; i++) {
         for (let j = -SCAN.patch; j <= SCAN.patch; j++) {
           const [px, py] = this.fromBase(
             metres(clamp(cell(foot[0], SCAN.nx) + i, 0, SCAN.nx - 1), SCAN.nx),
@@ -367,13 +379,20 @@ export class Sim {
     return meta.default.map((d, i) => d + 0.25 * this.lastAction[i]);
   }
 
-  /** the walker that fits the ground around the robot, unless one was chosen */
-  chooseWalker() {
+  /** the walker for the ground around the robot, unless one was chosen; ``keys``: the movement keys held */
+  chooseWalker(keys) {
     const [x, y] = this.data.qpos;
-    const near = this.terrain.some(([x0, x1, y0, y1]) => x > x0 - 0.7 && x < x1 + 0.7 && y > y0 - 0.7 && y < y1 + 0.7);
-    const wanted = this.walkerChoice === "auto" ? (near ? "foothold" : "walk") : this.walkerChoice;
+    const near = ([x0, x1, y0, y1]) => x > x0 - 0.7 && x < x1 + 0.7 && y > y0 - 0.7 && y < y1 + 0.7;
+    let wanted = this.walkerChoice;
+    if (wanted === "auto") wanted = near(this.meta.stairs) ? "stairs" : this.blocks.some(near) ? "foothold" : "walk";
+    // turning or side stepping without walking on: the foothold walker cannot turn in place, and the stairs walker is for
+    // going ahead, so the flat walker does it (on the stairs themselves the stairs walker stays)
+    const turning = !!(keys.q || keys.e), sideways = !!(keys.a || keys.d);
+    const level = this.ground(x, y) < 0.06;
+    const manoeuvre = !keys.w && ((wanted === "foothold" && turning) || (wanted === "stairs" && level && (turning || sideways)));
+    if (manoeuvre) wanted = "walk";
     this.zoneTime = wanted === this.walking ? 0 : this.zoneTime + DT;
-    if (wanted !== this.walking && (this.zoneTime > 0.4 || this.walkerChoice !== "auto")) {
+    if (wanted !== this.walking && (manoeuvre || this.zoneTime > 0.4 || this.walkerChoice !== "auto")) {
       this.walking = wanted;
       this.zoneTime = 0;
       this.lastAction = new Array(12).fill(0);
@@ -402,7 +421,7 @@ export class Sim {
     if (this.state === "get-up") {
       this.target = this.getupTargets(o);
     } else if (this.state === "walk") {
-      this.chooseWalker();
+      this.chooseWalker(keys);
       this.updateCommand(keys, o.yaw);
       let target = this.walkTargets(o);
       if (this.blend < 1) {

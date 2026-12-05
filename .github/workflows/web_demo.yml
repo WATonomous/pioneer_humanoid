@@ -10,6 +10,7 @@ on:
       - assets/pioneer_whole_body_humanoid/**
       - models/pioneer_whole_body_flat/**
       - models/pioneer_whole_body_rough_foothold/**
+      - models/pioneer_humanoid_stairs_foothold/**
       - models/pioneer_humanoid_getup/**
   push:
     branches: [main]
@@ -20,6 +21,7 @@ on:
       - assets/pioneer_whole_body_humanoid/**
       - models/pioneer_whole_body_flat/**
       - models/pioneer_whole_body_rough_foothold/**
+      - models/pioneer_humanoid_stairs_foothold/**
       - models/pioneer_humanoid_getup/**
   workflow_dispatch:
 

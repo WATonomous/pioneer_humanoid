@@ -1,9 +1,10 @@
 # Pioneer in the browser (MuJoCo WebAssembly)
 
 A web page with the whole-body Pioneer: walking (W, A/D, Q/E), a volley of balls (B), reset (R), and the get-up policy,
-which takes over when it is down. Ahead of the start are blocks and low steps, where the foothold-conditioned walker
-takes over from the flat one. Everything runs in the browser. Simulation only; the stairs walker of `tools/demo` is not
-ported.
+which takes over when it is down. Keys 1-4 put it at the start, the blocks (and low steps), the stairs (six of 18 cm, up
+and down) or the ice rink (friction 0.1). The walker follows the ground: foothold-conditioned on the blocks, the stairs
+walker on the stairs, the flat one elsewhere and for turning in place (the foothold walker cannot). Everything runs in the
+browser. Simulation only.
 
 ## What the overlays show
 
@@ -15,7 +16,7 @@ ported.
   out of reach when the clip runs ahead of the robot; one under the ground is drawn on it.
 - **Get-up reference pose:** the retrieved clip frame, posed at the robot's position and heading (blue ghost).
 
-The sliders change the simulation while it runs; "randomize" draws from narrower ranges. Not every combination at the
+The sliders change the simulation while it runs (friction leaves the rink alone); "randomize" draws from narrower ranges. Not every combination at the
 sliders' ends stays upright.
 
 ## Preview it

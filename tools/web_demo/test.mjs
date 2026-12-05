@@ -25,7 +25,7 @@ run(1);
 const x = sim.data.qpos[0];
 run(10, { w: true });
 const speed = (sim.data.qpos[0] - x) / 10;
-check("walks", sim.state === "walk" && speed > 0.35, `${speed.toFixed(2)} m/s of 0.6 asked`);
+check("walks", sim.state === "walk" && speed > 0.35, `${speed.toFixed(2)} m/s average, into the blocks`);
 
 // on over the blocks and the steps, which end at x = 10.75
 let highest = 0, scanned = false;
@@ -36,6 +36,34 @@ for (let i = 0; i < 25 * 50 && sim.data.qpos[0] < 11.5; i++) {
 }
 check("crosses the terrain", sim.state === "walk" && scanned && sim.data.qpos[0] >= 11.5 && highest > 0.97,
   `to x = ${sim.data.qpos[0].toFixed(1)} m, base up to ${highest.toFixed(2)} m, state ${sim.state}`);
+
+// up and over the tall stairs behind the start, on the walker that takes over there
+sim.reset("stairs");
+highest = 0;
+for (let i = 0; i < 30 * 50 && sim.data.qpos[0] > -7; i++) {
+  sim.step({ w: true });
+  highest = Math.max(highest, sim.data.qpos[2]);
+}
+check("climbs the stairs", sim.state === "walk" && sim.data.qpos[0] <= -7 && highest > 1.8,
+  `to x = ${sim.data.qpos[0].toFixed(1)} m, base up to ${highest.toFixed(2)} m, state ${sim.state}`);
+
+// turning in place, on the flat and on the blocks
+for (const place of ["start", "blocks"]) {
+  sim.reset(place);
+  if (place === "blocks") sim.data.qpos.set([3.5, 0, 0.9]);
+  let turned = 0, before = 0;
+  for (let i = 0; i < 6 * 50; i++) {
+    sim.step({ q: true });
+    const yaw = 2 * Math.atan2(sim.data.qpos[6], sim.data.qpos[3]);
+    turned += Math.atan2(Math.sin(yaw - before), Math.cos(yaw - before));
+    before = yaw;
+  }
+  check(`turns in place (${place})`, sim.state === "walk" && turned > 1.5, `${turned.toFixed(1)} rad in 6 s`);
+}
+
+// the rink keeps its own friction whatever the slider says
+sim.setOptions({ friction: 1.5 });
+check("ice", sim.ice.length === 1 && Math.abs(sim.model.geom_friction[3 * sim.ice[0]] - 0.1) < 1e-6, "friction 0.1");
 
 // every slider at an end of its range must still simulate
 sim.reset();
