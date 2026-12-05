@@ -21,7 +21,7 @@ import trimesh
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(REPO, "src", "pioneer_humanoid"))
-from pioneer_humanoid.getup_urdf import MOTORS, SIM_MOTOR_GROUPS, getup_urdf_text  # noqa: E402
+from pioneer_humanoid.getup_urdf import CONTACT_GROUPS, MOTORS, SIM_MOTOR_GROUPS, getup_urdf_text  # noqa: E402
 
 # the get-up task's joint order (Isaac's robot.joint_names): the order of its observations and actions
 JOINTS = """Hip_F_L Hip_F_R waist_yaw Hip_A_L Hip_A_R l_shoulder_pitch neck_yaw r_shoulder_pitch Hip_R_L Hip_R_R
@@ -31,7 +31,9 @@ STAND = {"Hip_F": 0.25, "Knee": -0.5, "Ankle_P": -0.25}               # the defa
 # the flat walker's: its 12 leg joints in its own order, and the torque limits it was trained with (as tools/demo/walkers.py)
 LEGS = "Hip_F_L Hip_F_R Hip_A_L Hip_A_R Hip_R_L Hip_R_R Knee_L Knee_R Ankle_P_L Ankle_P_R Ankle_R_L Ankle_R_R".split()
 LEG_EFFORT = {"Hip_F": 222.0, "Hip_A": 120.0, "Hip_R": 60.0, "Knee": 222.0, "Ankle_P": 60.0, "Ankle_R": 60.0}
-POLICIES = {"walk": "models/pioneer_whole_body_flat/model_2299.pt", "getup": "models/pioneer_humanoid_getup/model_8398.pt"}
+POLICIES = {"walk": "models/pioneer_whole_body_flat/model_2299.pt", "getup": "models/pioneer_humanoid_getup/model_8398.pt",
+            "foothold": "models/pioneer_whole_body_rough_foothold/model_4500.pt"}
+FOOT_PREDICTOR = "models/pioneer_whole_body_rough_foothold/foot_model_3505.pt"
 TORQUE_MARGIN, SPEED_MARGIN = 0.8, 0.85      # the get-up policy's safety margin
 SUBSTEPS = 8                                 # physics steps per 20 ms policy step
 BALLS, BALL_RADIUS, BALL_MASS = 15, 0.22, 5.0
@@ -54,6 +56,15 @@ def thin(path: str) -> trimesh.Trimesh:
     return trimesh.Trimesh(vertices, faces, process=False)
 
 
+def terrain() -> list:
+    """boxes (x, y, half x, half y, height) ahead of the start: a field of 1-5 cm blocks, then three 6 cm steps up and down"""
+    rng = np.random.default_rng(3)
+    boxes = [(2.2 + 0.4 * i, -2.2 + 0.4 * j, 0.2, 0.2, float(rng.uniform(0.01, 0.05))) for i in range(10) for j in range(12)]
+    for step, half in enumerate((1.75, 1.4, 1.05)):
+        boxes.append((9.0, 0.0, half, 2.4 - 0.35 * step, 0.06 * (step + 1)))
+    return boxes
+
+
 def build_model(folder: str) -> dict:
     """{file name: bytes} of the MJCF (robot.xml) and its meshes: the get-up robot as Isaac Lab trains it (box
     collisions, no self-collision, torque motors), the floor and the balls"""
@@ -73,6 +84,9 @@ def build_model(folder: str) -> dict:
     spec.worldbody.first_body().add_freejoint()
     spec.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_PLANE, size=[0, 0, 0.05], contype=1, conaffinity=0, group=2,
                             friction=[1.0, 0.005, 0.0001])
+    for x, y, half_x, half_y, height in terrain():
+        spec.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, size=[half_x, half_y, height / 2], pos=[x, y, height / 2], contype=1,
+                                conaffinity=0, group=2, friction=[1.0, 0.005, 0.0001], rgba=[0.62, 0.5, 0.36, 1.0])
     for name in JOINTS:
         joint = spec.joint(name)
         joint.armature, joint.damping, joint.frictionloss = 0.01, [0.0, 0.0, 0.0], 0.0
@@ -130,6 +144,10 @@ def policy_arrays() -> dict:
         if "actor_obs_normalizer._mean" in state:
             arrays[f"{name}.mean"] = state["actor_obs_normalizer._mean"][0].numpy()
             arrays[f"{name}.scale"] = state["actor_obs_normalizer._std"][0].numpy() + 1.0e-2      # rsl_rl's epsilon
+    predictor = torch.jit.load(os.path.join(REPO, FOOT_PREDICTOR), map_location="cpu")      # linear, layer norm, ... , linear
+    for key, value in predictor.named_parameters():
+        arrays[key.replace("model.net.", "foot.")] = value.detach().numpy()
+    arrays["foot.mean"], arrays["foot.scale"] = predictor.in_mean.numpy(), predictor.in_std.numpy()
     return arrays
 
 
@@ -179,7 +197,7 @@ def main():
     args = p.parse_args()
     out = os.path.join(REPO, "outputs", "web_demo", "site")
     os.makedirs(out, exist_ok=True)
-    for name in ("index.html", "app.js", "sim.js"):
+    for name in ("index.html", "app.js", "sim.js", "viz.js"):
         shutil.copy(os.path.join(os.path.dirname(__file__), name), out)
     table = os.path.join(os.path.dirname(__file__), "getup_table.bin")
     if args.table:
@@ -189,7 +207,7 @@ def main():
         files = build_model(folder)
     write_bundle(os.path.join(out, "robot.bin"), {k: np.frombuffer(v, np.uint8) for k, v in files.items()}, {})
     meta = {"joints": JOINTS, "legs": LEGS, "default": [STAND.get(j.rsplit("_", 1)[0], 0.0) for j in JOINTS],
-            "substeps": SUBSTEPS, "balls": BALLS, "motors": motors()}
+            "substeps": SUBSTEPS, "balls": BALLS, "ball_radius": BALL_RADIUS, "motors": motors(), "contacts": CONTACT_GROUPS}
     write_bundle(os.path.join(out, "policies.bin"), policy_arrays(), meta)
     if os.path.exists(table):
         shutil.copy(table, os.path.join(out, "getup_table.bin"))

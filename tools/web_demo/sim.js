@@ -1,9 +1,17 @@
-// The demo's simulation, without any page: MuJoCo (WebAssembly), the flat walking and get-up policies and the switching
-// between them (as tools/demo/multi_policy.py does in Isaac). Used by app.js in the browser and test.mjs in Node.
+// The demo's simulation, without any page: MuJoCo (WebAssembly), the walking (flat, and foothold-conditioned on terrain) and
+// get-up policies and the switching between them (as tools/demo/multi_policy.py does in Isaac). Used by app.js in the browser and test.mjs in Node.
 
 const DT = 0.02; // one policy step
 const WALK_SPEED = 0.6, PERIOD = 1.0, STANCE = 0.55; // forward speed; the walker's gait clock
 const RETRIEVE_EVERY = 5, RETRIEVE_SWITCH = 0.8;
+// the foothold walker's height scan: a 33 x 21 grid, 5 cm apart, in the base yaw frame; it sees a 7 x 7 patch per foothold
+export const SCAN = { nx: 33, ny: 21, step: 0.05, patch: 3 };
+/** the knobs of the page's sliders, at the values the demo was tested with */
+export const DEFAULTS = {
+  friction: 1, payload: 0, strength: 1, delay: 0, noise: 0, scanNoise: 0, scanOffset: 0, ballMass: 5, ballSpeed: 13,
+};
+// uniform observation noise at noise = 1
+const NOISE = { velocity: 0.1, angular: 0.2, gravity: 0.05, q: 0.01, dq: 1.5 };
 
 /** export.py's write_bundle: {meta, arrays: name -> {data, shape}} */
 export function readBundle(buffer) {
@@ -45,6 +53,31 @@ function actor(arrays, name) {
   };
 }
 
+/** the foot predictor: two (linear, layer norm, leaky ReLU) layers and a linear one -> two footholds (x, y in the base frame) */
+export function footPredictor(arrays) {
+  const linear = (i, x) => {
+    const { data, shape: [rows, columns] } = arrays[`foot.${i}.weight`];
+    return Array.from({ length: rows }, (_, r) => x.reduce((sum, v, c) => sum + data[r * columns + c] * v, arrays[`foot.${i}.bias`].data[r]));
+  };
+  return (input) => {
+    let x = input.map((v, i) => (v - arrays["foot.mean"].data[i]) / arrays["foot.scale"].data[i]);
+    for (const [i, norm] of [[0, 1], [3, 4]]) {
+      x = linear(i, x);
+      const mean = x.reduce((a, b) => a + b) / x.length;
+      const deviation = Math.sqrt(x.reduce((a, b) => a + (b - mean) ** 2, 0) / x.length + 1e-5);
+      x = x.map((v, k) => ((v - mean) / deviation) * arrays[`foot.${norm}.weight`].data[k] + arrays[`foot.${norm}.bias`].data[k]);
+      x = x.map((v) => (v > 0 ? v : 0.1 * v));
+    }
+    return linear(6, x);
+  };
+}
+
+const wrap = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
+const uniform = (amplitude) => (amplitude ? (2 * Math.random() - 1) * amplitude : 0);
+const multiply = ([a, b, c, d], [e, f, g, h]) => [
+  a * e - b * f - c * g - d * h, a * f + b * e + c * h - d * g, a * g - b * h + c * e + d * f, a * h + b * g - c * f + d * e,
+];
+
 /** world vector -> the frame of a row-major rotation matrix */
 const toBody = (R, v) => [0, 1, 2].map((i) => R[i] * v[0] + R[3 + i] * v[1] + R[6 + i] * v[2]);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -57,6 +90,10 @@ export class Sim {
     const { meta, arrays } = policies;
     this.meta = meta;
     this.walker = actor(arrays, "walk");
+    this.footholdWalker = actor(arrays, "foothold");
+    this.footholds = footPredictor(arrays);
+    this.walkerChoice = "auto"; // or "walk", "foothold"
+    this.options = { ...DEFAULTS };
     this.getup = actor(arrays, "getup");
     this.table = null;
     const id = (type, name) => mujoco.mj_name2id(model, type.value, name);
@@ -73,7 +110,45 @@ export class Sim {
       const joint = model.body_jntadr[body(`ball_${i}`)];
       return { q: model.jnt_qposadr[joint], v: model.jnt_dofadr[joint] };
     });
+    const geoms = Array.from({ length: model.ngeom }, (_, g) => g);
+    const box = mujoco.mjtGeom.mjGEOM_BOX.value;
+    // the terrain's boxes, axis aligned: [x0, x1, y0, y1, top]
+    this.terrain = geoms.filter((g) => model.geom_group[g] === 2 && model.geom_type[g] === box).map((g) => {
+      const [x, y, z] = model.geom_pos.subarray(3 * g, 3 * g + 3), [sx, sy, sz] = model.geom_size.subarray(3 * g, 3 * g + 3);
+      return [x - sx, x + sx, y - sy, y + sy, z + sz];
+    });
+    // per contact group of the get-up planner: the collision boxes of its links
+    this.groups = Object.entries(meta.contacts).map(([name, links]) => {
+      const bodies = links.map(body);
+      return { name, boxes: geoms.filter((g) => model.geom_group[g] === 3 && bodies.includes(model.geom_bodyid[g])) };
+    });
+    this.torso = body("torso");
+    this.ballBodies = Array.from({ length: meta.balls }, (_, i) => body(`ball_${i}`));
+    this.torsoMass = model.body_mass[this.torso];
+    this.scratch = new mujoco.MjData(model);
+    this.ghost = new mujoco.MjData(model);
     this.reset();
+  }
+
+  /** height of the ground at a world point */
+  ground(x, y) {
+    let top = 0;
+    for (const [x0, x1, y0, y1, z] of this.terrain) if (z > top && x >= x0 && x <= x1 && y >= y0 && y <= y1) top = z;
+    return top;
+  }
+
+  /** change some of DEFAULTS */
+  setOptions(changes) {
+    Object.assign(this.options, changes);
+    const { model, options, meta } = this;
+    // MuJoCo takes the larger friction of the two geoms: set every one but the balls' (theirs has priority)
+    for (let g = 0; g < model.ngeom; g++) if (!this.ballBodies.includes(model.geom_bodyid[g])) model.geom_friction[3 * g] = options.friction;
+    model.body_mass[this.torso] = this.torsoMass + options.payload;
+    for (const b of this.ballBodies) {
+      model.body_mass[b] = options.ballMass;
+      model.body_inertia.fill(0.4 * options.ballMass * meta.ball_radius ** 2, 3 * b, 3 * b + 3);
+    }
+    this.mujoco.mj_setConst(model, this.scratch);
   }
 
   /** the get-up table (getup_table.bin); without it the robot cannot get up */
@@ -90,12 +165,17 @@ export class Sim {
     this.qadr.forEach((a, i) => (data.qpos[a] = meta.default[i]));
     this.mujoco.mj_forward(this.model, data);
     this.command = [0, 0, 0];
+    this.walking = "walk";
+    this.zoneTime = 0;
+    this.queue = [];
     this.startWalking(false);
   }
 
   startWalking(blend) {
     this.state = "walk";
     this.command = [0, 0, 0];
+    this.heading = null;
+    this.scan = null;
     this.lastAction = new Array(12).fill(0);
     this.steps = 0;
     this.blend = blend ? 0 : 1;
@@ -104,6 +184,7 @@ export class Sim {
 
   startGetup() {
     this.state = "get-up";
+    this.scan = null;
     this.standing = 0;
     this.history = null;
     this.frame = null;
@@ -112,21 +193,29 @@ export class Sim {
     this.origin = [this.data.qpos[0], this.data.qpos[1]];
   }
 
+  /** what the policies sense, with the sliders' noise on it */
   observe() {
-    const { data } = this;
+    const { data, options: { noise } } = this;
     const R = Array.from(data.xmat.subarray(9 * this.base, 9 * this.base + 9));
+    const noisy = (values, kind) => values.map((v) => v + uniform(noise * NOISE[kind]));
     return {
       R,
-      gravity: toBody(R, [0, 0, -1]),
-      angular: [data.qvel[3], data.qvel[4], data.qvel[5]], // a free joint's angular velocity is in the body frame
-      q: this.qadr.map((a) => data.qpos[a]),
-      dq: this.vadr.map((a) => data.qvel[a]),
+      yaw: Math.atan2(R[3], R[0]),
+      gravity: noisy(toBody(R, [0, 0, -1]), "gravity"),
+      angular: noisy([data.qvel[3], data.qvel[4], data.qvel[5]], "angular"), // a free joint's angular velocity is in the body frame
+      q: noisy(this.qadr.map((a) => data.qpos[a]), "q"),
+      dq: noisy(this.vadr.map((a) => data.qvel[a]), "dq"),
+      noisy,
     };
   }
 
   /** held keys {w, a, d, q, e} -> the ramped velocity command */
-  updateCommand(keys) {
+  updateCommand(keys, yaw) {
     const goal = [keys.w ? WALK_SPEED : 0, 0.3 * (!!keys.a - !!keys.d), 0.8 * (!!keys.q - !!keys.e)];
+    // the foothold walker was trained steering to a heading and drifts without: hold the one it set off on
+    const hold = this.walking === "foothold" && (keys.w || keys.a || keys.d) && !keys.q && !keys.e;
+    this.heading = hold ? (this.heading ?? yaw) : null;
+    if (hold) goal[2] = clamp(wrap(this.heading - yaw), -0.8, 0.8);
     this.command = this.command.map((c, i) => c + clamp(goal[i] - c, -2 * DT, 2 * DT));
   }
 
@@ -144,10 +233,15 @@ export class Sim {
     }
     const position = this.legs.map((j) => o.q[j] - meta.default[j]);
     const phase = ((this.steps * DT) % PERIOD) / PERIOD;
-    const action = this.walker([
-      ...toBody(o.R, velocity.map((v) => v / mass)), ...o.angular, ...o.gravity, ...this.command, ...position,
-      ...this.legs.map((j) => o.dq[j]), ...this.lastAction, Math.sin(2 * Math.PI * phase), Math.cos(2 * Math.PI * phase),
-    ]).map((a) => clamp(a, -10, 10));
+    const body = [
+      ...o.noisy(toBody(o.R, velocity.map((v) => v / mass)), "velocity"), ...o.angular, ...o.gravity, ...this.command, ...position,
+      ...this.legs.map((j) => o.dq[j]),
+    ];
+    const input = [...body, ...this.lastAction, Math.sin(2 * Math.PI * phase), Math.cos(2 * Math.PI * phase)];
+    if (this.walking === "foothold") input.push(...this.footScan(body, o.yaw));
+    else this.scan = null;
+    const policy = this.walking === "foothold" ? this.footholdWalker : this.walker;
+    const action = policy(input).map((a) => clamp(a, -10, 10));
     this.lastAction = action;
     this.steps++;
     const target = [...meta.default];
@@ -162,11 +256,86 @@ export class Sim {
     return target;
   }
 
+  /** the world position of a point of the base yaw frame */
+  fromBase(x, y, yaw) {
+    const [bx, by] = this.data.qpos;
+    return [bx + Math.cos(yaw) * x - Math.sin(yaw) * y, by + Math.sin(yaw) * x + Math.cos(yaw) * y];
+  }
+
+  /** per predicted foothold: its x, y and the heights in the patch of scan rays around it; keeps both for drawing */
+  footScan(body, yaw) {
+    const { options } = this;
+    const predicted = this.footholds(body), z = this.data.qpos[2];
+    const scan = { yaw, feet: [], rays: [] }, input = [];
+    const cell = (v, count) => clamp(Math.round(v / SCAN.step) + (count - 1) / 2, 0, count - 1);
+    const metres = (i, count) => (i - (count - 1) / 2) * SCAN.step;
+    for (const foot of [predicted.slice(0, 2), predicted.slice(2)]) {
+      const [x, y] = this.fromBase(foot[0], foot[1], yaw);
+      scan.feet.push([x, y, this.ground(x, y)]);
+      input.push(...foot);
+      for (let i = -SCAN.patch; i <= SCAN.patch; i++) {
+        for (let j = -SCAN.patch; j <= SCAN.patch; j++) {
+          const [px, py] = this.fromBase(
+            metres(clamp(cell(foot[0], SCAN.nx) + i, 0, SCAN.nx - 1), SCAN.nx),
+            metres(clamp(cell(foot[1], SCAN.ny) + j, 0, SCAN.ny - 1), SCAN.ny), yaw);
+          const height = this.ground(px, py) + options.scanOffset + uniform(options.scanNoise);
+          scan.rays.push([px, py, height]);
+          input.push(z - height - 0.5);
+        }
+      }
+    }
+    this.scan = scan;
+    return input.map((v) => clamp(v, -1, 1));
+  }
+
+  /** while getting up: per planned contact, where the planner wants that limb and the limb's nearest point */
+  plan() {
+    if (this.state !== "get-up" || this.frame === null) return [];
+    const { data, model, table: { target, flag } } = this;
+    const yaw = Math.atan2(data.xmat[9 * this.base + 3], data.xmat[9 * this.base]);
+    return this.groups.flatMap(({ name, boxes }, k) => {
+      if (!flag.data[this.frame * this.groups.length + k]) return [];
+      const [x, y, z] = target.data.subarray(this.frame * target.shape[1] + 3 * k, this.frame * target.shape[1] + 3 * k + 3);
+      const point = [...this.fromBase(x, y, yaw), data.qpos[2] + z];
+      let nearest = null, distance = Infinity;
+      for (const g of boxes) {
+        const R = data.geom_xmat.subarray(9 * g, 9 * g + 9), p = data.geom_xpos.subarray(3 * g, 3 * g + 3);
+        const local = toBody(R, point.map((v, i) => v - p[i])).map((v, i) => clamp(v, -model.geom_size[3 * g + i], model.geom_size[3 * g + i]));
+        const world = [0, 1, 2].map((i) => p[i] + R[3 * i] * local[0] + R[3 * i + 1] * local[1] + R[3 * i + 2] * local[2]);
+        const d = Math.hypot(...world.map((v, i) => v - point[i]));
+        if (d < distance) [nearest, distance] = [world, d];
+      }
+      return [{ name, point, nearest, reached: distance < 0.08 }];
+    });
+  }
+
+  /** while getting up: the clip pose the planner picked, posed on the robot's spot and heading (an MjData to draw) */
+  reference() {
+    if (this.state !== "get-up" || this.frame === null) return null;
+    const { data, ghost, table: { feature } } = this;
+    const row = feature.data.subarray(this.frame * feature.shape[1], (this.frame + 1) * feature.shape[1]);
+    const n = this.qadr.length;
+    const [gx, gy, gz] = [row[n] / 2, row[n + 1] / 2, row[n + 2] / 2];
+    // the tilt that turns the clip's gravity (base frame) down, then the robot's heading
+    const w = 1 - gz;
+    const length = Math.hypot(w, -gy, gx);
+    const tilt = length > 1e-6 ? [w / length, -gy / length, gx / length, 0] : [0, 1, 0, 0];
+    const [a, b, c, d] = tilt;
+    const turn = Math.atan2(data.xmat[9 * this.base + 3], data.xmat[9 * this.base]) - Math.atan2(2 * (a * d + b * c), 1 - 2 * (c * c + d * d));
+    ghost.qpos.set(data.qpos);
+    ghost.qpos[2] = row[n + 3] / 2 + this.ground(data.qpos[0], data.qpos[1]);
+    ghost.qpos.set(multiply([Math.cos(turn / 2), 0, 0, Math.sin(turn / 2)], tilt), 3);
+    this.qadr.forEach((adr, i) => (ghost.qpos[adr] = row[i]));
+    this.mujoco.mj_forward(this.model, ghost);
+    return ghost;
+  }
+
   /** the nearest clip frame to the robot's body state; keeps following the current clip unless another is clearly closer */
   retrieve(o) {
     const { feature, end } = this.table;
     const width = feature.shape[1];
-    const now = Float32Array.from([...o.q, ...o.gravity.map((g) => 2 * g), 2 * this.data.qpos[2]]);
+    const [x, y, z] = this.data.qpos.subarray(0, 3);
+    const now = Float32Array.from([...o.q, ...o.gravity.map((g) => 2 * g), 2 * (z - this.ground(x, y))]);
     const distance = (frame) => {
       let sum = 0;
       for (let i = 0; i < width; i++) sum += (feature.data[frame * width + i] - now[i]) ** 2;
@@ -198,9 +367,23 @@ export class Sim {
     return meta.default.map((d, i) => d + 0.25 * this.lastAction[i]);
   }
 
+  /** the walker that fits the ground around the robot, unless one was chosen */
+  chooseWalker() {
+    const [x, y] = this.data.qpos;
+    const near = this.terrain.some(([x0, x1, y0, y1]) => x > x0 - 0.7 && x < x1 + 0.7 && y > y0 - 0.7 && y < y1 + 0.7);
+    const wanted = this.walkerChoice === "auto" ? (near ? "foothold" : "walk") : this.walkerChoice;
+    this.zoneTime = wanted === this.walking ? 0 : this.zoneTime + DT;
+    if (wanted !== this.walking && (this.zoneTime > 0.4 || this.walkerChoice !== "auto")) {
+      this.walking = wanted;
+      this.zoneTime = 0;
+      this.lastAction = new Array(12).fill(0);
+    }
+  }
+
   /** to the get-up policy when down, back to walking once it has stood for 1 s */
-  switchPolicies(o) {
-    const height = this.data.qpos[2], upright = -o.gravity[2];
+  switchPolicies() {
+    const height = this.data.qpos[2] - this.ground(this.data.qpos[0], this.data.qpos[1]);
+    const upright = this.data.xmat[9 * this.base + 8];
     if (this.state === "get-up") {
       const still = Math.hypot(this.data.qvel[0], this.data.qvel[1], this.data.qvel[2]) < 0.4;
       this.standing = height > 0.74 && upright > 0.93 && still ? this.standing + DT : 0;
@@ -213,13 +396,14 @@ export class Sim {
 
   /** one 20 ms policy step; ``keys``: the movement keys held */
   step(keys = {}) {
-    let o = this.observe();
-    this.switchPolicies(o);
+    this.switchPolicies();
     if (this.state === "down" && this.table) this.startGetup();
+    const o = this.observe();
     if (this.state === "get-up") {
       this.target = this.getupTargets(o);
     } else if (this.state === "walk") {
-      this.updateCommand(keys);
+      this.chooseWalker();
+      this.updateCommand(keys, o.yaw);
       let target = this.walkTargets(o);
       if (this.blend < 1) {
         this.blend = Math.min(1, this.blend + DT / 0.5);
@@ -234,12 +418,17 @@ export class Sim {
   physics() {
     const { data, meta, mujoco, model } = this;
     const motors = meta.motors[this.state === "walk" ? "walk" : "getup"];
+    const { strength, delay } = this.options;
+    const late = Math.round(delay / ((1000 * DT) / meta.substeps));
     for (let s = 0; s < meta.substeps; s++) {
+      this.queue.push(this.target);
+      while (this.queue.length > late + 1) this.queue.shift();
+      const target = this.queue[0];
       motors.forEach(([kp, kd, peak, stall, noload], i) => {
         const q = data.qpos[this.qadr[i]], v = data.qvel[this.vadr[i]];
-        const torque = this.state === "down" ? -kd * v : kp * (this.target[i] - q) - kd * v;
-        const high = Math.max(Math.min(stall * (1 - v / noload), peak), 0);
-        const low = Math.min(Math.max(stall * (-1 - v / noload), -peak), 0);
+        const torque = this.state === "down" ? -kd * v : kp * (target[i] - q) - kd * v;
+        const high = Math.max(Math.min(stall * (1 - v / noload), peak), 0) * strength;
+        const low = Math.min(Math.max(stall * (-1 - v / noload), -peak), 0) * strength;
         data.ctrl[this.act[i]] = clamp(torque, low, high);
       });
       mujoco.mj_step(model, data);
@@ -247,7 +436,7 @@ export class Sim {
   }
 
   /** the balls onto the robot's chest, on arcs, from one random direction */
-  throwBalls(speed = 13) {
+  throwBalls(speed = this.options.ballSpeed) {
     const { data } = this;
     const [x, y, z] = data.qpos.subarray(0, 3);
     const heading = Math.random() * 2 * Math.PI;

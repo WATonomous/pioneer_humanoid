@@ -11,7 +11,14 @@
     #status { font-weight: 600; }
     kbd { padding: 0 5px; border: 1px solid #999; border-radius: 4px; background: #fff; }
     button { margin: 6px 4px 0 0; }
-    #getup { margin-top: 10px; border-top: 1px solid #ccc; padding-top: 8px; }
+    #getup, section { margin-top: 10px; border-top: 1px solid #ccc; padding-top: 8px; }
+    section label { display: block; }
+    #tuning { position: fixed; top: 12px; right: 12px; width: 250px; max-height: calc(100vh - 48px); overflow: auto; padding: 10px 14px;
+      border-radius: 10px; background: #ffffffe0; }
+    #sliders label { display: grid; grid-template-columns: 1fr auto; margin-top: 4px; }
+    #sliders input { grid-column: 1 / 3; width: 100%; }
+    summary { font-weight: 600; cursor: pointer; }
+    #contacts span { display: inline-block; margin: 2px 4px 0 0; padding: 0 6px; border-radius: 8px; border: 2px solid var(--c); }
   </style>
   <!-- the MuJoCo version here must be the one export.py ran with -->
   <script type="importmap">
@@ -29,12 +36,28 @@
     <div><kbd>W</kbd> walk <kbd>A</kbd><kbd>D</kbd> side step <kbd>Q</kbd><kbd>E</kbd> turn</div>
     <div>drag to look around, scroll to zoom</div>
     <button id="balls"><kbd>B</kbd> throw balls</button><button id="reset"><kbd>R</kbd> reset</button>
+    <section>
+      <label>walker <select id="walker">
+        <option value="auto">auto (by ground)</option><option value="walk">flat ground</option><option value="foothold">predicted footholds</option>
+      </select></label>
+      <label><input type="checkbox" id="scan" checked> height scan and footholds</label>
+      <small><b style="color:#e06000">orange</b>: predicted next footholds. <b style="color:#0a93b0">blue</b>: scan rays the walker reads.
+        Grey: the whole scan grid.</small>
+      <label><input type="checkbox" id="plan" checked> get-up contact targets (✓ reached)</label>
+      <label><input type="checkbox" id="ghost" checked> get-up reference pose</label>
+      <div id="contacts"></div>
+    </section>
     <div id="getup" hidden>
       <div id="tableState">Get-up is off: choose a <code>getup_table.bin</code>.</div>
       <input id="file" type="file" accept=".bin">
     </div>
     <div><small>Simulation only.</small></div>
   </div>
+  <details id="tuning" open>
+    <summary>Randomization</summary>
+    <div id="sliders"></div>
+    <button id="randomize">randomize</button><button id="defaults">defaults</button>
+  </details>
   <script type="module" src="app.js"></script>
 </body>
 </html>

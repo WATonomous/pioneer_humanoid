@@ -1,8 +1,9 @@
-// The page: draws the MuJoCo model with three.js, runs sim.js in real time, keys, balls, and the private get-up table.
+// The page: draws the MuJoCo model with three.js, runs sim.js in real time; keys, balls, overlays and sliders.
 import loadMujoco from "@mujoco/mujoco";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { Sim, loadModel, readBundle } from "./sim.js";
+import { DEFAULTS, Sim, loadModel, readBundle } from "./sim.js";
+import { LIMB_COLOURS, createOverlays } from "./viz.js";
 
 const element = (id) => document.getElementById(id);
 const fetchBundle = async (name) => {
@@ -55,8 +56,10 @@ function createView() {
   return { renderer, scene, camera, controls };
 }
 
-/** a three.js mesh per visible MuJoCo geom (meshes and the balls; the floor is the view's own) */
-function createGeoms(mujoco, model, scene) {
+/** a three.js mesh per visible MuJoCo geom (the robot, the balls, the terrain; the floor is the view's own). ``look``
+ * replaces their materials and leaves only the robot's meshes. Returns draw(data), hidden when data is null. */
+function createGeoms(mujoco, model, scene, look = null) {
+  const { mjGEOM_MESH: { value: MESH }, mjGEOM_BOX: { value: BOX }, mjGEOM_PLANE: { value: PLANE } } = mujoco.mjtGeom;
   const meshes = new Map(), objects = [];
   const meshGeometry = (m) => {
     if (!meshes.has(m)) {
@@ -73,14 +76,16 @@ function createGeoms(mujoco, model, scene) {
     return meshes.get(m);
   };
   for (let g = 0; g < model.ngeom; g++) {
-    const type = model.geom_type[g];
-    if (model.geom_group[g] !== 1) continue; // collision boxes and the floor
-    const geometry = type === mujoco.mjtGeom.mjGEOM_MESH.value ? meshGeometry(model.geom_dataid[g])
-      : new THREE.SphereGeometry(model.geom_size[3 * g], 24, 16);
+    const type = model.geom_type[g], group = model.geom_group[g];
+    const shown = look ? group === 1 && type === MESH : group === 1 || (group === 2 && type !== PLANE);
+    if (!shown) continue;
+    const size = model.geom_size.subarray(3 * g, 3 * g + 3);
+    const geometry = type === MESH ? meshGeometry(model.geom_dataid[g])
+      : type === BOX ? new THREE.BoxGeometry(2 * size[0], 2 * size[1], 2 * size[2]) : new THREE.SphereGeometry(size[0], 24, 16);
     const material = model.geom_matid[g];
     const [r, gr, b] = material >= 0 ? model.mat_rgba.subarray(4 * material, 4 * material + 3)
       : model.geom_rgba.subarray(4 * g, 4 * g + 3);
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+    const mesh = new THREE.Mesh(geometry, look ?? new THREE.MeshStandardMaterial({
       color: new THREE.Color().setRGB(r, gr, b, THREE.SRGBColorSpace), roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide, flatShading: true,
     }));
     mesh.matrixAutoUpdate = false;
@@ -88,13 +93,55 @@ function createGeoms(mujoco, model, scene) {
     objects.push([g, mesh]);
   }
   return (data) => {
-    const p = data.geom_xpos, R = data.geom_xmat;
     for (const [g, mesh] of objects) {
-      const i = 9 * g, j = 3 * g;
+      mesh.visible = !!data;
+      if (!data) continue;
+      const p = data.geom_xpos, R = data.geom_xmat, i = 9 * g, j = 3 * g;
       mesh.matrix.set(R[i], R[i + 1], R[i + 2], p[j], R[i + 3], R[i + 4], R[i + 5], p[j + 1],
         R[i + 6], R[i + 7], R[i + 8], p[j + 2], 0, 0, 0, 1);
     }
   };
+}
+
+// per slider: [option, label, min, max, step, unit]
+const SLIDERS = [
+  ["friction", "ground friction", 0.1, 1.5, 0.05, ""],
+  ["payload", "extra mass on torso", 0, 15, 0.5, " kg"],
+  ["strength", "motor strength", 0.4, 1.2, 0.05, " ×"],
+  ["delay", "motor delay", 0, 40, 2.5, " ms"],
+  ["noise", "sensor noise", 0, 2, 0.1, " ×"],
+  ["scanNoise", "height scan noise", 0, 0.1, 0.005, " m"],
+  ["scanOffset", "height scan offset", -0.1, 0.1, 0.005, " m"],
+  ["ballMass", "ball mass", 0.5, 10, 0.5, " kg"],
+  ["ballSpeed", "ball speed", 5, 18, 0.5, " m/s"],
+];
+// "randomize" draws from these, narrower than the sliders
+const RANDOM = {
+  friction: [0.5, 1.25], payload: [0, 5], strength: [0.85, 1.1], delay: [0, 15], noise: [0, 1], scanNoise: [0, 0.03],
+  scanOffset: [-0.03, 0.03], ballMass: [2, 7], ballSpeed: [10, 15],
+};
+
+function setUpSliders(sim) {
+  const inputs = SLIDERS.map(([name, label, min, max, step, unit]) => {
+    const row = element("sliders").appendChild(document.createElement("label"));
+    row.innerHTML = `<span>${label}</span><output></output><input type="range" min="${min}" max="${max}" step="${step}">`;
+    const input = row.querySelector("input");
+    const set = (value) => {
+      input.value = value;
+      row.querySelector("output").textContent = `${+Number(input.value).toFixed(3)}${unit}`;
+      sim.setOptions({ [name]: Number(input.value) });
+    };
+    input.oninput = () => set(input.value);
+    input.onchange = () => input.blur();
+    set(DEFAULTS[name]);
+    return [name, set];
+  });
+  const button = (id, value) => (element(id).onclick = (event) => {
+    inputs.forEach(([name, set]) => set(value(name)));
+    event.currentTarget.blur();
+  });
+  button("randomize", (name) => RANDOM[name][0] + Math.random() * (RANDOM[name][1] - RANDOM[name][0]));
+  button("defaults", (name) => DEFAULTS[name]);
 }
 
 /** the get-up table that ships with the site; a build without it can be given a file instead */
@@ -129,6 +176,13 @@ async function main() {
   const sim = new Sim(mujoco, model, policies);
   const view = createView();
   const draw = createGeoms(mujoco, model, view.scene);
+  const ghost = new THREE.MeshStandardMaterial({ color: 0x2979ff, transparent: true, opacity: 0.25, depthWrite: false });
+  const overlay = createOverlays(sim, view.scene, createGeoms(mujoco, model, view.scene, ghost));
+  setUpSliders(sim);
+  element("walker").onchange = ({ target }) => {
+    sim.walkerChoice = target.value;
+    target.blur();
+  };
   await setUpTable(sim);
 
   const keys = {};
@@ -144,7 +198,7 @@ async function main() {
     element(id).onclick = (event) => (actions[key](), event.currentTarget.blur());
   }
 
-  const names = { walk: "walking", "get-up": "getting up", down: "down: press R" };
+  const names = { walk: "walking", foothold: "walking on predicted footholds", "get-up": "getting up", down: "down: press R" };
   const follow = new THREE.Vector3();
   let last = performance.now(), due = 0;
   view.renderer.setAnimationLoop((now) => {
@@ -155,12 +209,15 @@ async function main() {
       if (++steps === 4) due = 0.02; // a slow machine runs in slow motion rather than falling ever further behind
     }
     draw(sim.data);
+    const plan = overlay(Object.fromEntries(["scan", "plan", "ghost"].map((id) => [id, element(id).checked])));
+    element("contacts").innerHTML = plan.map(({ name, reached }) =>
+      `<span style="--c: #${LIMB_COLOURS[name].toString(16).padStart(6, "0")}">${name.replace("_", " ")}${reached ? " ✓" : ""}</span>`).join("");
     // the camera moves with the robot, smoothed
     follow.set(sim.data.qpos[0], sim.data.qpos[1], 0.8).sub(view.controls.target).multiplyScalar(0.08);
     view.controls.target.add(follow);
     view.camera.position.add(follow);
     view.controls.update();
-    element("status").textContent = names[sim.state];
+    element("status").textContent = names[sim.state === "walk" ? sim.walking : sim.state];
     view.renderer.render(view.scene, view.camera);
   });
 }

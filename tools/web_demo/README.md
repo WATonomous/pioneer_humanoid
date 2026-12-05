@@ -1,8 +1,22 @@
 # Pioneer in the browser (MuJoCo WebAssembly)
 
-A web page with the whole-body Pioneer: flat walking (W, A/D, Q/E), a volley of balls (B), reset (R), and the get-up
-policy, which takes over when it is down. Everything runs in the browser. Simulation only; the rough and stairs walkers
-of `tools/demo` are not ported.
+A web page with the whole-body Pioneer: walking (W, A/D, Q/E), a volley of balls (B), reset (R), and the get-up policy,
+which takes over when it is down. Ahead of the start are blocks and low steps, where the foothold-conditioned walker
+takes over from the flat one. Everything runs in the browser. Simulation only; the stairs walker of `tools/demo` is not
+ported.
+
+## What the overlays show
+
+- **Height scan and footholds:** the foot predictor's two next footholds (orange) and the 7 x 7 patch of scan points the
+  walker reads around each (blue), inside its 1.6 x 1.0 m grid (grey). The heights come from the terrain's boxes: there
+  is no lidar model (no occlusion or range limit).
+- **Get-up contact targets:** per limb, where the retrieval planner wants it in contact now or within 1.5 s, with a line
+  from the limb. They are looked up from the motion table, not optimised. They are relative to the base, so they can be
+  out of reach when the clip runs ahead of the robot; one under the ground is drawn on it.
+- **Get-up reference pose:** the retrieved clip frame, posed at the robot's position and heading (blue ghost).
+
+The sliders change the simulation while it runs; "randomize" draws from narrower ranges. Not every combination at the
+sliders' ends stays upright.
 
 ## Preview it
 

@@ -1,4 +1,4 @@
-// The page's simulation run headless: walks and, given the get-up table, gets up after being shoved over.
+// The page's simulation run headless: walks, crosses the terrain on predicted footholds and, given the get-up table, gets up after being shoved over.
 //   node tools/web_demo/test.mjs <site dir> [getup_table.bin]      (from a directory where @mujoco/mujoco is installed)
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 const [site, table] = process.argv.slice(2);
 const require = createRequire(join(process.cwd(), "noop.js"));
 const { default: loadMujoco } = await import(pathToFileURL(require.resolve("@mujoco/mujoco")));
-const { Sim, readBundle, loadModel } = await import(pathToFileURL(resolve(site, "sim.js")));
+const { DEFAULTS, Sim, readBundle, loadModel } = await import(pathToFileURL(resolve(site, "sim.js")));
 
 const bundle = (path) => readBundle(new Uint8Array(readFileSync(path)).buffer);
 const mujoco = await loadMujoco();
@@ -27,10 +27,27 @@ run(10, { w: true });
 const speed = (sim.data.qpos[0] - x) / 10;
 check("walks", sim.state === "walk" && speed > 0.35, `${speed.toFixed(2)} m/s of 0.6 asked`);
 
+// on over the blocks and the steps, which end at x = 10.75
+let highest = 0, scanned = false;
+for (let i = 0; i < 25 * 50 && sim.data.qpos[0] < 11.5; i++) {
+  sim.step({ w: true });
+  highest = Math.max(highest, sim.data.qpos[2]);
+  scanned ||= sim.scan?.rays.length === 98;
+}
+check("crosses the terrain", sim.state === "walk" && scanned && sim.data.qpos[0] >= 11.5 && highest > 0.97,
+  `to x = ${sim.data.qpos[0].toFixed(1)} m, base up to ${highest.toFixed(2)} m, state ${sim.state}`);
+
+// every slider at an end of its range must still simulate
+sim.reset();
+sim.setOptions({ friction: 0.5, payload: 5, strength: 0.85, delay: 15, noise: 1, scanNoise: 0.03, scanOffset: 0.03 });
+run(8, { w: true });
+check("randomized", sim.state === "walk" && sim.data.qpos[0] > 2, `x = ${sim.data.qpos[0].toFixed(1)} m after 8 s, state ${sim.state}`);
+sim.setOptions(DEFAULTS);
+
 if (table) {
   sim.setTable(bundle(table));
   const shoves = 30;
-  let falls = 0, recovered = 0;
+  let falls = 0, recovered = 0, planned = 0;
   for (let i = 0; i < shoves; i++) {
     sim.reset();
     run(0.5);
@@ -40,9 +57,11 @@ if (table) {
     for (let t = 0; t < 750 && !(fell && sim.state === "walk"); t++) {
       sim.step();
       fell ||= sim.state === "get-up";
+      if (t % 25 === 0 && sim.plan().length && sim.reference()) planned++;
     }
     falls += fell;
     recovered += fell && sim.state === "walk";
   }
   check("gets up", falls > 0 && recovered / falls > 0.9, `${recovered} of ${falls} falls`);
+  check("shows its plan", planned > 0, `${planned} samples with contacts and a reference pose`);
 }
