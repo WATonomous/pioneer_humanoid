@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "pioneer_humanoid")]
 
 import mujoco  # noqa: E402
-from humanoid_mujoco_scenes import list_scenes, make_model  # noqa: E402
+from humanoid_mujoco_scenes import list_scenes, make_model, scene_step, scene_success  # noqa: E402
 
 
 class MakeModelTests(unittest.TestCase):
@@ -42,6 +42,35 @@ class MakeModelTests(unittest.TestCase):
         for i in range(1, len(_PATH)):
             joint = model.joint(f"strap{i}_bend")
             self.assertAlmostEqual(model.qpos_spring[joint.qposadr[0]], -_wrap(_PATH[i][2] - _PATH[i - 1][2]), places=9)
+
+    def test_rubiks_pick_and_place_requires_lift_and_table_contact(self):
+        from humanoid_mujoco_scenes.rubiks_markers.scene import LIFT_MIN
+        from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
+
+        scene_name = "rubiks_markers"
+        model = make_model(scene_name)
+        data = mujoco.MjData(model)
+        track_lift, success = scene_step(scene_name), scene_success(scene_name)
+        set_home(model, data)
+        mujoco.mj_step(model, data, nstep=100)
+        self.assertFalse(success(model, data))
+
+        cube_z = model.joint("rubiks_cube").qposadr[0] + 2
+        resting_z = data.qpos[cube_z]
+        data.qpos[cube_z] = resting_z + LIFT_MIN + 0.01
+        mujoco.mj_forward(model, data)
+        track_lift(model, data)
+        self.assertFalse(success(model, data))
+
+        # The cube is within the resting height tolerance, but the table is still below it.
+        data.qpos[cube_z] = resting_z + 0.004
+        mujoco.mj_forward(model, data)
+        self.assertFalse(success(model, data))
+        mujoco.mj_step(model, data, nstep=200)
+        self.assertTrue(success(model, data))
+
+        mujoco.mj_resetData(model, data)
+        self.assertEqual(data.userdata[0], 0.0)
 
 
 if __name__ == "__main__":
