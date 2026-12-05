@@ -477,8 +477,8 @@ def main():
         from isaaclab.markers import VisualizationMarkers, VisualizationMarkersCfg
 
         marker = VisualizationMarkers(VisualizationMarkersCfg(prim_path="/Visuals/policy", markers={
-            k: sim_utils.SphereCfg(radius=0.07, visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=c))
-            for k, c in COLOURS.items()}))
+            k.replace("-", "_"): sim_utils.SphereCfg(radius=0.07, visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=c))
+            for k, c in COLOURS.items()}))                   # (USD names can't hold a hyphen)
     step, cam = 0, None
     while app.is_running():
         t0 = time.time()
