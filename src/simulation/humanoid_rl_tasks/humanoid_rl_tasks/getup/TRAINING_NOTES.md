@@ -6,29 +6,37 @@ The paper trains stage 1 for ~1 day on 3x RTX 4090 (36k envs); we ran 4,096 envs
 ## Robot
 
 Whole-body Pioneer, 29 DoF (fingers fixed), hips widened (Hip_F -35..140, Hip_A -30..60, Hip_R +-90 deg), elbow -125..0
-(the asset URDF's +90 bends it backwards), joint speed unlimited. Torque limits per group (`getup_urdf.SIM_MOTOR_GROUPS`), set from
-`measure_torque.py` (99.9th percentile of the applied torque over 512 envs x 30 s of falls, plus ~25%):
+(the asset URDF's +90 bends it backwards). Motors from CubeMars' product pages (`getup_urdf.MOTORS`), no-load speeds at
+41 V, each with a straight torque-speed line:
 
-| group | URDF (Nm) | needed (Nm) | sim limit (Nm) |
+| group | motor | peak (Nm) | no-load (rad/s) |
 |---|---|---|---|
-| hip_knee | 222 | 153 | 200 |
-| hip_abd | 120 | 106 | 120 |
-| hip_rot | 120 | 96 | 120 |
-| ankle | 72 | 64 | 72 |
-| waist | 60 | 92 | 100 |
-| neck | 5 | 6 | 8 |
-| shoulder | 53 | 48 | 60 |
-| upper_arm | 22 | 44 (hits the limit) | 44 |
-| wrist | 2 | 11 | 15 |
-
-The policy was trained with hip_abd 130 and ankle 80 Nm; both were then capped at the finalized motors' peaks (AK80-64
-120, AK60-39 V3.0 72), above what the policy needs.
+| hip pitch, knee | AKH70-48 | 222 | 3.1 |
+| hip abduction and yaw, waist | AK80-64 | 120 | 5.4 |
+| ankle | AK60-39 | 72 | 8.8 |
+| shoulder pitch and roll | AK10-9 | 53 | 29 |
+| upper-arm yaw, elbow, forearm roll | AK80-9 | 22 | 48 |
+| wrist (assumed) | AK45-10 | 7 | 16 |
+| neck (none chosen) | - | 5 | 6 |
 
 ## Data
 
 Six LAFAN1 `fallAndGetUp` takes (CC BY-NC-ND, not in git), retargeted with GMR plus an IK floor limit, 50 Hz, contact
 labels for 10 body groups, cut into 84 get-ups (landing to standing, then 1 s held still). Training on fixed 10 s windows
 of the long takes (runs, stumbles and falls included) plateaued early.
+
+### Regenerating the motion clips and fall pool
+
+Both are needed to run or train get-up and are not in git. From the repo root; `gmr` is the python of an environment with
+[GMR](https://github.com/YanjieZe/GMR) installed (used at commit 25f56db), `M=outputs/fall_recovery/motions`:
+
+```
+python -I tools/retarget/fetch_lafan1.py $M/bvh fallAndGetUp            # download the takes
+gmr tools/retarget/gmr_pioneer.py $M/bvh $M/lafan1_getup -j 6           # retarget (CPU)
+gmr tools/retarget/postprocess.py $M/lafan1_getup $M/lafan1_getup_ref   # floor, 50 Hz, contacts
+gmr tools/retarget/cut_getups.py                                        # the 84 get-ups, in $M/lafan1_getups
+isaaclab.sh -p tools/fall_recovery/make_fall_pool.py --headless --device cpu --num_envs 256 --rounds 20
+```
 
 ## Stage 1: tracking
 
@@ -54,10 +62,26 @@ standing (the paper's move2goal / standatgoal); 25% keep tracking.
   went jerky. Fixed with a critic warmup (actor frozen for 500 iterations), regularisation x5, a noise cap of 0.35 and
   the paper's stage-3 PPO settings.
 
-Result at the torque limits above: 100% / 99.97% / 100% success on easy / medium / hard; all 15 recorded takes end
-standing within 2.8 s; hit by balls (`knockdown.py`) it gets up every time, ~1.5 s after landing.
+## Real motors and safety margins
+
+The runs above had looser torque limits and no speed limit. The real motors came in by fine-tuning stage 3:
+
+- the policy only gets 80% of peak torque and 85% of no-load speed, with penalties above 60% and 70%;
+- randomised motor strength (0.85-1), battery voltage (36-49 V), joint friction, gains, masses, and pushes;
+- `neutral_arms` (-3): without it one arm ended folded behind the back;
+- `feet_stance` (-40): sideways foot gap kept in 0.18-0.28 m. Unpenalised it was 0.63 m; penalising only a wide gap
+  overshot to touching or crossed feet.
+
+Final policy (`models/pioneer_humanoid_getup/model_8398.pt`), `eval_recover.py --torque_scale 0.8 --speed_scale 0.85`, 1536 falls with
+randomisation and pushes:
+
+- got up 99.7% (easy 100, medium 99.4, hard 99.8), median 2.6 s;
+- standing: foot gap mean 0.23 m (p10-p90 0.18-0.28), none crossed; every arm joint within 20 deg of neutral;
+- 99th percentile of use, share of the motor's full rating: torque at most 68%; speed 99% at hip pitch / knee (the
+  thinnest margin, with falls back-driving the joints past it at times), at most 71% elsewhere.
 
 ## Open
 
 - No ablation of the retrieval planner alone.
+- Self-collision is off. The URDF's knee range (to -140 deg) is wider than the documented -65.
 - Untested: falls unlike the fall pool, non-flat ground, hardware (goes through the real-hardware-safety process).

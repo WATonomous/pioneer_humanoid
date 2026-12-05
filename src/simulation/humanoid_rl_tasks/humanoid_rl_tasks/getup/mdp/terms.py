@@ -9,6 +9,8 @@ import isaaclab.utils.math as math_utils
 from isaaclab.managers import ManagerTermBase
 from isaaclab.sensors import ContactSensor
 
+from pioneer_humanoid.getup_urdf import BUS_VOLTAGE
+
 if TYPE_CHECKING:
     from isaaclab.envs import ManagerBasedRLEnv
 
@@ -184,7 +186,14 @@ class action_rate_2nd(ManagerTermBase):
 def dof_vel_limits(env, ratio: float = 0.9):
     """sum_j min(1, [|qd_j| - ratio qd_max_j]+)"""
     a = env.scene["robot"]
-    return ((a.data.joint_vel.abs() - ratio * a.data.joint_vel_limits).clamp(min=0).clamp(max=1.0)).sum(-1)
+    # soft_joint_vel_limits: the actuators' velocity_limit, here the motors' no-load speeds
+    return ((a.data.joint_vel.abs() - ratio * a.data.soft_joint_vel_limits).clamp(min=0).clamp(max=1.0)).sum(-1)
+
+
+def torque_margin(env, ratio: float = 0.6):
+    """summed share of each motor's peak torque used beyond ``ratio``"""
+    a = env.scene["robot"]
+    return (a.data.applied_torque.abs() / a.data.joint_effort_limits - ratio).clamp(min=0).sum(-1)
 
 
 def contact_acc(env, command_name: str = "motion", cap: float = 1.0e4):
@@ -240,6 +249,34 @@ def standatgoal(env, command_name: str = "motion", sensor_name: str = "contact_f
     d_q = (c.robot.data.joint_pos - c.robot.data.default_joint_pos).abs().mean(-1)
     g_xy = (_goal_xy(c)[1] < near).float()
     return g_xy * _standing_height(c, tol) * torch.exp(-(d_foot + d_tilt + d_q) / 3.0) * _fall(c)
+
+
+def arm_pose_error(robot):
+    """per arm joint (n, 14): |q - neutral|, the neutral pose being the default pose within the soft joint limits"""
+    ids = robot.find_joints("[lr]_(shoulder|upper_arm|elbow|forearm|wrist).*")[0]
+    lim = robot.data.soft_joint_pos_limits[:, ids]
+    neutral = robot.data.default_joint_pos[:, ids].clamp(lim[..., 0], lim[..., 1])
+    return (robot.data.joint_pos[:, ids] - neutral).abs()
+
+
+def foot_gap(robot):
+    """sideways distance from the right foot to the left (m), in the base yaw frame: negative when the legs are crossed"""
+    left, right = robot.find_bodies(["l_foot", "r_foot"], preserve_order=True)[0]
+    d = robot.data.body_pos_w[:, left] - robot.data.body_pos_w[:, right]
+    return math_utils.quat_apply_inverse(math_utils.yaw_quat(robot.data.root_quat_w), d)[:, 1]
+
+
+def feet_stance(env, command_name: str = "motion", min_gap: float = 0.18, max_gap: float = 0.28, tol: float = 0.2):
+    """standing: how far (m) the foot gap is outside [min_gap, max_gap]: too close or crossed, as much as too wide"""
+    c = _cmd(env, command_name)
+    gap = foot_gap(c.robot)
+    return ((min_gap - gap).clamp(min=0.0) + (gap - max_gap).clamp(min=0.0)) * _standing_height(c, tol) * _fall(c)
+
+
+def neutral_arms(env, command_name: str = "motion", tol: float = 0.2):
+    """standing: the summed arm joint angles away from the neutral pose (arms hanging at the sides)"""
+    c = _cmd(env, command_name)
+    return arm_pose_error(c.robot).sum(-1) * _standing_height(c, tol) * _fall(c)
 
 
 def upright_flat(env, command_name: str = "motion"):
@@ -309,6 +346,31 @@ def randomize_joint_zero_bias(env, env_ids, asset_cfg, other_range: tuple = (-0.
     term = env.action_manager.get_term(action_name) if hasattr(env, "action_manager") else None
     if term is not None and isinstance(getattr(term, "_offset", None), torch.Tensor):
         term._offset[ids] += bias[:, term._joint_ids] if not isinstance(term._joint_ids, slice) else bias
+
+
+def randomize_motors(env, env_ids, strength_range: tuple = (0.85, 1.0), bus_voltage_range: tuple = (36.0, 49.0),
+                     friction: dict | None = None, torque_margin: float = 1.0, speed_margin: float = 1.0):
+    """per env: the battery voltage (no-load speeds scale with it, but for the wrists' regulated rail); per env and joint:
+    torque strength (peak and stall, only down: a motor can't exceed its peak) and joint friction up to ``friction``'s
+    (group -> Nm). torque_margin / speed_margin: the share of the motors' peak torque and no-load speed the policy gets at all
+    (a safety margin)"""
+    a = env.scene["robot"]
+    n, dev = env.num_envs, env.device
+    ids = torch.arange(n, device=dev) if env_ids is None else env_ids
+    volts = math_utils.sample_uniform(*bus_voltage_range, (len(ids), 1), dev) / BUS_VOLTAGE
+    for name, act in a.actuators.items():
+        shape = (len(ids), act.effort_limit.shape[1])
+        if hasattr(act, "stall"):
+            s = math_utils.sample_uniform(*strength_range, shape, dev) * torque_margin
+            act.effort_limit[ids] *= s
+            act.stall[ids] *= s
+            if name != "wrist":
+                act.velocity_limit[ids] *= volts
+            act.velocity_limit[ids] *= speed_margin
+        if friction:
+            f = torch.rand(shape, device=dev) * friction[name]
+            a.write_joint_friction_coefficient_to_sim(f, joint_dynamic_friction_coeff=f, joint_ids=act.joint_indices,
+                                                      env_ids=ids)
 
 
 # ---- terminations -----------------------------------------------------------------------------------------------------
