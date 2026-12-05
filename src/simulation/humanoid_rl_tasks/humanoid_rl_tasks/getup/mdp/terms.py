@@ -9,6 +9,8 @@ import isaaclab.utils.math as math_utils
 from isaaclab.managers import ManagerTermBase
 from isaaclab.sensors import ContactSensor
 
+from pioneer_humanoid.getup_urdf import BUS_VOLTAGE
+
 if TYPE_CHECKING:
     from isaaclab.envs import ManagerBasedRLEnv
 
@@ -251,10 +253,7 @@ def standatgoal(env, command_name: str = "motion", sensor_name: str = "contact_f
 
 def arm_pose_error(robot):
     """per arm joint (n, 14): |q - neutral|, the neutral pose being the default pose within the soft joint limits"""
-    import re
-    if not hasattr(robot, "_arm_ids"):
-        robot._arm_ids = [i for i, n in enumerate(robot.joint_names) if re.match(r"[lr]_(shoulder|upper_arm|elbow|forearm|wrist)", n)]
-    ids = robot._arm_ids
+    ids = robot.find_joints("[lr]_(shoulder|upper_arm|elbow|forearm|wrist).*")[0]
     lim = robot.data.soft_joint_pos_limits[:, ids]
     neutral = robot.data.default_joint_pos[:, ids].clamp(lim[..., 0], lim[..., 1])
     return (robot.data.joint_pos[:, ids] - neutral).abs()
@@ -262,11 +261,9 @@ def arm_pose_error(robot):
 
 def foot_gap(robot):
     """sideways distance from the right foot to the left (m), in the base yaw frame: negative when the legs are crossed"""
-    if not hasattr(robot, "_foot_ids"):
-        robot._foot_ids = [robot.body_names.index("l_foot"), robot.body_names.index("r_foot")]
-    d = robot.data.body_pos_w[:, robot._foot_ids[0]] - robot.data.body_pos_w[:, robot._foot_ids[1]]
-    d = math_utils.quat_apply_inverse(math_utils.yaw_quat(robot.data.root_quat_w), d)
-    return d[:, 1]
+    left, right = robot.find_bodies(["l_foot", "r_foot"], preserve_order=True)[0]
+    d = robot.data.body_pos_w[:, left] - robot.data.body_pos_w[:, right]
+    return math_utils.quat_apply_inverse(math_utils.yaw_quat(robot.data.root_quat_w), d)[:, 1]
 
 
 def feet_stance(env, command_name: str = "motion", min_gap: float = 0.18, max_gap: float = 0.28, tol: float = 0.2):
@@ -352,8 +349,7 @@ def randomize_joint_zero_bias(env, env_ids, asset_cfg, other_range: tuple = (-0.
 
 
 def randomize_motors(env, env_ids, strength_range: tuple = (0.85, 1.0), bus_voltage_range: tuple = (36.0, 49.0),
-                     nominal_voltage: float = 41.0, friction: dict | None = None, torque_margin: float = 1.0,
-                    speed_margin: float = 1.0):
+                     friction: dict | None = None, torque_margin: float = 1.0, speed_margin: float = 1.0):
     """per env: the battery voltage (no-load speeds scale with it, but for the wrists' regulated rail); per env and joint:
     torque strength (peak and stall, only down: a motor can't exceed its peak) and joint friction up to ``friction``'s
     (group -> Nm). torque_margin / speed_margin: the share of the motors' peak torque and no-load speed the policy gets at all
@@ -361,7 +357,7 @@ def randomize_motors(env, env_ids, strength_range: tuple = (0.85, 1.0), bus_volt
     a = env.scene["robot"]
     n, dev = env.num_envs, env.device
     ids = torch.arange(n, device=dev) if env_ids is None else env_ids
-    volts = math_utils.sample_uniform(*bus_voltage_range, (len(ids), 1), dev) / nominal_voltage
+    volts = math_utils.sample_uniform(*bus_voltage_range, (len(ids), 1), dev) / BUS_VOLTAGE
     for name, act in a.actuators.items():
         shape = (len(ids), act.effort_limit.shape[1])
         if hasattr(act, "stall"):

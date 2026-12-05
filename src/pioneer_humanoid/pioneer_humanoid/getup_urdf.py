@@ -4,10 +4,10 @@ retargeting model (tools/retarget/gmr_pioneer.py), so both see the same joints, 
 The whole-body URDF, with:
   * free joints: legs (12), waist_yaw, neck (2), arms (2 x 7). Fingers baked into a closed fist and fixed.
   * the elbow range fixed (RANGE_FIXES), the hips widened (HIP_UNLOCKED),
-  * (motor torques and speeds (MOTORS) are set in the Isaac config, getup.py, not in the URDF)
   * re-rooted as the walking tasks are (urdf_utils.reroot): a ``base`` link at hip height, +X forward.
 Conventions (checked by FK): Hip_F + thigh forward, Hip_A + abduct, Knee - flex (0 = straight), shoulder_pitch - arm
 forward, shoulder_roll + abduct (both sides), elbow - flex (0 = straight).
+Motor torques and speeds (MOTORS) are applied by the Isaac config, getup.py, not written into the URDF.
 """
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ class Motor:
     peak: float             # Nm
     stall: float            # Nm: torque-speed line, torque(v) = min(peak, stall (1 - v / no_load))
     no_load: float          # rad/s, at BUS_VOLTAGE
-    friction: float         # Nm: back-drive torque, the upper end of the joint friction randomization
+    friction: float         # Nm: back-drive torque; joint friction is randomized up to half of it
 
 
 def _motor(peak, rated_torque, rated_rpm, listed_rpm, no_load_rpm, friction, v=_V):
@@ -68,8 +68,8 @@ MOTORS = {
     "neck": Motor(5.0, 10.0, 6.0, 0.2),                          # no motor chosen: the URDF's estimate
 }
 
-# motor groups: joint regexes, motor, PD stiffness and damping (the walking tasks' gains); read by getup.py and
-# tools/fall_recovery/measure_torque.py. The hands' wrist motor is not settled: AK45-10, as the arm's wrist.
+# motor groups: joint regexes, motor, PD stiffness and damping (the walking tasks' gains).
+# The hands' wrist motor is not settled: AK45-10, as the arm's wrist.
 SIM_MOTOR_GROUPS = {
     "hip_knee": ([r"Hip_F_.*", r"Knee_.*"], "AKH70-48", 200.0, 5.0),
     "hip_abd": ([r"Hip_A_.*"], "AK80-64", 150.0, 5.0),

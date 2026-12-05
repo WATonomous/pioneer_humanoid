@@ -15,7 +15,7 @@ from isaaclab.actuators import DelayedPDActuator, DelayedPDActuatorCfg, Implicit
 from isaaclab.assets.articulation import ArticulationCfg
 from isaaclab.utils import configclass
 
-from .getup_urdf import BUS_VOLTAGE, MOTORS, OUT, SIM_MOTOR_GROUPS, VELOCITY_LIMIT, getup_urdf  # noqa: F401
+from .getup_urdf import MOTORS, OUT, SIM_MOTOR_GROUPS, VELOCITY_LIMIT, getup_urdf
 from .leg_only import LEG_ONLY_HUMANOID_CFG
 
 

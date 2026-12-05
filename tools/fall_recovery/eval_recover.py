@@ -13,30 +13,24 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--checkpoint", required=True)
 parser.add_argument("--num_envs", type=int, default=2048)
 parser.add_argument("--nominal", action="store_true", help="no domain randomization or pushes (actuation delay stays)")
-parser.add_argument("--task", default="Isaac-Getup-Recover-PioneerHumanoid-v0")
 parser.add_argument("--torque_scale", type=float, default=1.0, help="share of each motor's peak torque available")
 parser.add_argument("--speed_scale", type=float, default=1.0, help="share of each motor's no-load speed available")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
 app = AppLauncher(args).app
 
-import re  # noqa: E402
-
 import gymnasium as gym  # noqa: E402
 import torch  # noqa: E402
-from rsl_rl.runners import OnPolicyRunner  # noqa: E402
 
-from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper  # noqa: E402
 from isaaclab_tasks.utils import parse_env_cfg  # noqa: E402
 
-import humanoid_rl_tasks  # noqa: E402,F401
-from humanoid_rl_tasks.getup.agents.rsl_rl_ppo_cfg import GetupRecoverPPORunnerCfg  # noqa: E402
+import getup_play  # noqa: E402
 from humanoid_rl_tasks.getup.mdp.terms import arm_pose_error, foot_gap  # noqa: E402
 from pioneer_humanoid.getup_urdf import MOTORS, SIM_MOTOR_GROUPS  # noqa: E402
 
 
 def main():
-    env_cfg = parse_env_cfg(args.task, device=args.device, num_envs=args.num_envs, use_fabric=True)
+    env_cfg = parse_env_cfg(getup_play.TASK, device=args.device, num_envs=args.num_envs, use_fabric=True)
     env_cfg.observations.policy.enable_corruption = False
     env_cfg.commands.motion.track_prob = 0.0
     env_cfg.seed = 0
@@ -45,15 +39,10 @@ def main():
             setattr(env_cfg.events, name, None)
     else:
         env_cfg.events.motors.params.update(torque_margin=1.0, speed_margin=1.0)
-    env = gym.make(args.task, cfg=env_cfg)
+    env, policy = getup_play.load_policy(gym.make(getup_play.TASK, cfg=env_cfg), args.checkpoint)
     uenv = env.unwrapped
     cmd = uenv.command_manager.get_term("motion")
     cmd.class_max = 2
-    env = RslRlVecEnvWrapper(env, clip_actions=None)
-    agent_cfg = GetupRecoverPPORunnerCfg()
-    runner = OnPolicyRunner(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
-    runner.load(args.checkpoint)
-    policy = runner.get_inference_policy(device=uenv.device)
 
     n, dev = args.num_envs, uenv.device
     robot = uenv.scene["robot"]
@@ -105,7 +94,7 @@ def main():
     torque, speed = torch.cat(torque).float(), torch.cat(speed).float()
     print(f"[use] {'group':10s} {'torque p99':>10s} {'p99.9':>6s} {'>80%':>6s} {'speed p99':>10s} {'p99.9':>6s} {'>80%':>6s}")
     for g, (exprs, motor, *_) in SIM_MOTOR_GROUPS.items():
-        idx = [i for i, x in enumerate(robot.joint_names) if any(re.fullmatch(e, x) for e in exprs)]
+        idx = robot.find_joints(exprs)[0]
         row = f"[use] {g:10s}"
         for data, limit in ((torque, MOTORS[motor].peak), (speed, MOTORS[motor].no_load)):
             r = data[:, idx].flatten() / limit

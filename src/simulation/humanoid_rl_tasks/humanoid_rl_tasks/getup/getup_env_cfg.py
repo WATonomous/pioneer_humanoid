@@ -23,8 +23,8 @@ from isaaclab.terrains import TerrainImporterCfg
 from isaaclab.utils import configclass
 from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
 
-from pioneer_humanoid.getup import BUS_VOLTAGE, MOTORS, SIM_MOTOR_GROUPS, getup_cfg
-from pioneer_humanoid.getup_urdf import CONTACT_GROUPS
+from pioneer_humanoid.getup import getup_cfg
+from pioneer_humanoid.getup_urdf import CONTACT_GROUPS, MOTORS, SIM_MOTOR_GROUPS
 
 from . import mdp
 
@@ -168,7 +168,7 @@ class EventsCfg:
                 "mass_distribution_params": (0.9, 1.1), "operation": "scale"})
     motors = EventTerm(
         func=mdp.randomize_motors, mode="startup",
-        params={"strength_range": (0.85, 1.0), "bus_voltage_range": (36.0, 49.0), "nominal_voltage": BUS_VOLTAGE,
+        params={"strength_range": (0.85, 1.0), "bus_voltage_range": (36.0, 49.0),
                 # safety margin: the policy only ever gets this share of the real peak torque and no-load speed
                 "torque_margin": 0.8, "speed_margin": 0.85,
                 "friction": {g: 0.5 * MOTORS[m].friction for g, (_, m, *_) in SIM_MOTOR_GROUPS.items()}})
