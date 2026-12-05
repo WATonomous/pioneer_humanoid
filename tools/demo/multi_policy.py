@@ -516,11 +516,9 @@ def main():
                 time.sleep(lag)
     if writer is not None:
         writer.close()
-    if args.autotest:
-        print(f"[demo] done: events {demo.log}", flush=True)
-        os._exit(0)                      # app.close() can hang for minutes holding the GPU
+    print(f"[demo] done: events {demo.log}", flush=True)
+    os._exit(0)                          # app.close() can hang for minutes holding the GPU
 
 
 if __name__ == "__main__":
     main()
-    app.close()
