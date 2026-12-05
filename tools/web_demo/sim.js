@@ -5,7 +5,7 @@
 const DT = 0.02; // one policy step
 const PERIOD = 1.0, STANCE = 0.55; // the walkers' gait clock
 const RETRIEVE_EVERY = 5, RETRIEVE_SWITCH = 0.8;
-// the foothold walker's height scan: a 33 x 21 grid, 5 cm apart, in the base yaw frame; it sees a 7 x 7 patch per foothold
+// the terrain walkers' height scan: a 33 x 21 grid, 5 cm apart, in the base yaw frame; they see a 7 x 7 patch per foothold
 export const SCAN = { nx: 33, ny: 21, step: 0.05, patch: 3 };
 // forward speed per walker, and for the foothold ones the extra patch rows behind the heel (as tools/demo/walkers.py)
 const WALKERS = { walk: { speed: 0.6 }, foothold: { speed: 0.5, rows: 0 }, stairs: { speed: 0.4, rows: 1 } };
@@ -124,8 +124,9 @@ export class Sim {
     };
     this.terrain = boxes.map(extent);
     // what the foothold walker is for: neither the rink nor the tall stairs
-    const [left, right] = meta.stairs;
-    this.blocks = boxes.filter((g) => !this.ice.includes(g)).map(extent).filter(([x0, x1]) => x1 < left || x0 > right);
+    const [left, right, low, high] = meta.stairs;
+    const apart = ([x0, x1, y0, y1]) => x1 < left || x0 > right || y1 < low || y0 > high;
+    this.blocks = boxes.filter((g) => !this.ice.includes(g)).map(extent).filter(apart);
     // per contact group of the get-up planner: the collision boxes of its links
     this.groups = Object.entries(meta.contacts).map(([name, links]) => {
       const bodies = links.map(body);
@@ -137,6 +138,11 @@ export class Sim {
     this.scratch = new mujoco.MjData(model);
     this.ghost = new mujoco.MjData(model);
     this.reset();
+  }
+
+  /** the base's heading */
+  yaw() {
+    return Math.atan2(this.data.xmat[9 * this.base + 3], this.data.xmat[9 * this.base]);
   }
 
   /** height of the ground at a world point */
@@ -212,7 +218,7 @@ export class Sim {
     const noisy = (values, kind) => values.map((v) => v + uniform(noise * NOISE[kind]));
     return {
       R,
-      yaw: Math.atan2(R[3], R[0]),
+      yaw: this.yaw(),
       gravity: noisy(toBody(R, [0, 0, -1]), "gravity"),
       angular: noisy([data.qvel[3], data.qvel[4], data.qvel[5]], "angular"), // a free joint's angular velocity is in the body frame
       q: noisy(this.qadr.map((a) => data.qpos[a]), "q"),
@@ -224,7 +230,7 @@ export class Sim {
   /** held keys {w, a, d, q, e} -> the ramped velocity command */
   updateCommand(keys, yaw) {
     const goal = [keys.w ? this.walkers[this.walking].speed : 0, 0.3 * (!!keys.a - !!keys.d), 0.8 * (!!keys.q - !!keys.e)];
-    // the foothold walker was trained steering to a heading and drifts without: hold the one it set off on
+    // the terrain walkers were trained steering to a heading and drift without: hold the one they set off on
     const hold = this.walking !== "walk" && (keys.w || keys.a || keys.d) && !keys.q && !keys.e;
     this.heading = hold ? (this.heading ?? yaw) : null;
     if (hold) goal[2] = clamp(wrap(this.heading - yaw), -0.8, 0.8);
@@ -304,7 +310,7 @@ export class Sim {
   plan() {
     if (this.state !== "get-up" || this.frame === null) return [];
     const { data, model, table: { target, flag } } = this;
-    const yaw = Math.atan2(data.xmat[9 * this.base + 3], data.xmat[9 * this.base]);
+    const yaw = this.yaw();
     return this.groups.flatMap(({ name, boxes }, k) => {
       if (!flag.data[this.frame * this.groups.length + k]) return [];
       const [x, y, z] = target.data.subarray(this.frame * target.shape[1] + 3 * k, this.frame * target.shape[1] + 3 * k + 3);
@@ -333,7 +339,7 @@ export class Sim {
     const length = Math.hypot(w, -gy, gx);
     const tilt = length > 1e-6 ? [w / length, -gy / length, gx / length, 0] : [0, 1, 0, 0];
     const [a, b, c, d] = tilt;
-    const turn = Math.atan2(data.xmat[9 * this.base + 3], data.xmat[9 * this.base]) - Math.atan2(2 * (a * d + b * c), 1 - 2 * (c * c + d * d));
+    const turn = this.yaw() - Math.atan2(2 * (a * d + b * c), 1 - 2 * (c * c + d * d));
     ghost.qpos.set(data.qpos);
     ghost.qpos[2] = row[n + 3] / 2 + this.ground(data.qpos[0], data.qpos[1]);
     ghost.qpos.set(multiply([Math.cos(turn / 2), 0, 0, Math.sin(turn / 2)], tilt), 3);
@@ -371,7 +377,7 @@ export class Sim {
     const { target, flag } = this.table;
     const row = ({ data: values, shape: [, width] }) => Array.from(values.subarray(this.frame * width, (this.frame + 1) * width));
     // the goal: back where it fell, in the base yaw frame
-    const yaw = Math.atan2(o.R[3], o.R[0]);
+    const { yaw } = o;
     const [dx, dy] = [this.origin[0] - data.qpos[0], this.origin[1] - data.qpos[1]];
     const scale = Math.max(Math.hypot(dx, dy), 0.5);
     const goal = [(Math.cos(yaw) * dx + Math.sin(yaw) * dy) / scale, (-Math.sin(yaw) * dx + Math.cos(yaw) * dy) / scale, 0];

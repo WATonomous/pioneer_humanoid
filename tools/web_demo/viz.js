@@ -42,7 +42,7 @@ function lines(scene, count) {
 }
 
 export function createOverlays(sim, scene, drawGhost) {
-  const grid = points(scene, SCAN.nx * SCAN.ny, 0.007, 0x303236, 0.55);
+  const grid = points(scene, SCAN.nx * SCAN.ny, 0.007, 0xaeb4bf, 0.45);
   const most = 2 * (2 * SCAN.patch + 2) * (2 * SCAN.patch + 1); // the stairs walker's patches have a row more
   const rays = points(scene, most, 0.012, 0x19d3f3);
   const feet = points(scene, 2, 0.045, 0xff7300);

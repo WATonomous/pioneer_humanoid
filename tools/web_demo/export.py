@@ -41,10 +41,12 @@ TORQUE_MARGIN, SPEED_MARGIN = 0.8, 0.85      # the get-up policy's safety margin
 SUBSTEPS = 8                                 # physics steps per 20 ms policy step
 BALLS, BALL_RADIUS, BALL_MASS = 15, 0.22, 5.0
 FACES = 2500                                 # target per visual mesh
-STAIRS_X = -4.24                             # the tall stairs' middle
-ICE = (0.0, 4.2, 1.5, 1.5, 0.008)            # the rink: x, y, half x, half y, height
+GREY, ICE = [0.34, 0.36, 0.40, 1.0], [0.68, 0.87, 0.96, 1.0]       # terrain colours
+# the middle of each terrain patch, one per quadrant, 1.2 m off both axes
+PATCHES = {"blocks": (3.2, 3.2), "steps": (2.95, -3.2), "stairs": (-3.44, -2.4), "ice": (-2.95, 2.95)}
 # where the page can put the robot: x, y, heading
-PLACES = {"start": (0.0, 0.0, 0.0), "blocks": (1.3, 0.0, 0.0), "stairs": (-1.2, 0.0, math.pi), "ice": (0.0, 2.1, math.pi / 2)}
+PLACES = {"start": (0.0, 0.0, 0.0), "blocks": (0.45, 3.2, 0.0), "steps": (0.45, -3.2, 0.0), "stairs": (-0.45, -2.4, math.pi),
+          "ice": (-0.45, 2.95, math.pi)}
 
 
 def thin(path: str) -> trimesh.Trimesh:
@@ -63,17 +65,21 @@ def thin(path: str) -> trimesh.Trimesh:
     return trimesh.Trimesh(vertices, faces, process=False)
 
 
-def flight(x: float, rise: float, steps: int, half_width: float, spacing: float, tread: float, top: float) -> list:
-    """boxes (x, y, half x, half y, height) of a staircase up to a landing ``top`` long and down again, centred on (x, 0)"""
-    return [(x, 0.0, top / 2 + (steps - k) * tread, half_width - k * spacing, rise * (k + 1)) for k in range(steps)]
+def flight(x: float, y: float, rise: float, steps: int, half_width: float, spacing: float, tread: float, top: float) -> list:
+    """boxes (x, y, half x, half y, height) of a staircase along x up to a landing ``top`` long and down again"""
+    return [(x, y, top / 2 + (steps - k) * tread, half_width - k * spacing, rise * (k + 1)) for k in range(steps)]
 
 
 def terrain() -> dict:
-    """ahead of the start a field of 1-5 cm blocks, then three 6 cm steps up and down; behind it six 18 cm stairs"""
+    """one patch in each quadrant around the start, flat lanes between: 1-5 cm blocks, three 6 cm steps up and down,
+    six 18 cm stairs up and down, and the ice rink"""
     rng = np.random.default_rng(3)
-    blocks = [(2.2 + 0.4 * i, -2.2 + 0.4 * j, 0.2, 0.2, float(rng.uniform(0.01, 0.05))) for i in range(10) for j in range(12)]
-    return {"blocks": blocks + flight(9.0, 0.06, 3, 2.4, 0.35, 0.35, 1.4),
-            "stairs": flight(STAIRS_X, 0.18, 6, 1.2, 0.0, 0.28, 1.12)}
+    x, y = PATCHES["blocks"]
+    blocks = [(x - 1.8 + 0.4 * i, y - 1.8 + 0.4 * j, 0.2, 0.2, float(rng.uniform(0.01, 0.05))) for i in range(10) for j in range(10)]
+    return {"blocks": blocks,
+            "steps": flight(*PATCHES["steps"], rise=0.06, steps=3, half_width=2.0, spacing=0.3, tread=0.35, top=1.4),
+            "stairs": flight(*PATCHES["stairs"], rise=0.18, steps=6, half_width=1.2, spacing=0.0, tread=0.28, top=1.12),
+            "ice": [(*PATCHES["ice"], 1.75, 1.75, 0.008)]}
 
 
 def build_model(folder: str) -> dict:
@@ -95,12 +101,11 @@ def build_model(folder: str) -> dict:
     spec.worldbody.first_body().add_freejoint()
     spec.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_PLANE, size=[0, 0, 0.05], contype=1, conaffinity=0, group=2,
                             friction=[1.0, 0.005, 0.0001])
-    colours = {"blocks": [0.55, 0.47, 0.36, 1.0], "stairs": [0.52, 0.53, 0.55, 1.0], "ice": [0.72, 0.9, 0.97, 1.0]}
-    for kind, boxes in {**terrain(), "ice": [ICE]}.items():
+    for kind, boxes in terrain().items():
         for x, y, half_x, half_y, height in boxes:
             ice = kind == "ice"          # priority: its low friction counts, not the larger one of the foot on it
             spec.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, size=[half_x, half_y, height / 2], pos=[x, y, height / 2],
-                                    contype=1, conaffinity=0, group=2, priority=2 if ice else 0, rgba=colours[kind],
+                                    contype=1, conaffinity=0, group=2, priority=2 if ice else 0, rgba=ICE if ice else GREY,
                                     friction=[0.1 if ice else 1.0, 0.005, 0.0001])
     for name in JOINTS:
         joint = spec.joint(name)
@@ -211,23 +216,21 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--table", action="store_true", help="rebuild the get-up table from the motion clips")
     args = p.parse_args()
-    out = os.path.join(REPO, "outputs", "web_demo", "site")
-    os.makedirs(out, exist_ok=True)
-    for name in ("index.html", "app.js", "sim.js", "viz.js"):
-        shutil.copy(os.path.join(os.path.dirname(__file__), name), out)
-    table = os.path.join(os.path.dirname(__file__), "getup_table.bin")
     if args.table:
         clips = os.path.join(REPO, "outputs", "fall_recovery", "motions", "lafan1_getups")
-        write_bundle(table, table_arrays(clips), {"joints": JOINTS})
+        write_bundle(os.path.join(os.path.dirname(__file__), "getup_table.bin"), table_arrays(clips), {"joints": JOINTS})
+    out = os.path.join(REPO, "outputs", "web_demo", "site")
+    os.makedirs(out, exist_ok=True)
+    for name in ("index.html", "app.js", "sim.js", "view.js", "viz.js", "getup_table.bin"):
+        shutil.copy(os.path.join(os.path.dirname(__file__), name), out)
     with tempfile.TemporaryDirectory() as folder:
         files = build_model(folder)
     write_bundle(os.path.join(out, "robot.bin"), {k: np.frombuffer(v, np.uint8) for k, v in files.items()}, {})
-    meta = {"joints": JOINTS, "legs": LEGS, "default": [STAND.get(j.rsplit("_", 1)[0], 0.0) for j in JOINTS],
-            "substeps": SUBSTEPS, "balls": BALLS, "ball_radius": BALL_RADIUS, "motors": motors(), "contacts": CONTACT_GROUPS, "places": PLACES,
-            "stairs": [STAIRS_X - 2.24, STAIRS_X + 2.24, -1.2, 1.2]}
+    x, y, half_x, half_y, _ = terrain()["stairs"][0]          # the lowest step: the staircase's footprint
+    meta = {"joints": JOINTS, "legs": LEGS, "default": [STAND.get(j.rsplit("_", 1)[0], 0.0) for j in JOINTS], "substeps": SUBSTEPS,
+            "balls": BALLS, "ball_radius": BALL_RADIUS, "motors": motors(), "contacts": CONTACT_GROUPS, "places": PLACES,
+            "patches": PATCHES, "stairs": [x - half_x, x + half_x, y - half_y, y + half_y]}
     write_bundle(os.path.join(out, "policies.bin"), policy_arrays(), meta)
-    if os.path.exists(table):
-        shutil.copy(table, os.path.join(out, "getup_table.bin"))
 
 
 if __name__ == "__main__":
