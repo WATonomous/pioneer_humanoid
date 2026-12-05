@@ -12,16 +12,17 @@ if TYPE_CHECKING:
 
 # Same order as joint_command_core.cpp armPoseToMotorCmds.
 JOINT_ORDER_DOC = (
-    "shoulder pitch, roll, yaw; elbow pitch, roll; wrist pitch"
+    "shoulder pitch, roll, yaw; elbow pitch, forearm roll (ArmPose elbow[1]); wrist pitch, yaw"
 )
 # Schema joint names ArmPose can supply, in arm_pose_to_vector order.
 ARM_POSE_JOINT_NAMES = (
     "left_shoulder_pitch",
     "left_shoulder_roll",
     "left_shoulder_yaw",
-    "left_elbow_pitch",
-    "left_elbow_roll",
+    "left_elbow",
+    "left_forearm_roll",
     "left_wrist_pitch",
+    "left_wrist_yaw",
 )
 
 
@@ -34,13 +35,13 @@ def rad_to_deg(values: np.ndarray) -> np.ndarray:
 
 
 def arm_pose_to_vector_deg(msg: Any) -> np.ndarray:
-    """Extract six arm joint angles in degrees from ArmPose."""
+    """Extract the seven arm joint angles in degrees from ArmPose."""
     if len(msg.shoulder.position) < 3:
         raise ValueError("ArmPose.shoulder.position needs 3 elements")
     if len(msg.elbow.position) < 2:
         raise ValueError("ArmPose.elbow.position needs 2 elements")
-    if len(msg.wrist.position) < 1:
-        raise ValueError("ArmPose.wrist.position needs 1 element")
+    if len(msg.wrist.position) < 2:
+        raise ValueError("ArmPose.wrist.position needs 2 elements (pitch, yaw)")
 
     return np.array(
         [
@@ -50,6 +51,7 @@ def arm_pose_to_vector_deg(msg: Any) -> np.ndarray:
             float(msg.elbow.position[0]),
             float(msg.elbow.position[1]),
             float(msg.wrist.position[0]),
+            float(msg.wrist.position[1]),
         ],
         dtype=np.float64,
     )
@@ -61,7 +63,7 @@ def arm_pose_to_vector(
     input_unit: str = "deg",
     output_unit: str = "rad",
 ) -> np.ndarray:
-    """Flatten ArmPose to (6,) float32 in the requested output unit."""
+    """Flatten ArmPose to (7,) float32 in the requested output unit."""
     vec = arm_pose_to_vector_deg(msg)
     if input_unit == output_unit:
         return vec.astype(np.float32)

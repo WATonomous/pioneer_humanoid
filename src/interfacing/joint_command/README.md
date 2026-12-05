@@ -4,9 +4,9 @@ Converts arm joint targets (`ArmPose`) into per-motor CAN commands (`MotorCmd`),
 
 ## Pipeline
 
-**Input:** `common_msgs/ArmPose` on `/arm/<side>/joint_targets`, one topic per arm in `arms` (6 angles: 3 shoulder, 2 elbow, 1 wrist; plus `gripper_position` when `include_gripper`). A pose whose `is_left` disagrees with its topic is ignored.
+**Input:** `common_msgs/ArmPose` on `/arm/<side>/joint_targets`, one topic per arm in `arms` (7 angles: 3 shoulder, 2 elbow = [elbow, forearm roll], 2 wrist = [pitch, yaw]; plus `gripper_position` when `include_gripper`). A pose whose `is_left` disagrees with its topic is ignored.
 
-**Output:** one `common_msgs/MotorCmd` per active joint (six, seven with the gripper) on `/interfacing/motorCMD`, with each joint's `control_type` (all MIT now).
+**Output:** one `common_msgs/MotorCmd` per active joint (seven, eight with the gripper) on `/interfacing/motorCMD`, with each joint's `control_type` (all MIT now).
 
 **Node behavior:**
 1. Each `ArmPose` is cached.
@@ -49,8 +49,8 @@ Store $q$ as $q^{\mathrm{prev}}$ for the next tick.
 
 ## MIT joints
 
-`control_type` is set per joint in `arm_actuators.yaml` (`-1` = node default). All six joints
-currently run `MIT_CONTROL` (0): the GL40 wrist (`mit_family: gl2`) and the AKs (`ak`). See "MIT
+`control_type` is set per joint in `arm_actuators.yaml` (`-1` = node default). All seven joints
+run `MIT_CONTROL` (0), all on AK drives (`mit_family: ak`; `gl2` is the GL II drive of the old arm's GL40s). See "MIT
 mode" in [can/README.md](../can/README.md).
 
 A MIT joint is a PD drive with no internal limit checking, so `joint_command` adds:
@@ -108,15 +108,16 @@ A wrong sign doubles the sag; the startup rule and the tracking watchdog bound i
 
 ## Gripper
 
-The GL40 gripper (id 21, `arm_calibration.yaml` `gripper.open_close`) is a 7th joint, present only
-when `arm_actuators.yaml` has a `gripper.open_close` block. Without one, the node is the 6-joint arm.
+The gripper (`arm_calibration.yaml` `gripper.open_close`) is an 8th joint, present only
+when `arm_actuators.yaml` has a `gripper.open_close` block. Without one (as shipped, until the gripper is
+calibrated), the node drives the 7 arm joints.
 Leave it out of a run with its `active: false` (see Launch).
 
 - **Command:** `ArmPose.gripper_position`, 0 = open .. 1 = closed, used while
   `include_gripper` is true. Position 0 → command 0° (its calibrated zero), 1 → `upper_limit`, then
   the same clamp / low-pass / rate limit as any joint. Without `include_gripper` (or with a
   non-finite position) it **holds where it is**, so a publisher that omits it never drops an object.
-- **Calibrate it open** with `calibrate_arm.py`, `direction` so that closing is positive, limits
+- **Calibrate it open** with `calibrate_actuators.py`, `direction` so that closing is positive, limits
   open (≈ 0) .. closed. The node refuses limits that are not `[<= 0, > 0]`.
 - **Grasping never faults:** closing on an object leaves it short of its target, so
   `mit_max_track_err` must cover the full travel (enforced). With the startup rule, that also caps
@@ -127,7 +128,7 @@ Leave it out of a run with its `active: false` (see Launch).
 ## Excluded joints
 
 At seeding, a joint with no feedback in the last 0.5 s, or physically outside its limits (stale
-calibration: re-run `calibrate_arm.py`), is **excluded** until the next seed. Servo joints get no
+calibration: re-run `calibrate_actuators.py`), is **excluded** until the next seed. Servo joints get no
 command and MIT joints get their fault action. It is never ramped from an assumed 0 or clamped to
 a limit, and the rest of the arm keeps working.
 
@@ -136,7 +137,7 @@ a limit, and the rest of the arm keeps working.
 | File | Role |
 |------|------|
 | `config/joint_command.yaml` | ROS params: `arms`, topics, control rate, default control type |
-| `config/arm_calibration.yaml` | Per-joint `can_id`, limits, `direction`, `zero_offset` (written by `calibrate_arm.py`) |
+| `config/arm_calibration.yaml` | Per-joint `can_id`, limits, `direction`, `zero_offset` (written by `calibrate_actuators.py`) |
 | `config/arm_actuators.yaml` | Hand-set, under `safety:` (`global` defaults, then one full block per arm: `left`, `right`); each value's reason is in its comment |
 
 `arm_actuators.yaml` keys (degrees, deg/s; at 50 Hz `velocity_max: 100` is 2°/tick):

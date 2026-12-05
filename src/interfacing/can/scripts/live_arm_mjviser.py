@@ -2,7 +2,7 @@
 """Live browser view (MuJoCo + mjviser) of the real arm, driven by CAN feedback.
 
 READ-ONLY: subscribes to /interfacing/motorFeedback and never publishes, so it cannot move
-the arm. Use it after calibrate_arm.py to check the calibration looks right before commanding
+the arm. Use it after calibrate_actuators.py to check the calibration looks right before commanding
 anything (src/interfacing/ARM_BRINGUP.md step 2).
 
 Run in the `simulation_mj` container while `interfacing` is up and the arm is powered:
@@ -15,18 +15,23 @@ Angle shown for each joint, in degrees -- the command frame IS the URDF frame:
 
     q_urdf = q_cmd = zero_offset + motor / direction       (arm_calibration.yaml)
 
-Check the calibration against pioneer_bimanual_arm.urdf: move each joint by hand and confirm
+Check the calibration against pioneer_bimanual_arm_8dof.urdf: move each joint by hand and confirm
 the on-screen joint turns the same way and stops at the same angle. Try corrections with
 --flip / --offset (viewer-only). A joint that needs --flip has the wrong `direction` in
-arm_calibration.yaml: flip it and re-run calibrate_arm.py (zero_offset and the limits depend on
-it). One that needs --offset was not zeroed hanging: re-run calibrate_arm.py.
+arm_calibration.yaml: flip it and re-run calibrate_actuators.py (zero_offset and the limits depend on
+it). One that needs --offset was not zeroed hanging: re-run calibrate_actuators.py.
+
+A joint with no calibration yet (null direction / zero_offset in arm_calibration.yaml) is shown as
+its raw motor angle (direction +1, zero 0) and listed as NOT CALIBRATED. Use that to find its
+direction: turn the joint the URDF's positive way by hand; if it turns the other way on screen,
+its direction is -1.
 
 The gripper's fingers follow its position, as joint_command maps it: 0 = open (its calibrated
 zero) .. 1 = closed (arm_calibration.yaml upper_limit). Open and close it by hand: the fingers
 must open and close with it (calibrate it open, direction so that closing is positive).
 
 The side panel plots each joint's angle over the last --plot-window seconds (default 20): the
-calibrated command-frame angle, the same numbers arm_roundtrip and joint_command use (the
+calibrated command-frame angle, the same numbers roundtrip and joint_command use (the
 viewer-only --flip / --offset only change the 3D view). Dashed red lines are the joint limits;
 they appear once the angle comes near them. Below them, each motor's current draw (A, as the drive
 reports it in MotorFeedback.current; signed) over the same window.
@@ -74,7 +79,7 @@ def urdf_deg(info: dict, motor_deg: float) -> float:
 
 def build_joint_map(mapping: Path, arm_side: str, urdf_joints: list[str],
                     flip: set[str], offset: dict[str, float]) -> dict[int, dict]:
-    """{motor_id: joint info + urdf_joint, view_flip, view_offset_deg} for the six arm joints."""
+    """{motor_id: joint info + urdf_joint, view_flip, view_offset_deg} for the seven arm joints."""
     out = {}
     for motor_id, info in load_joint_map(mapping, arm_side).items():
         if info["slot"] is None:  # gripper
@@ -95,7 +100,7 @@ def self_test() -> None:
     assert urdf_deg(dict(info, view_flip=-1, view_offset_deg=90.0), -20.0) == 60.0
 
     mapping = find_calibration(None)
-    names = ["j0", "j1", "j2", "j3", "j4", "j5"]
+    names = ["j0", "j1", "j2", "j3", "j4", "j5", "j6"]
     joints = build_joint_map(mapping, "left", names, set(), {})
     assert sorted(j["urdf_joint"] for j in joints.values()) == names, joints
     assert all(j["view_flip"] == 1 and j["view_offset_deg"] == 0.0 for j in joints.values())
@@ -107,7 +112,9 @@ def self_test() -> None:
         else:
             assert other == joint
     grip = next(info for info in load_joint_map(mapping, "left").values() if info["slot"] is None)
-    assert gripper_position(grip, 0.0) == 0.0 and gripper_position(grip, grip["upper"]) == 1.0
+    if grip["upper"]:  # 0 until the gripper is calibrated
+        assert gripper_position(grip, 0.0) == 0.0 and gripper_position(grip, grip["upper"]) == 1.0
+    assert math.isnan(gripper_position(dict(grip, upper=0.0), 5.0))
 
     assert plot_y_range([], -90.0, 90.0) == (-90.0, 90.0)
     lo, hi = plot_y_range([1.0, 4.0], -85.0, 6.0)  # a 3 deg move gets a 10+ deg tall plot
@@ -127,7 +134,7 @@ def main() -> None:
                              "arm_calibration.yaml's direction")
     parser.add_argument("--offset", nargs="*", default=[], metavar="JOINT=DEG",
                         help="viewer-only: degrees added to these joints (e.g. shoulder.yaw=90); a fix "
-                             "is a re-run of calibrate_arm.py")
+                             "is a re-run of calibrate_actuators.py")
     parser.add_argument("--calibration", "--mapping", dest="mapping", default=None,
                         help="arm_calibration.yaml (default: auto)")
     parser.add_argument("--port", type=int, default=8080)
@@ -147,9 +154,9 @@ def main() -> None:
     from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 
     from common_msgs.msg import MotorFeedback
-    from pioneer_humanoid import arm_params
-    from pioneer_humanoid.arm_params import LEFT_ARM_JOINTS, RIGHT_ARM_JOINTS
-    from pioneer_humanoid.mujoco_bimanual_arm import arm_spec
+    from pioneer_humanoid import arm_8dof_params as arm_params
+    from pioneer_humanoid.arm_8dof_params import LEFT_ARM_JOINTS, RIGHT_ARM_JOINTS
+    from pioneer_humanoid.mujoco_bimanual_arm_8dof import arm_spec
 
     offset = {name.strip(): float(deg) for name, _, deg in (o.partition("=") for o in args.offset)}
     mapping = find_calibration(args.mapping)
@@ -168,16 +175,19 @@ def main() -> None:
     side = args.arm_side.upper()
     grip = next(({**info, "motor_id": mid} for mid, info in load_joint_map(mapping, args.arm_side).items()
                  if info["slot"] is None), None)
-    fingers = [(int(model.joint(f).qposadr[0]), getattr(arm_params, f"{side}_GRIPPER_OPEN")[f],
+    # Both fingers: the second (<side>_gripper_mimic) follows the first through an equality
+    # constraint in simulation, which a viewer that only sets qpos never solves.
+    fingers = [(int(model.joint(name).qposadr[0]), getattr(arm_params, f"{side}_GRIPPER_OPEN")[f],
                 getattr(arm_params, f"{side}_GRIPPER_CLOSED")[f])
-               for f in getattr(arm_params, f"{side}_GRIPPER_JOINTS")]
+               for f in getattr(arm_params, f"{side}_GRIPPER_JOINTS") for name in (f, f"{f}_mimic")]
 
     print(f"{args.arm_side} arm, read-only. mapping: {mapping}")
     for motor_id, j in sorted(joints.items()):
         view = ""
         if j["view_flip"] != 1 or j["view_offset_deg"]:
             view = f"  (viewer-only: flip {j['view_flip']:+d}, offset {j['view_offset_deg']:+g})"
-        print(f"  id {motor_id:>3} {j['name']:<15} -> {j['urdf_joint']:<8} direction {j['direction']:+g}{view}")
+        cal = "" if j["calibrated"] else "  NOT CALIBRATED: raw motor angle (direction +1, zero 0)"
+        print(f"  id {motor_id:>3} {j['name']:<15} -> {j['urdf_joint']:<20} direction {j['direction']:+g}{view}{cal}")
     print("NOT VERIFIED on hardware: move each joint by hand and compare before trusting this view.")
 
     lock = threading.Lock()
@@ -304,7 +314,7 @@ def main() -> None:
                 next_warn = now + STALE_AFTER_S
             for urdf_joint, deg in shown.items():
                 data.qpos[qpos_adr[urdf_joint]] = math.radians(deg)
-            if grip_pos:
+            if grip_pos and math.isfinite(grip_pos[0]):  # NaN: the gripper is not calibrated
                 c = min(max(grip_pos[0], 0.0), 1.0)
                 for adr, opened, closed in fingers:
                     data.qpos[adr] = opened + c * (closed - opened)

@@ -6,9 +6,10 @@ Works for any scene that registers ``success`` or a multi-step ``progress``. Epi
 ``reset`` seeded by ``--seed + i``, as the synthetic demos are, so pick seeds the training data did not use. The arm is
 driven like the recorded teleop: state is the arm joints plus gripper closure, the action the joint targets plus the
 gripper command, held for one frame (1 / ``--fps``); cameras are rendered at the size the policy was trained on.
+The policy's sampling noise is seeded from the same seed (``SeededNoise``): rerunning an episode draws the same noise,
+so two runs of the same layouts (another checkpoint, inference setting or runtime) can be compared episode by episode.
 
-Robot (``--robot``, default from the policy's action size): ``8dof`` = pioneer_bimanual_arm_8dof's left arm (7 joints +
-gripper, pioneer_8dof_dataset_schema.yaml), ``armv2`` = the old 6-DoF left arm (6 + gripper).
+Robot: pioneer_bimanual_arm_8dof's left arm (7 joints + gripper, pioneer_8dof_dataset_schema.yaml).
 """
 from __future__ import annotations
 
@@ -20,51 +21,27 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-# leader_mapping.py: the teleop's control period (scene step hooks run at this rate) and the wrist damping it adds.
+# leader_mapping.py: the teleop's control period (scene step hooks run at this rate).
 CONTROL_DT = 0.01
-WRIST_DAMPING = 2.5
 HOLD_S = 0.4    # success must last this long (a peg that drops in and bounces out is not inserted)
-# Left-arm action size (arm joints + gripper) per robot: how --robot is picked from the policy.
-ACTION_DIM = {"armv2": 7, "8dof": 8}
-
-
-def robot_params(robot: str):
-    """(params module, set_home, wrist actuator to give the teleop's damping or None) of a sim robot."""
-    if robot == "8dof":
-        from pioneer_humanoid import arm_8dof_params as params
-        from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
-        return params, set_home, None   # AK45-10 wrist PD group: no extra damping
-    if robot == "armv2":
-        from pioneer_humanoid import arm_params as params
-        from pioneer_humanoid.mujoco_bimanual_arm import set_home
-        return params, set_home, "joint6l"
-    raise ValueError(f"unknown robot {robot!r}; known: {list(ACTION_DIM)}")
-
-
-def robot_for_action_dim(dim: int) -> str:
-    for robot, n in ACTION_DIM.items():
-        if n == dim:
-            return robot
-    raise ValueError(f"policy action size {dim} matches no robot ({ACTION_DIM}); pass --robot")
+ACTION_DIM = 8  # the left arm's action: 7 joint targets + the gripper command
 
 
 class SceneEnv:
-    def __init__(self, scene: str, cameras: dict[str, tuple[int, int]], robot: str = "8dof"):
+    def __init__(self, scene: str, cameras: dict[str, tuple[int, int]]):
         from humanoid_mujoco_scenes import make_model, scene_progress, scene_reset, scene_step, scene_success
+        from pioneer_humanoid.arm_8dof_params import (LEFT_ARM_JOINTS, LEFT_GRIPPER_CLOSED, LEFT_GRIPPER_JOINTS,
+                                                      LEFT_GRIPPER_OPEN)
+        from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
 
-        params, self.set_home, wrist = robot_params(robot)
-        LEFT_ARM_JOINTS, LEFT_GRIPPER_JOINTS = params.LEFT_ARM_JOINTS, params.LEFT_GRIPPER_JOINTS
-        LEFT_GRIPPER_OPEN, LEFT_GRIPPER_CLOSED = params.LEFT_GRIPPER_OPEN, params.LEFT_GRIPPER_CLOSED
-        self.robot, self.n_arm = robot, len(LEFT_ARM_JOINTS)
+        self.set_home, self.n_arm = set_home, len(LEFT_ARM_JOINTS)
 
         self.success = scene_success(scene)
         if self.success is None:
             raise SystemExit(f"scene {scene!r} registers neither success nor progress: nothing to evaluate")
         self.randomise, self.hook, self.progress = scene_reset(scene), scene_step(scene), scene_progress(scene)
-        self.model = model = make_model(scene, cameras=cameras, robot=robot)
+        self.model = model = make_model(scene, cameras=cameras)
         self.data = mujoco.MjData(model)
-        if wrist is not None:
-            model.actuator_biasprm[model.actuator(wrist).id, 2] = -WRIST_DAMPING
         self.arm_acts = [model.actuator(j).id for j in LEFT_ARM_JOINTS]
         self.arm_qpos = [model.joint(j).qposadr[0] for j in LEFT_ARM_JOINTS]
         self.arm_lo, self.arm_hi = model.jnt_range[[model.joint(j).id for j in LEFT_ARM_JOINTS]].T
@@ -93,7 +70,7 @@ class SceneEnv:
 
     def step(self, action: np.ndarray, control_steps: int) -> None:
         if len(action) != self.n_arm + 1:
-            raise ValueError(f"{self.robot}: action has {len(action)} values, expected {self.n_arm} joints + gripper")
+            raise ValueError(f"action has {len(action)} values, expected {self.n_arm} joints + gripper")
         n = self.n_arm
         self.data.ctrl[self.arm_acts] = np.clip(action[:n], self.arm_lo, self.arm_hi)
         self.data.ctrl[self.grip_acts] = self.grip_open + np.clip(action[n], 0.0, 1.0) * (self.grip_closed - self.grip_open)
@@ -121,7 +98,81 @@ def load_policy(path: str, device: str):
     cfg.device = device
     policy = get_policy_class(cfg.type).from_pretrained(path, config=cfg).eval()
     pre, post = make_pre_post_processors(cfg, pretrained_path=path, preprocessor_overrides={"device_processor": {"device": device}})
-    return policy, pre, post
+    return policy, anchored(policy, pre), post
+
+
+def anchored(policy, pre):
+    """Keep a relative-action policy's actions relative to the state its chunk was predicted from.
+
+    The preprocessor stores the current state as the anchor that the postprocessor adds back to
+    relative actions. Run every step, it would re-anchor actions still queued from an older chunk.
+    LeRobot >= 0.7 holds the anchor itself once bound to the policy's action queue. LeRobot 0.5.1-0.6.1
+    (pi0 / pi0.5) has no binding: preprocess only when the queue is empty and the policy reads the
+    observation, and reuse that batch while queued actions are popped. Other policies are unchanged.
+    """
+    try:   # lerobot >= 0.7
+        from lerobot.processor.relative_action_processor import bind_relative_anchor
+    except ImportError:
+        pass
+    else:
+        bind_relative_anchor(policy, pre)
+        return pre
+    if not getattr(policy.config, "use_relative_actions", False) or not hasattr(policy, "_action_queue"):
+        return pre   # lerobot < 0.5.1 has no relative actions
+    batch = None
+
+    def hold(observation):
+        nonlocal batch
+        if batch is None or len(policy._action_queue) == 0:
+            batch = pre(observation)
+        return batch
+    return hold
+
+
+class SeededNoise:
+    """The policy, with its sampling noise drawn from the episode's seed: a rerun of an episode draws the same noise.
+
+    Every policy: torch's generators are reseeded at each episode (Pioneer-1 and others draw their own noise).
+    pi0 / pi0.5 / SmolVLA-style policies (``select_action`` takes ``noise``, a ``chunk_size`` x ``max_action_dim``
+    sample) are also handed each chunk's starting noise, drawn on the CPU in float32, so runs that compute the network
+    differently (another dtype, kernel or runtime) still start every chunk from the same draw.
+
+    Reruns come out close, not bit-identical: the EGL renderer flips a few pixels by one level between renders of the
+    same scene, and GPU kernels can round differently between processes. A closed-loop episode amplifies both, so
+    success times can differ by a second or two while outcomes mostly agree.
+    """
+
+    def __init__(self, policy):
+        import inspect
+
+        self.policy, self.rng = policy, None
+        cfg = policy.config
+        takes_noise = "noise" in inspect.signature(policy.select_action).parameters
+        self.shape = ((1, cfg.chunk_size, cfg.max_action_dim)
+                      if takes_noise and hasattr(cfg, "chunk_size") and hasattr(cfg, "max_action_dim") else None)
+
+    def __getattr__(self, name):
+        return getattr(self.policy, name)
+
+    def reset(self, seed: int) -> None:
+        import torch
+
+        self.policy.reset()
+        self.rng = np.random.default_rng([seed, 2])   # [seed, 0]: the layout; [seed, 1]: the synthetic operator
+        torch.manual_seed(int(self.rng.integers(2**63)))
+
+    def select_action(self, batch: dict):
+        import torch
+
+        if self.shape is None or _queued_actions(self.policy) > 0:
+            return self.policy.select_action(batch)
+        noise = torch.from_numpy(self.rng.standard_normal(self.shape, dtype=np.float32))
+        return self.policy.select_action(batch, noise=noise.to(batch["observation.state"].device))
+
+
+def _queued_actions(policy) -> int:
+    count = getattr(policy, "count_queued_actions", None)   # lerobot >= 0.7; earlier pi0 / pi0.5 keep _action_queue
+    return count() if count is not None else len(policy._action_queue)
 
 
 def training_task(path: str) -> str | None:
@@ -146,7 +197,10 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 def main() -> None:
     import torch
-    from lerobot.utils.control_utils import predict_action
+    try:
+        from lerobot.common.control_utils import predict_action   # lerobot >= 0.6
+    except ImportError:
+        from lerobot.utils.control_utils import predict_action
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--scene", required=True)
@@ -158,8 +212,6 @@ def main() -> None:
     p.add_argument("--task", default=None, help="task text (default: the scene's step instruction, else the training dataset's task)")
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--video_dir", default=None, help="write an mp4 per episode (cameras side by side)")
-    p.add_argument("--robot", choices=tuple(ACTION_DIM), default=None,
-                   help="sim arm (default: from the policy's action size: 8 = 8dof, 7 = armv2)")
     args = p.parse_args()
 
     control_steps = round(1 / (args.fps * CONTROL_DT))
@@ -168,23 +220,21 @@ def main() -> None:
     policy, pre, post = load_policy(args.policy, args.device)
     cameras = {key.removeprefix("observation.images."): tuple(ft.shape[1:]) for key, ft in policy.config.image_features.items()}
     action_dim = int(policy.config.output_features["action"].shape[0])
-    try:
-        robot = args.robot or robot_for_action_dim(action_dim)
-    except ValueError as exc:
-        p.error(str(exc))
-    if action_dim != ACTION_DIM[robot]:
-        p.error(f"the policy outputs {action_dim} actions; --robot {robot} takes {ACTION_DIM[robot]}")
-    print(f"[EVAL] robot {robot} ({action_dim} actions)", flush=True)
-    env = SceneEnv(args.scene, cameras, robot)
+    if action_dim != ACTION_DIM:
+        p.error(f"the policy outputs {action_dim} actions; the 8dof left arm takes {ACTION_DIM} (7 joints + gripper)")
+    env = SceneEnv(args.scene, cameras)
     task = args.task or training_task(args.policy)
     if task is None and env.progress is None:
         p.error("pass --task: the scene has no step instructions and the training dataset's task was not found")
+    policy = SeededNoise(policy)
+    print(f"[EVAL] policy noise seeded per episode ({'each chunk starts from given noise' if policy.shape else 'torch generators reseeded'})",
+          flush=True)
 
     successes = 0
     for i in range(args.episodes):
         seed = args.seed + i
         env.reset(seed)
-        policy.reset()
+        policy.reset(seed)
         frames, held, ok = [], 0.0, False
         for _ in range(int(args.max_s * args.fps)):
             obs = env.observe()

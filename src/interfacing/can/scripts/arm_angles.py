@@ -6,7 +6,7 @@ Subscribes to /interfacing/motorFeedback and prints every joint's angle in the c
 arm_calibration.yaml. The gripper is shown as its position, 0 open .. 1 closed.
 
 Read-only: it creates no publisher, so it cannot command a motor. Run it next to anything else
-(joint_command, teleop, arm_roundtrip.py) to watch the arm.
+(joint_command, teleop, roundtrip.py) to watch the arm.
 
 Run (joint_command or interfacing container, can_node running)::
 
@@ -15,6 +15,7 @@ Run (joint_command or interfacing container, can_node running)::
     python3 /opt/humanoid_scripts/arm_angles.py --raw          # also motor-frame degrees
 
 "---" = no feedback from that motor in the last 0.5 s. "!" = outside its calibrated limits.
+"?" = not calibrated yet (null direction / zero_offset): the raw motor angle, not a joint angle.
 """
 
 from __future__ import annotations
@@ -67,7 +68,7 @@ def _cell(info: dict, motor_deg: float | None, raw: bool) -> str:
     else:
         cell = f"{label}:{cmd:+7.1f}d"
     out = info["limit_range"] and not info["lower"] <= cmd <= info["upper"]
-    cell += "!" if out else " "
+    cell += "?" if not info["calibrated"] else "!" if out else " "
     if raw:
         cell += f"[{motor_deg:+7.1f}]"
     return cell

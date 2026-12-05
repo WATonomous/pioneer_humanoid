@@ -1,7 +1,7 @@
-# Old 6-DoF arm only (today's real arm). 8dof is the default; the real arm moves to 8dof soon.
 """Real-arm backend of pioneer_leader_arm_teleop.py: leader vs real arm(s), side by side.
 
---arms left (default), right or bimanual: each arm is driven by its own leader board (leader_arm.json).
+The arm is pioneer_bimanual_arm_8dof (7 joints + gripper), the leader its 8-servo one (A..H).
+--arms left (default), right or bimanual: each arm is driven by its own leader board (leader_arm_8dof.json).
 
 Dry run by default: subscribes to /interfacing/motorFeedback and never creates a publisher, so it
 cannot move an arm. --live first asks "start at home? [y/N]":
@@ -13,8 +13,9 @@ cannot move an arm. --live first asks "start at home? [y/N]":
 
 Then it publishes each leader as ArmPose on /arm/<side>/joint_targets (50 Hz) through joint_command,
 but only after the gate passes and you press Enter; one gate and one Enter for both arms. The gate, on
-every active joint of every arm: real arm inside its calibrated limits, leader within 15 deg of the
-real arm (and within 15 deg of home after y); gripper inside its calibrated limits and within 0.1.
+every active joint of every arm: calibrated (arm_calibration.yaml has its direction and zero), real arm
+inside its calibrated limits, leader within 15 deg of the real arm (and within 15 deg of home after y);
+gripper inside its calibrated limits and within 0.1.
 
 Run in the `simulation_mj` container (ROS, common_msgs, the leader's servo SDK) while
 `interfacing` is up and the arm is powered:
@@ -31,7 +32,7 @@ The gripper is compared as its position, 0 open .. 1 closed, as joint_command ma
 
 Pose both arms the same (motors off) and check every joint agrees within 10 deg across its range;
 fix the leader's signs (calibrate_leader.py --signs) or the real arm's direction / calibration
-(calibrate_arm.py) until it does.
+(calibrate_actuators.py) until it does.
 
 Check the math without ROS or the leader:  python3 pioneer_leader_arm_teleop.py --target real --self-test
 """
@@ -69,7 +70,7 @@ AGREE_TOL_DEG = 15.0
 STALE_AFTER_S = 0.5
 PRINT_PERIOD_S = 0.2
 READ_PERIOD_S = 0.02
-# Each arm's gripper (a GL40) in arm_calibration.yaml, compared as position 0 open .. 1 closed.
+# Each arm's gripper in arm_calibration.yaml, compared as position 0 open .. 1 closed.
 GRIPPER_JOINT = "gripper.open_close"
 GRIP_TOL = 0.1
 # --live, before the gate, on y: ramp every active real joint from its measured angle to home at
@@ -81,7 +82,7 @@ FEEDBACK_WAIT_S = 2.0
 
 def build_joints(mapping: Path, side: str, urdf_joints: list[str],
                  urdf_limits: dict[str, tuple[float, float]]) -> list[dict]:
-    """The six joints of the `side` arm in ArmPose slot order (= leader A..F = urdf_joints).
+    """The seven joints of the `side` arm in ArmPose slot order (= leader A..G = urdf_joints).
 
     limits_deg, what the leader is clamped to: the calibrated limits joint_command enforces, or
     the URDF limits for a joint without limit_range."""
@@ -124,11 +125,10 @@ class RealArm:
 
 def load_arm(side: str, board: LeaderBoard, mapping: Path, actuators: Path | None) -> RealArm:
     """The `side` arm as joint_command loads it: joints, gripper, home and what is active."""
-    from pioneer_humanoid.arm_params import DEFAULT_JOINT_POS, LEFT_ARM_JOINTS, RIGHT_ARM_JOINTS
-    from pioneer_humanoid.urdf_joint_limits import JOINT_POS_LIMITS
+    from pioneer_humanoid.arm_8dof_params import DEFAULT_JOINT_POS, LEFT_ARM_JOINTS, RIGHT_ARM_JOINTS, urdf_limits
 
     urdf_joints = {"left": LEFT_ARM_JOINTS, "right": RIGHT_ARM_JOINTS}[side]
-    joints = build_joints(mapping, side, urdf_joints, JOINT_POS_LIMITS)
+    joints = build_joints(mapping, side, urdf_joints, urdf_limits())
     joint_map = load_joint_map(mapping, side)
     grip_id = next((i for i, info in joint_map.items() if info["name"] == GRIPPER_JOINT), None)
     grip_info = joint_map.get(grip_id)
@@ -186,6 +186,10 @@ def gate_failures(rows: list[dict], grip: float, real_grip: float | None,
         name = j["name"]
         if name not in active:
             continue
+        if not j.get("calibrated", True):
+            # Its "real" angle is the raw motor angle: nothing to compare the leader with.
+            out.append(f"{name}: not calibrated (null direction / zero_offset in arm_calibration.yaml)")
+            continue
         if row["real"] is None:
             out.append(f"{name}: no feedback")
         else:
@@ -241,13 +245,15 @@ def format_rows(rows: list[dict], grip: float, real_grip: float | None,
                 grip_range: tuple[float, float] | None = None, grip_id: int | None = None) -> list[str]:
     """real_grip: the real gripper's position (0 open .. 1 closed), None without feedback;
     grip_range: its calibrated limits as positions, as gate_failures; grip_id: its motor id."""
-    lines = [f"{'joint':<16}{'urdf':<9}{'id':>4}{'leader':>9}{'real':>9}{'diff':>8}{'home':>8}  warnings",
-             "-" * 72]
+    lines = [f"{'joint':<16}{'urdf':<21}{'id':>4}{'leader':>9}{'real':>9}{'diff':>8}{'home':>8}  warnings",
+             "-" * 84]
     for row in rows:
         j = row["joint"]
         real = "  ---" if row["real"] is None else f"{row['real']:+8.1f}"
         diff = "  ---" if row["diff"] is None else f"{row['diff']:+7.1f}"
         flags = []
+        if not j.get("calibrated", True):
+            flags.append("NOT CALIBRATED (raw motor angle)")
         if row["real"] is None:
             flags.append("NO FEEDBACK")
         elif abs(row["diff"]) > AGREE_TOL_DEG:
@@ -256,7 +262,7 @@ def format_rows(rows: list[dict], grip: float, real_grip: float | None,
             flags.append("limit-clamp")
         if row["out_of_hw"]:
             flags.append(f"real outside hw [{j['lower']:.0f},{j['upper']:.0f}]")
-        lines.append(f"{j['name']:<16}{j['urdf_joint']:<9}{j['motor_id']:>4}{row['leader']:+9.1f}"
+        lines.append(f"{j['name']:<16}{j['urdf_joint']:<21}{j['motor_id']:>4}{row['leader']:+9.1f}"
                      f"{real:>9}{diff:>8}{row['home_err']:+8.1f}  {' '.join(flags)}")
     if real_grip is None:
         real, diff, warn = "  ---", "  ---", "NO FEEDBACK"
@@ -266,7 +272,7 @@ def format_rows(rows: list[dict], grip: float, real_grip: float | None,
         if grip_range is not None and not grip_range[0] <= real_grip <= grip_range[1]:
             warn = f"{warn} real outside hw [{grip_range[0]:.2f},{grip_range[1]:.2f}]".strip()
     grip_label = "---" if grip_id is None else str(grip_id)
-    lines.append(f"{'gripper':<16}{'position':<9}{grip_label:>4}{grip:+9.2f}{real:>9}{diff:>8}{'':>8}  {warn}")
+    lines.append(f"{'gripper':<16}{'position':<21}{grip_label:>4}{grip:+9.2f}{real:>9}{diff:>8}{'':>8}  {warn}")
 
     diffs = [abs(r["diff"]) for r in rows if r["diff"] is not None]
     worst_home = max(abs(r["home_err"]) for r in rows)
@@ -282,7 +288,7 @@ def format_rows(rows: list[dict], grip: float, real_grip: float | None,
 
 def self_test() -> None:
     joint = {"limits_deg": (-90.0, 90.0), "limit_range": True, "lower": -45.0, "upper": 45.0,
-             "motor_id": 1, "name": "shoulder.pitch", "urdf_joint": "joint1L"}
+             "motor_id": 1, "name": "shoulder.pitch", "urdf_joint": "left_shoulder_pitch"}
     deg, clamped = leader_deg(joint, math.radians(20.0), -1.0)
     assert abs(deg + 20.0) < 1e-9 and not clamped
     deg, clamped = leader_deg(joint, math.radians(120.0), 1.0)
@@ -338,14 +344,22 @@ def self_test() -> None:
         def __init__(self):
             self.shoulder, self.elbow, self.wrist = SimpleNamespace(), SimpleNamespace(), SimpleNamespace()
 
-    q = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    # An active joint with no calibration blocks the gate, whatever its numbers say.
+    uncal = dict(joint, calibrated=False)
+    rows = compare([uncal], (0.0,), [1.0], {1: 0.0}, [0.0])
+    assert gate_failures(rows, 0.0, None, active, False) == [
+        "shoulder.pitch: not calibrated (null direction / zero_offset in arm_calibration.yaml)"]
+    assert gate_failures(rows, 0.0, None, set(), False) == [], "inactive: not driven, so not gated"
+    assert "NOT CALIBRATED" in format_rows(rows, 0.0, None)[2]
+
+    q = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0]
     for side in ("left", "right"):
         msg = arm_pose(FakePose, side, q, 0.5, True)
         assert msg.is_left == (side == "left"), side
         assert msg.shoulder.position + msg.elbow.position + msg.wrist.position == q
 
-    # The real config, both arms: six joints in slot order, URDF limits loaded, a gripper, no shared id.
-    from pioneer_humanoid.arm_params import LEFT_ARM_JOINTS, RIGHT_ARM_JOINTS
+    # The real config, both arms: seven joints in slot order, URDF limits loaded, a gripper, no shared id.
+    from pioneer_humanoid.arm_8dof_params import LEFT_ARM_JOINTS, RIGHT_ARM_JOINTS
     mapping = find_calibration(None)
     actuators = find_actuators(None)
     ids = {}
@@ -353,28 +367,33 @@ def self_test() -> None:
         board = LeaderBoard(side=side, port="", usb_serial="", signs=(1.0,) * len(SERVO_IDS), zeros={})
         arm = load_arm(side, board, mapping, actuators)
         assert [j["urdf_joint"] for j in arm.joints] == urdf_joints
-        assert [j["name"] for j in arm.joints] == ["shoulder.pitch", "shoulder.yaw", "shoulder.roll",
-                                                   "elbow.pitch", "elbow.roll", "wrist.pitch"], arm.joints
+        assert [j["name"] for j in arm.joints] == ["shoulder.pitch", "shoulder.roll", "shoulder.yaw",
+                                                   "elbow.pitch", "elbow.yaw", "wrist.pitch", "wrist.yaw"], arm.joints
         for j in arm.joints:
             if j["limit_range"]:
                 assert j["limits_deg"] == (j["lower"], j["upper"]), j
         assert arm.grip_id is not None, f"{side}: no {GRIPPER_JOINT} in {mapping}"
         ids[side] = {j["motor_id"] for j in arm.joints} | {arm.grip_id}
         refusals = home_refusals(arm.joints, arm.home, arm.active)
+        uncalibrated = [j["name"] for j in arm.joints if not j["calibrated"]]
+        assert not set(uncalibrated) & arm.active, f"{side}: active but not calibrated: {uncalibrated}"
         print(f"{side}: {len(arm.joints)} joints + gripper (id {arm.grip_id}); active {sorted(arm.active)}; "
+              f"not calibrated {uncalibrated or 'none'}; "
               f"--live homing: {'; '.join(refusals) or 'allowed'}")
     assert not ids["left"] & ids["right"], ids
     print(f"self-test ok (both arms from {mapping})")
 
 
 def arm_pose(msg_type, side: str, q: list[float], grip: float, include_gripper: bool):
-    """ArmPose of six targets for the `side` arm (deg, URDF = command frame); joint_command clamps
-    and rate-limits."""
+    """ArmPose of seven targets for the `side` arm (deg, URDF = command frame; wrist = [pitch, yaw]);
+    joint_command clamps and rate-limits."""
     msg = msg_type()
     msg.name = "leader_arm_teleop"
     msg.is_left = side == "left"
     q = [float(a) for a in q]
-    msg.shoulder.position, msg.elbow.position, msg.wrist.position = q[0:3], q[3:5], q[5:6]
+    if len(q) != 7:
+        raise ValueError(f"an arm pose is 7 joint targets, got {len(q)}")
+    msg.shoulder.position, msg.elbow.position, msg.wrist.position = q[0:3], q[3:5], q[5:7]
     msg.include_gripper = include_gripper
     msg.gripper_position = float(grip)
     return msg
@@ -386,7 +405,7 @@ def run() -> None:
     add_leader_args(parser, scene_help="ignored for --target real")
     # --leader-arm is the leader's own file (add_leader_args); each arm is driven by its own board.
     parser.add_argument("--arms", choices=tuple(ARM_SETS), default="left",
-                        help="real arms to drive, one leader board each (leader_arm.json)")
+                        help="real arms to drive, one leader board each (leader_arm_8dof.json)")
     parser.add_argument("--arm-calibration", "--mapping", dest="mapping", default=None,
                         help="the real arm's arm_calibration.yaml (default: auto, as joint_command)")
     parser.add_argument("--live", action="store_true",
@@ -424,9 +443,10 @@ def run() -> None:
           f"mapping: {mapping}, actuators: {actuators}")
     for arm in arms:
         for label, j, sign in zip(ARM_SERVOS, arm.joints, arm.board.signs):
-            print(f"  {arm.side:<5} leader {label} {sign:+.0f} -> {j['urdf_joint']:<8} -> {j['name']:<15} "
+            print(f"  {arm.side:<5} leader {label} {sign:+.0f} -> {j['urdf_joint']:<20} -> {j['name']:<15} "
                   f"id {j['motor_id']:>3}  direction {j['direction']:+g}"
-                  f"{'' if j['name'] in arm.active else '  (inactive)'}")
+                  f"{'' if j['name'] in arm.active else '  (inactive)'}"
+                  f"{'' if j['calibrated'] else '  NOT CALIBRATED'}")
 
     import rclpy
     from rclpy.node import Node
@@ -509,7 +529,7 @@ def run() -> None:
                     for arm in arms for r in home_refusals(arm.joints, arm.home, arm.active)]
         if refusals:
             print("[INFO] Not homing, nothing moved: " + "; ".join(refusals) + " (joint_command would clamp it; "
-                  "re-run calibrate_arm.py sweeping past home). Starting from where the arm is.", flush=True)
+                  "re-run calibrate_actuators.py sweeping past home). Starting from where the arm is.", flush=True)
             return
         # Start from where each arm is NOW (measured), never from an assumed pose.
         plans = []  # (arm, publisher, q, {slot: start deg}, {slot: home deg})

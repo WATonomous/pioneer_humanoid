@@ -1,5 +1,6 @@
-"""The arm's limits (arm_calibration.yaml, arm_actuators.yaml), read the way joint_command reads
-them. Used by arm_roundtrip.py, telemetry_record.py and calibrate_arm.py. No ROS imports.
+"""Arm and leg limits (<limb>_calibration.yaml, <limb>_actuators.yaml), read the way
+joint_command reads them. Used by roundtrip.py, telemetry_record.py and calibrate_actuators.py.
+No ROS imports.
 
 Frames (see joint_command_core.cpp applyCalibration):
   command frame  degrees, what ArmPose carries and what the limits are written in. It IS the
@@ -14,10 +15,12 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 
-# The six ArmPose slots, in message order -- identical to joint_command_core.cpp's jointPaths().
+# The seven ArmPose slots, in message order -- identical to joint_command_core.cpp's armJointPaths().
+# On pioneer_bimanual_arm_8dof: shoulder_pitch, shoulder_roll, shoulder_yaw, elbow, forearm_roll
+# (elbow.yaw), wrist_pitch, wrist_yaw.
 ARM_POSE_JOINTS = [
-    ("shoulder", "pitch"), ("shoulder", "yaw"), ("shoulder", "roll"),
-    ("elbow", "pitch"), ("elbow", "roll"), ("wrist", "pitch"),
+    ("shoulder", "pitch"), ("shoulder", "roll"), ("shoulder", "yaw"),
+    ("elbow", "pitch"), ("elbow", "yaw"), ("wrist", "pitch"), ("wrist", "yaw"),
 ]
 ARM_POSE_NAMES = [f"{group}.{joint}" for group, joint in ARM_POSE_JOINTS]
 
@@ -27,24 +30,46 @@ def arm_pose_topic(arm_side: str) -> str:
     return f"/arm/{arm_side}/joint_targets"
 
 
+# The six LegPose slots, in message order (LegPose.msg) -- joint_command_core.cpp's legJointPaths().
+LEG_POSE_JOINTS = [
+    ("hip", "pitch"), ("hip", "roll"), ("hip", "yaw"),
+    ("knee", "pitch"), ("ankle", "pitch"), ("ankle", "roll"),
+]
+LEG_POSE_NAMES = [f"{group}.{joint}" for group, joint in LEG_POSE_JOINTS]
+
+
+def pose_joints(limb: str) -> List[Tuple[str, str]]:
+    return LEG_POSE_JOINTS if limb == "leg" else ARM_POSE_JOINTS
+
+
+def pose_topic(limb: str, side: str) -> str:
+    """The ArmPose / LegPose topic joint_command listens on for this limb."""
+    return f"/{limb}/{side}/joint_targets"
+
+
 # The repo copy, found relative to this file (src/interfacing/can/scripts -> src/interfacing).
 _REPO_CONFIG = Path(__file__).resolve().parents[2] / "joint_command" / "config"
 
 DEFAULT_CALIBRATIONS = [
     "/calibration/arm_calibration.yaml",  # bind-mounted in both containers
+    "/opt/joint_command_config/arm_calibration.yaml",  # config dir, mounted in both containers
     "/root/ament_ws/src/interfacing/joint_command/config/arm_calibration.yaml",
     "/root/ament_ws/src/joint_command/config/arm_calibration.yaml",
     str(_REPO_CONFIG / "arm_calibration.yaml"),
 ]
 
-ACTUATOR_CONFIGS = [
-    "/opt/joint_command_config/arm_actuators.yaml",
-    "/root/ament_ws/src/joint_command/config/arm_actuators.yaml",
-    "/root/ament_ws/src/interfacing/joint_command/config/arm_actuators.yaml",
-    str(_REPO_CONFIG / "arm_actuators.yaml"),
-]
 
-# can/config/mit_profiles.yaml: which protocol family each drive speaks (gl2 | ak).
+def actuator_configs(limb: str) -> List[str]:
+    filename = f"{limb}_actuators.yaml"
+    return [
+        f"/opt/joint_command_config/{filename}",
+        f"/root/ament_ws/src/joint_command/config/{filename}",
+        f"/root/ament_ws/src/interfacing/joint_command/config/{filename}",
+        str(_REPO_CONFIG / filename)
+    ]
+
+
+# can/config/mit_profiles.yaml: which protocol family each drive speaks (gl2 | akv2 | akv3).
 MIT_PROFILES = [
     str(Path(__file__).resolve().parent.parent / "config" / "mit_profiles.yaml"),
     "/opt/watonomous/can/share/can/config/mit_profiles.yaml",
@@ -61,30 +86,44 @@ _SAFETY_KEYS = ("active", "velocity_max", "delta_max", "control_type", "mit_kp",
 
 def _first_existing(candidates: List[str]) -> Optional[Path]:
     for path in candidates:
-        if path and Path(path).exists():
-            return Path(path)
+        try:
+            if path and Path(path).exists():
+                return Path(path)
+        except PermissionError:  # e.g. /root/... as a non-root container user (py3.10 raises)
+            continue
     return None
 
 
-def find_calibration(explicit: Optional[str]) -> Path:
-    found = _first_existing([explicit] if explicit else DEFAULT_CALIBRATIONS)
+def calibration_configs(limb: str) -> List[str]:
+    return [p.replace("arm_calibration.yaml", f"{limb}_calibration.yaml")
+            for p in DEFAULT_CALIBRATIONS]
+
+
+def find_calibration(explicit: Optional[str], limb: str = "arm") -> Path:
+    candidates = calibration_configs(limb)
+    found = _first_existing([explicit] if explicit else candidates)
     if found is None:
-        raise SystemExit("could not find arm_calibration.yaml; pass --calibration PATH "
-                         f"(looked in: {', '.join(DEFAULT_CALIBRATIONS)})")
+        raise SystemExit(f"could not find {limb}_calibration.yaml; pass --calibration PATH "
+                         f"(looked in: {', '.join(candidates)})")
     return found
 
 
-def find_actuators(explicit: Optional[str]) -> Optional[Path]:
-    return _first_existing([explicit] if explicit else ACTUATOR_CONFIGS)
+def find_actuators(explicit: Optional[str], limb: str = "arm") -> Optional[Path]:
+    return _first_existing([explicit] if explicit else actuator_configs(limb))
+
+
+def load_mit_profiles(path: Path) -> dict:
+    """{"<id>": profile} from mit_profiles.yaml's upper and lower bus sections."""
+    root = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return {**(root.get("upper") or {}), **(root.get("lower") or {})}
 
 
 def drive_family(motor_id: int) -> Optional[str]:
-    """mit_profiles.yaml family for this id (gl2 / ak), or None if unknown."""
+    """mit_profiles.yaml family for this id (gl2 / akv2 / akv3), or None if unknown."""
     path = _first_existing(MIT_PROFILES)
     if path is None:
         return None
-    motors = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("motors", {}) or {}
-    return (motors.get(str(motor_id)) or {}).get("family")
+    return (load_mit_profiles(path).get(str(motor_id)) or {}).get("family")
 
 
 def installed_joint_command_config() -> Optional[Path]:
@@ -102,8 +141,10 @@ def same_yaml(a: Path, b: Path) -> bool:
             yaml.safe_load(b.read_text(encoding="utf-8")))
 
 
-def load_joint_map(path: Path, arm_side: str) -> Dict[int, dict]:
-    """-> {motor_id: {"name", "side", "direction", "zero_offset", "lower", "upper", "slot"}}"""
+def load_joint_map(path: Path, arm_side: str, limb: str = "arm") -> Dict[int, dict]:
+    """-> {motor_id: {"name", "side", "direction", "zero_offset", "lower", "upper", "slot",
+    "calibrated"}}. A null direction / zero_offset (a joint not calibrated yet) gives
+    calibrated=False with direction 1 and zero_offset 0 as placeholders: never move it."""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if arm_side not in data:
         raise SystemExit(f"arm side '{arm_side}' not in {path} (have {list(data)})")
@@ -114,11 +155,14 @@ def load_joint_map(path: Path, arm_side: str) -> Dict[int, dict]:
         if not isinstance(node, dict):
             return
         if "can_id" in node:
+            calibrated = node.get("direction", 1) is not None and \
+                node.get("zero_offset", 0.0) is not None
             out[int(node["can_id"])] = {
                 "name": prefix,
                 "side": arm_side,
-                "direction": float(node.get("direction", 1)) or 1.0,
-                "zero_offset": float(node.get("zero_offset", 0.0)),
+                "direction": float(node.get("direction") or 1) if calibrated else 1.0,
+                "zero_offset": float(node.get("zero_offset", 0.0)) if calibrated else 0.0,
+                "calibrated": calibrated,
                 "lower": float(node.get("lower_limit", float("-inf"))),
                 "upper": float(node.get("upper_limit", float("inf"))),
                 "limit_range": bool(node.get("limit_range", False)),
@@ -129,8 +173,8 @@ def load_joint_map(path: Path, arm_side: str) -> Dict[int, dict]:
             walk(child, f"{prefix}.{key}" if prefix else key)
 
     walk(data[arm_side], "")
-    # Tag the six joints an ArmPose carries, so their setpoints can be matched up.
-    for slot, (group, joint) in enumerate(ARM_POSE_JOINTS):
+    # Tag the joints an ArmPose (seven) / LegPose (six) carries, so their setpoints can be matched up.
+    for slot, (group, joint) in enumerate(pose_joints(limb)):
         node = data[arm_side].get(group, {}).get(joint)
         if node and int(node["can_id"]) in out:
             out[int(node["can_id"])]["slot"] = slot
@@ -192,8 +236,9 @@ def motor_to_cmd_deg(info: dict, motor_deg: float) -> float:
 
 def gripper_position(info: dict, cmd_deg: float) -> float:
     """Gripper command angle -> position, 0 = open (its calibrated zero) .. 1 = closed
-    (upper_limit), as joint_command maps it. Not clamped, so a bad calibration shows."""
-    return cmd_deg / info["upper"]
+    (upper_limit), as joint_command maps it. Not clamped, so a bad calibration shows. NaN while
+    the gripper has no closed limit yet (upper_limit 0: not calibrated)."""
+    return cmd_deg / info["upper"] if info["upper"] else float("nan")
 
 
 def cmd_to_motor_deg(info: dict, cmd_deg: float) -> float:

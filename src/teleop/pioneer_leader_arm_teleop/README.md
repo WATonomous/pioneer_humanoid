@@ -1,32 +1,15 @@
 # pioneer_leader_arm_teleop
 
-The leader arm (STS3215 servos, torque always off: 8 for the default 8dof arms, 7 for the old arms) drives the Pioneer
-arms joint to joint, with no IK, in any registered scene: plain MuJoCo (default, CPU, the 8dof arms) or Isaac Sim
-(`--target isaac`, the old 6-DoF arms).
+The leader arm (8 STS3215 servos, torque always off) drives the Pioneer arms (`pioneer_bimanual_arm_8dof`:
+7-DoF + gripper per arm) joint to joint, with no IK, in any registered scene: plain MuJoCo (default, CPU) or
+Isaac Sim (`--target isaac`).
 `--target real` compares the leader with the real arm (dry run, publishes nothing); `--live` then drives it (#327).
-Optional recording (`--record`) in the robot's schema: `pioneer_8dof_dataset_schema.yaml` by default.
+Optional recording (`--record`) in `pioneer_8dof_dataset_schema.yaml`.
 
-Angles map **one-to-one** from a shared zero: arm hanging straight down under gravity, gripper open.
+Angles map **one-to-one** from a shared zero: arm hanging straight down under gravity, elbow straight, gripper open.
 That is the URDF zero, the real arm's calibrated zero, and the leader's (`calibrate_leader.py`).
 
-Old arms (`--robot armv2`, 7 servos):
-
-| Servo | Bus ID | Sim joint | Default sign |
-|-------|--------|-----------|--------------|
-| A | 2 | `joint1L` shoulder flexion | +1 |
-| B | 3 | `joint2l` shoulder abduction | +1 |
-| C | 1 | `joint3l` shoulder rotation | −1 |
-| D | 5 | `joint4l` elbow flexion | +1 |
-| E | 4 | `joint5l` forearm rotation | +1 |
-| F | 7 | `joint6l` wrist | −1 |
-| G | 6 | gripper (41.5° open → 0° closed) | +1 |
-
-### The 8dof arms (`--robot 8dof`, MuJoCo)
-
-`--target mujoco` drives `pioneer_bimanual_arm_8dof` (7-DoF + gripper per arm) by default; `--robot armv2` keeps the
-old arms. Isaac and the real arm only have the old arms. The 8dof arms add a 7th joint, wrist yaw, after wrist pitch:
-the leader drives it with an **eighth servo on bus ID 8**. Labels follow joint order: **G = wrist yaw (new), H = gripper**
-(the old leader's G, same bus ID 6).
+Labels follow joint order: A..G are the arm joints (**G = wrist yaw, on bus ID 8**), **H = the gripper**.
 
 | Servo | Bus ID | 8dof joint (left) | Default sign left / right |
 |-------|--------|-------------------|---------------------------|
@@ -39,10 +22,10 @@ the leader drives it with an **eighth servo on bus ID 8**. Labels follow joint o
 | **G** | **8** | `left_wrist_yaw` (**new servo**) | +1 / +1 |
 | H | 6 | gripper | +1 / +1 |
 
-- **Default signs** (`SIDE_SIGNS_8DOF`): the old signs times each 8dof joint's direction relative to the old arm's, from
-  the two models. Not checked on the leader: move each joint alone and compare with the sim, then calibrate with `--signs`.
-- **Calibration:** its own file, `leader_arm_8dof.json`, so `leader_arm.json` stays valid for the old arms:
-  `python calibrate_leader.py --side right --robot 8dof` (the new servo G on ID 8 first: `encoder_test.py --robot 8dof`).
+- **Default signs** (`SIDE_SIGNS` in `leader_mapping.py`): from the models, not checked on the leader. Move each
+  joint alone and compare with the sim, then calibrate with `--signs`.
+- **Calibration:** `leader_arm_8dof.json` (not committed yet: the unit has to be calibrated with its 8 servos).
+  Check servo G on ID 8 first with `encoder_test.py`.
 - **Recording:** `pioneer_8dof_dataset_schema.yaml`, 8 values per arm (7 joints + gripper), dataset `datasets/pioneer_8dof_*`.
 - **`--lock-wrist`** freezes both wrist joints (F and G).
 
@@ -53,16 +36,15 @@ The leader unit has one board per arm, each on its own USB serial port (not the 
 ```bash
 python calibrate_leader.py --side left     # hang the leader straight down, gripper open, rotation joints on their marks; Enter
 python calibrate_leader.py --side right --port <your-port>   # --port only when more than one board is plugged in
-python calibrate_leader.py --side right --signs=<A..G>   # other directions than SIDE_SIGNS (keep the =: they may start with -)
-python calibrate_leader.py --side left --from leader_calibration.json   # convert the old file, no re-hanging
+python calibrate_leader.py --side right --signs=<A..H>   # other directions than SIDE_SIGNS (keep the =: they may start with -)
 ```
 
-Writes that board into `leader_arm.json` here and enables it: zero encoder counts per servo, the signs (`--signs`,
+Writes that board into `leader_arm_8dof.json` here and enables it: zero encoder counts per servo, the signs (`--signs`,
 default the side's `SIDE_SIGNS` in `leader_mapping.py`) and the board's USB serial number. The teleop finds each board
 by that serial on whatever port it gets on your machine, so no port is stored and plugging the boards in the other order
 can't swap the arms; a board without a USB serial, or two with the same one, are refused.
 The right board stays disabled until it is calibrated. Teleop refuses to start without the file.
-**Commit `leader_arm.json`:** it describes the team's one leader unit, so nobody else has to calibrate; a different
+**Commit `leader_arm_8dof.json`:** it describes the team's one leader unit, so nobody else has to calibrate; a different
 unit is refused by its USB serial. Recalibrate and commit again after re-mounting a servo.
 
 ## Run (Isaac)
@@ -77,11 +59,11 @@ The leader plugs in over USB (`/dev/ttyACM0`); the `simulation_isaac` container 
 
 # inside the container
 cd /workspace/humanoid/src/teleop/pioneer_leader_arm_teleop
-$PYTHON encoder_test.py                   # first time: all 7 servos respond? (--ids 2,3 --raw for a subset)
-$PYTHON calibrate_leader.py --side left   # first time: store the hanging-pose zero
+$PYTHON encoder_test.py                    # first time: all 8 servos respond? (--ids 2,3 --raw for a subset)
+$PYTHON calibrate_leader.py --side right   # first time: store the hanging-pose zero (leader_arm_8dof.json)
 
 /workspace/isaaclab/isaaclab.sh -p pioneer_leader_arm_teleop.py --target isaac --scene push
-/workspace/isaaclab/isaaclab.sh -p pioneer_leader_arm_teleop.py --target isaac --scene vial_rack --record
+/workspace/isaaclab/isaaclab.sh -p pioneer_leader_arm_teleop.py --target isaac --scene vial_rack --arms bimanual --record
 ```
 
 Scenes: `bare` (default), `push`, `vial_rack`, or any scene registered in `humanoid_isaac_scenes` (an unknown name lists them).
@@ -125,24 +107,24 @@ Scenes: `bare`, `peg_insert`, `zip_tie`, `drawer_stow`, `matcha`, `duplo`, or an
   `SAVED` / `take discarded` for 3 s after 8 / 9. Until the arm follows (with or without `--record`) it also lists each
   joint's offset from home (the gripper as % open) under `bring to position`, `<` marking the ones still out of range.
 - **Arm:** the right arm by default (`--arms right`): the leader's left arm doesn't register its servos. `--arms left` once it does.
-- **`--record`** → `<repo>/datasets/pioneer_v1_right_arm/sim/` · cameras `ego` + the driven arm's wrist (`--cameras` to change, `none` for none).
+- **`--record`** → `<repo>/datasets/pioneer_8dof_right_arm/sim/` · cameras `ego` + the driven arm's wrist (`--cameras` to change, `none` for none).
 - **Multi-step scenes** (`drawer_stow`, `matcha`, `duplo`): the terminal prints `[TASK] step k/n: <instruction>` as each step is done and
   `all steps done -- 8 to save` at the end. Recorded frames carry the current step's instruction as their `task` and a
   `subtask_index`, so a take is labelled step by step with no hand annotation.
-- **Both arms (MuJoCo):** `--arms bimanual`, once both boards are calibrated (`calibrate_leader.py --side left` / `right`).
+- **Both arms:** `--arms bimanual`, once both boards are calibrated (`calibrate_leader.py --side left` / `right`).
   Recording waits for every leader at home; frames are the left arm's 7 values then the right's, into
-  `<repo>/datasets/pioneer_v1_bimanual/sim/` (`pioneer_v1_left_arm` for the left arm alone), with both wrist cameras.
-- Other flags: `--baud`, `--leader-arm` (default `leader_arm.json` here), `--filter-alpha` (target smoothing, default 0.35).
-  MuJoCo only: `"lock_wrist": true` under an arm in `leader_arm.json` freezes that arm's wrist (F) rigidly at home (motor off, joint pinned every physics step) and ignores the leader's wrist; `false` lets it follow the leader. `--lock-wrist` / `--no-lock-wrist` override it for one run. Recalibrating keeps the setting.
+  `<repo>/datasets/pioneer_8dof_bimanual/sim/` (`pioneer_8dof_left_arm` for the left arm alone), with both wrist cameras.
+- Other flags: `--baud`, `--leader-arm` (default `leader_arm_8dof.json` here), `--filter-alpha` (target smoothing, default 0.35).
+  `"lock_wrist": true` under an arm in `leader_arm_8dof.json` freezes that arm's wrist (F and G) rigidly at home (MuJoCo: motor off, joint pinned every physics step; Isaac: its joint limits closed onto home) and ignores the leader's wrist; `false` lets it follow the leader. `--lock-wrist` / `--no-lock-wrist` override it for one run. Recalibrating keeps the setting.
 
-Targets are clamped to the arm's URDF limits. Wrist damping is lowered to 2.5 in this teleop only, so the sim wrist keeps up with the leader.
+Targets are clamped to the arm's URDF limits.
 
 ## Synthetic demos (MuJoCo, no leader)
 
 A simulated person "uses" the leader arm, so you get teleop demos without a human. Demos go through the same
 `LeaderMapping` and recorder as `--target mujoco --record`, so the dataset format is identical (same features,
-per-step `task` and `subtask_index`). Output: `<repo>/datasets/pioneer_v1_left_arm/sim_synthetic/<scene>/`, kept apart
-from human takes (`--dataset_root` to override).
+per-step `task` and `subtask_index`). Always the 8dof arm (`pioneer_bimanual_arm_8dof`), left arm. Output:
+`<repo>/datasets/pioneer_8dof_left_arm/sim_synthetic/<scene>/`, kept apart from human takes (`--dataset_root` to override).
 
 ```bash
 python synthetic/synthetic_teleop.py --scene peg_insert --num_episodes 3 --preview peg.mp4   # watch, no dataset
@@ -206,7 +188,7 @@ the calibrations before any live teleop.
 # interfacing up, arm powered (motors not commanded); then in the simulation_mj container:
 ./watod -t simulation_mj
 cd /workspace/humanoid/src/teleop/pioneer_leader_arm_teleop
-python3 pioneer_leader_arm_teleop.py --target real          # left board from leader_arm.json
+python3 pioneer_leader_arm_teleop.py --target real          # left board from leader_arm_8dof.json
 python3 pioneer_leader_arm_teleop.py --target real --arms right            # right board -> right arm
 python3 pioneer_leader_arm_teleop.py --target real --arms bimanual         # both boards, both arms
 python3 pioneer_leader_arm_teleop.py --target real --live   # needs joint_command running
@@ -222,10 +204,10 @@ python3 pioneer_leader_arm_teleop.py --target real --self-test           # angle
   limits for a joint without `limit_range`; the sim backends keep the URDF limits).
   Real: `zero_offset + motor / direction` from `arm_calibration.yaml`. Same frame, compared directly.
 - Check: pose both arms the same, motors off; every joint should agree within 10° across its range.
-  Fix the leader's signs (`calibrate_leader.py --signs`) or the real arm's `direction` / calibration (`calibrate_arm.py`) until it does.
+  Fix the leader's signs (`calibrate_leader.py --signs`) or the real arm's `direction` / calibration (`calibrate_actuators.py`) until it does.
 - Warnings (end of each row): `>10` (disagreement), `NO FEEDBACK` (none for 0.5 s), `limit-clamp` (the leader was cut to those
   limits), `real outside hw [lo,hi]` (the real arm is outside `arm_calibration.yaml`'s limits: stale calibration).
-- Gripper: compared as position (0 open .. 1 closed), leader vs the real GL40 (`gripper.open_close` in
+- Gripper: compared as position (0 open .. 1 closed), leader vs the real gripper (`gripper.open_close` in
   `arm_calibration.yaml`: id 21 left, 36 right); `>0.1` and `real outside hw` warn.
 
 `--live`:
@@ -233,7 +215,7 @@ python3 pioneer_leader_arm_teleop.py --target real --self-test           # angle
    - `y`: every `active` joint ramps from its measured angle to home (shoulders 0°, elbow.pitch −90° left /
      +90° right) at `--home-rate` deg/s (default 5, at most every active joint's `velocity_max`), then holds
      there. Put the leader at home by hand. Refused, nothing moves, if an active joint's home is outside its
-     `arm_calibration.yaml` limits (re-run `calibrate_arm.py` sweeping past home); it then carries on as `n`.
+     `arm_calibration.yaml` limits (re-run `calibrate_actuators.py` sweeping past home); it then carries on as `n`.
    - `n`: no homing; start from wherever the arm is.
 1. Shows the dry run until the gate passes: on every joint `active` in `arm_actuators.yaml`, the real arm is
    inside its `arm_calibration.yaml` limits and the leader is within 15° of the real arm (and within 15° of
@@ -257,7 +239,7 @@ python3 real_arm_teleop.py --self-test                      # logic only, no ROS
 
 0. **ZERO** (read-only): hang the leader and the real arm straight down (leader gripper open), Enter: the
    leader's reading becomes its zero for this run. Refuses if an active real joint reads more than 5° from 0
-   (recalibrate with `calibrate_arm.py`); the real arm's zero is never changed here. `--skip-zero` skips it.
+   (recalibrate with `calibrate_actuators.py`); the real arm's zero is never changed here. `--skip-zero` skips it.
 1. **CHECK** (read-only, publishes nothing): leader / real per joint. Enter starts HOME (`y`) or SLOW
    (`n`) once every `active` joint has feedback and is inside its `arm_calibration.yaml` limits.
    - **HOME** (`y` only): every `active` joint ramps from its measured angle to home at `--home-rate` deg/s
@@ -282,7 +264,7 @@ Ctrl-C stops publishing: `joint_command` holds for `command_timeout_sec`, then k
 | `real_arm_teleop.py` | real arm, phased start: ZERO (leader) -> CHECK -> [HOME if `y`] -> SLOW (arm moves to the leader at `--slow-rate`) -> LIVE, Enter to advance |
 | `leader_mapping.py` | shared: 1:1 mapping, home check, filter, gripper closure, leader read, wall-clock pacing |
 | `servo_leader.py` / `arm_limits.py` | servo bus reader / clamp + gripper fraction |
-| `calibrate_leader.py` | stores a board's hanging-pose zero, signs and USB serial in `leader_arm.json` |
+| `calibrate_leader.py` | stores a board's hanging-pose zero, signs and USB serial in `leader_arm_8dof.json` |
 | `encoder_test.py` | servo bring-up, no simulator |
 | `synthetic/synthetic_teleop.py` | synthetic demos: simulated operator → same mapping and recorder as `mujoco_sim.py` |
 | `synthetic/human_operator.py` / `synthetic/synthetic_tasks.py` | the operator's motion model / what it does in each scene |

@@ -10,64 +10,42 @@ moves is the simulated arm.
 """
 from __future__ import annotations
 
-import json
 import math
 from dataclasses import dataclass
 import time
-from pathlib import Path
 
-# Servo label -> bus ID. A..F map onto the arm's six joints (joint1L..joint6l) in
-# order; G is the gripper. Iteration order matters: read_radians() returns a tuple
-# in this order and callers index it positionally.
+# Servo label -> bus ID. A..G map onto the arm's seven joints (pioneer_bimanual_arm_8dof) in joint
+# order; H is the gripper. Iteration order matters: read_radians() returns a tuple in this order
+# and callers index it positionally. (G, wrist yaw, was added on the next free bus ID; H is the
+# 7-servo leader's old gripper servo.)
 SERVO_IDS: dict[str, int] = {
-    "A": 2,  # joint1L shoulder flexion
-    "B": 3,  # joint2l shoulder abduction
-    "C": 1,  # joint3l shoulder rotation
-    "D": 5,  # joint4l elbow flexion
-    "E": 4,  # joint5l forearm rotation
-    "F": 7,  # joint6l wrist
-    "G": 6,  # gripper
+    "A": 2,  # shoulder_pitch
+    "B": 3,  # shoulder_roll
+    "C": 1,  # shoulder_yaw
+    "D": 5,  # elbow
+    "E": 4,  # forearm_roll
+    "F": 7,  # wrist_pitch
+    "G": 8,  # wrist_yaw
+    "H": 6,  # gripper
 }
 
 # Labels that drive arm joints, in joint order, and the one that drives the gripper.
-ARM_SERVOS: tuple[str, ...] = ("A", "B", "C", "D", "E", "F")
-GRIPPER_SERVO = "G"
+ARM_SERVOS: tuple[str, ...] = ("A", "B", "C", "D", "E", "F", "G")
+GRIPPER_SERVO = "H"
 assert tuple(SERVO_IDS) == ARM_SERVOS + (GRIPPER_SERVO,)
-
-# The 8dof arms (pioneer_bimanual_arm_8dof) have a 7th joint, wrist yaw, after wrist pitch: the leader drives it with
-# an eighth servo on the next free bus ID. Labels follow joint order, A..H: A..F drive the same joints (and keep the
-# same bus IDs) as on the old arms (shoulder pitch, roll, yaw, elbow, forearm roll, wrist pitch), G is the new wrist-yaw
-# servo, H the gripper (the old leader's G, bus ID 6).
-SERVO_IDS_8DOF: dict[str, int] = {
-    "A": 2,  # left_shoulder_pitch
-    "B": 3,  # left_shoulder_roll
-    "C": 1,  # left_shoulder_yaw
-    "D": 5,  # left_elbow
-    "E": 4,  # left_forearm_roll
-    "F": 7,  # left_wrist_pitch
-    "G": 8,  # left_wrist_yaw (the added servo)
-    "H": 6,  # gripper
-}
-ARM_SERVOS_8DOF: tuple[str, ...] = ("A", "B", "C", "D", "E", "F", "G")
-GRIPPER_SERVO_8DOF = "H"
-assert tuple(SERVO_IDS_8DOF) == ARM_SERVOS_8DOF + (GRIPPER_SERVO_8DOF,)
 
 
 @dataclass(frozen=True)
 class LeaderLayout:
-    """Which servos a leader has and which arm joints they drive, in joint order, for one sim robot."""
+    """Which servos the leader has and which arm joints they drive, in joint order."""
 
-    robot: str  # humanoid_mujoco_scenes.make_model(robot=)
     servo_ids: dict  # label -> bus ID, in reading order: the arm servos in joint order, then the gripper
     arm_servos: tuple[str, ...]
     wrist_servos: tuple[str, ...]  # what --lock-wrist freezes
     gripper_servo: str = GRIPPER_SERVO
 
 
-LAYOUTS: dict[str, LeaderLayout] = {
-    "armv2": LeaderLayout("armv2", SERVO_IDS, ARM_SERVOS, ("F",)),
-    "8dof": LeaderLayout("8dof", SERVO_IDS_8DOF, ARM_SERVOS_8DOF, ("F", "G"), GRIPPER_SERVO_8DOF),
-}
+LAYOUT = LeaderLayout(SERVO_IDS, ARM_SERVOS, ("F", "G"))
 
 COUNTS_PER_REV = 4096
 COUNTS_PER_RAD = COUNTS_PER_REV / (2.0 * math.pi)
@@ -296,11 +274,6 @@ def calibration_entry(positions: dict[int, int], servo_ids: dict[str, int] | Non
     """Raw zero counts keyed by servo label, with its bus ID (checked on load by calibration_zeros)."""
     servo_ids = SERVO_IDS if servo_ids is None else servo_ids
     return {label: {"id": sid, "zero": int(positions[sid])} for label, sid in servo_ids.items()}
-
-
-def load_calibration(path: Path, servo_ids: dict[str, int] | None = None) -> dict[int, int]:
-    """Raw zero counts keyed by servo ID; fails if the file's bus IDs disagree with ``servo_ids``."""
-    return calibration_zeros(json.loads(Path(path).read_text()), str(path), servo_ids)
 
 
 def calibration_zeros(data: dict, where: str, servo_ids: dict[str, int] | None = None) -> dict[int, int]:

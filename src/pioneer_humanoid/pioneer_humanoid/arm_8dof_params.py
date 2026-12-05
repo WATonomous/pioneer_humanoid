@@ -12,12 +12,13 @@ straight, + = flexion).
 import math
 import os
 import xml.etree.ElementTree as ET
-
-from .arm_params import WRIST_FOCAL_MM, CameraMount, CAMERAS as ARMV2_CAMERAS
+from typing import NamedTuple
 
 _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 URDF_PATH = os.path.join(_REPO_ROOT, "assets", "pioneer_bimanual_arm_8dof", "urdf", "pioneer_bimanual_arm_8dof.urdf")
 MESH_DIR = os.path.join(_REPO_ROOT, "assets", "pioneer_bimanual_arm_8dof", "meshes")
+# The rig's base_link meshes (stand, shoulder bar, pitch motors, camera) are still the old arm asset's files.
+BASE_MESH_DIR = os.path.join(_REPO_ROOT, "assets", "pioneer_bimanual_arm", "meshes")
 
 ARM_JOINT_SUFFIXES = ("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "forearm_roll", "wrist_pitch",
                       "wrist_yaw")
@@ -28,6 +29,11 @@ RIGHT_GRIPPER_JOINTS = ["right_gripper"]
 GRIPPER_STROKE = 0.041                           # m, each finger; 0 = open (the CAD pose)
 LEFT_GRIPPER_OPEN, LEFT_GRIPPER_CLOSED = {"left_gripper": 0.0}, {"left_gripper": GRIPPER_STROKE}
 RIGHT_GRIPPER_OPEN, RIGHT_GRIPPER_CLOSED = {"right_gripper": 0.0}, {"right_gripper": GRIPPER_STROKE}
+
+# End effector: the last link (link7, after wrist yaw). Tool point (TCP) in its frame: between the jaws, 25 mm up the
+# fingers from their tips (fingertips at z = -0.246, collision meshes), as the synthetic operator's TCP_ABOVE_TIPS.
+LEFT_EE_BODY, RIGHT_EE_BODY = "left_link7", "right_link7"
+TCP_LOCAL = (-0.0014, 0.0, -0.2214)
 
 # Home: the CAD pose (arms hanging, elbows at 90 deg, forearms forward), grippers open.
 DEFAULT_JOINT_POS = {**{j: 0.0 for j in LEFT_ARM_JOINTS + RIGHT_ARM_JOINTS},
@@ -42,6 +48,7 @@ DEFAULT_JOINT_POS = {**{j: 0.0 for j in LEFT_ARM_JOINTS + RIGHT_ARM_JOINTS},
 # open a finger 21 mm (now 1.4 mm). 34 N is the 4.1 Nm peak through the linkage (old arm's notes; ratio not verified).
 # damping ~ critical for the two 40 g fingers coupled.
 _GRIPPER = dict(stiffness=7000.0, damping=50.0, effort_limit=34.0, velocity_limit=0.2)
+ARM_ARMATURE = 0.01         # kg m^2, reflected motor inertia of the arm joints (as the old arm's MuJoCo model)
 GRIPPER_FRICTIONLOSS = 25.0   # N: the linkage resists back-driving, so a push needs > 34 + 25 N to open the fingers
 ACTUATOR_GROUPS = {}
 for _s in ("left", "right"):
@@ -53,17 +60,56 @@ for _s in ("left", "right"):
                                           stiffness=600.0, damping=30.0, effort_limit=7.0, velocity_limit=6.0)
     ACTUATOR_GROUPS[f"{_s}_gripper"] = dict(joints=[f"{_s}_gripper"], **_GRIPPER)                         # AK40-10
 
-# Cameras: the ego camera is on base_link, which is the old arm's base_link frame, so it keeps the same mount.
-# Wrist cameras: between the fingers at the palm, looking along the gripper (link7 frame, from build_info.json).
+# --- Cameras (poses and lenses from PR #296's camera USD) -------------------------------------
+# Poses are relative to the parent link, OpenGL convention (camera looks along -Z, +Y up), which
+# both simulators use.
+
+
+class CameraMount(NamedTuple):
+    body: str                 # parent link
+    prim: str                 # Isaac prim name under the link
+    pos: tuple                # m, link frame
+    rot: tuple                # wxyz, link frame, OpenGL convention
+    focal: float              # mm
+    h_aperture: float         # mm
+    clip: tuple               # near, far (m)
+    aspect: float | None      # sensor w/h the image must keep, or None
+
+
+# ego          RealSense D455 colour at 640x480 (4:3), 50 deg down. ESTIMATE ~80 x 65 deg: native
+#              1280x800 lens with the sides cropped to 4:3. Replace with the real camera_info.
+# wrist_*      between the fingers at the palm, looking along the gripper (link7 frame, from build_info.json).
+#              OV3660 USB module, 110 deg (listed, taken as diagonal: ~97.6 x 81.2 deg at 4:3), as a
+#              distortion-free pinhole; the real lens is barrel-distorted. 4:3.
+WRIST_DIAG_FOV_DEG = 110.0
+WRIST_FOCAL_MM = (20.955 * 5 / 4) / 2 / math.tan(math.radians(WRIST_DIAG_FOV_DEG) / 2)   # 4:3 diagonal = 5/4 x width
 _WRIST_POS = (0.017, 0.0, -0.116)
 _WRIST_ROT = (0.707107, 0.0, 0.0, -0.707107)     # wxyz: camera -Z along the gripper, +Y toward the palm's top
 CAMERAS = {
-    "ego": ARMV2_CAMERAS["ego"],
+    "ego": CameraMount(
+        "base_link", "cam_ego",
+        (0.08421, -0.00008, 0.26038), (0.664463, 0.241845, -0.241845, -0.664463),
+        1.93, 3.896 * (800 * 4 / 3) / 1280, (0.01, 100.0), 4 / 3,
+    ),
     "wrist_left": CameraMount("left_link7", "cam_wrist_left", _WRIST_POS, _WRIST_ROT, WRIST_FOCAL_MM, 20.955,
                               (0.05, 5.0), 4 / 3),
     "wrist_right": CameraMount("right_link7", "cam_wrist_right", _WRIST_POS, _WRIST_ROT, WRIST_FOCAL_MM, 20.955,
                                (0.05, 5.0), 4 / 3),
 }
+
+
+def vertical_aperture(name: str, height: int, width: int) -> float:
+    """Vertical aperture (mm) at height x width: follows the image aspect, no stretch.
+
+    A camera modelled on a real sensor must keep that sensor's aspect, so sim sees what the real one sees."""
+    cam = CAMERAS[name]
+    if cam.aspect is not None and abs(width / height - cam.aspect) > 0.02 * cam.aspect:
+        raise ValueError(f"camera {name}: {width}x{height} must match its sensor aspect {cam.aspect:.3g} (w/h)")
+    return cam.h_aperture * height / width
+
+
+def vertical_fov_deg(name: str, height: int, width: int) -> float:
+    return math.degrees(2.0 * math.atan(vertical_aperture(name, height, width) / (2.0 * CAMERAS[name].focal)))
 
 
 def urdf_limits(urdf_path: str = URDF_PATH) -> dict:

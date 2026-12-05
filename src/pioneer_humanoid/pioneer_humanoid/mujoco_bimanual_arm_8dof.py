@@ -1,7 +1,7 @@
 """pioneer_bimanual_arm_8dof for plain MuJoCo: the bimanual rig (pioneer_bimanual_arm's base_link) with the new 7-DoF arms +
 1-DoF grippers; the URDF plus its joint limits, PD position actuators and gripper coupling.
 
-Drop-in for mujoco_bimanual_arm (arm_spec / set_home) for the 7-DoF arm. CPU only; needs ``pip install mujoco``.
+CPU only; needs ``pip install mujoco``.
 """
 from __future__ import annotations
 
@@ -10,17 +10,27 @@ from pathlib import Path
 
 import mujoco
 
-from .arm_params import vertical_fov_deg
-from .mujoco_bimanual_arm import FINGER_CONDIM, FINGER_COUPLING_SOLREF, FINGER_FRICTION, FINGER_SOLIMP, FINGER_SOLREF
-from .arm_8dof_params import (ACTUATOR_GROUPS, CAMERAS, DEFAULT_JOINT_POS, GRIPPER_FRICTIONLOSS, MESH_DIR, URDF_PATH,
-                              urdf_limits)
-from .urdf_joint_limits import URDF_PATH as ARMV2_URDF_PATH
+from .arm_8dof_params import (ACTUATOR_GROUPS, ARM_ARMATURE, BASE_MESH_DIR, CAMERAS, DEFAULT_JOINT_POS,
+                              GRIPPER_FRICTIONLOSS, MESH_DIR, URDF_PATH, urdf_limits, vertical_fov_deg)
 
-ARMV2_MESH_DIR = str(Path(ARMV2_URDF_PATH).resolve().parents[1] / "meshes")
-
-ARM_CONTYPE = 2          # as mujoco_bimanual_arm: arm geoms touch the world, not each other
+# Collision bits: arm geoms touch the world but not each other (Isaac also runs with
+# self-collisions off: the finger hulls overlap the jaw gap). World geoms keep the defaults (1/1).
+ARM_CONTYPE = 2
 ARM_CONAFFINITY = 1
-ARM_ARMATURE = 0.01      # reflected motor inertia, as mujoco_bimanual_arm
+
+FINGER_COUPLING_SOLREF = [0.002, 1.0]  # 2 x the scenes' 1 ms step: MuJoCo's default 20 ms lets the fingers drift mm apart
+# TPU fingers: estimates, not measured. Rubber-like sliding friction, and contact twice as soft
+# as the scenes' stiff default (humanoid_mujoco_scenes CONTACT_SOLREF 0.004 s).
+# Sliding 1.5: soft TPU grips better than plastic on plastic. MuJoCo takes the larger friction of a pair, and 1.0 was
+# its default for every object, so the old value gave the pads no extra grip. Still an estimate: a tilt test on the
+# real pads (mu = tan(slip angle)) would replace it.
+FINGER_FRICTION = [1.5, 0.005, 0.0001]
+# condim 4: sliding + torsional friction, so a held object can't spin about the axis through both fingers (a TPU pad's
+# contact patch resists twisting). MuJoCo takes the larger condim of a pair; at 3 (the default) torsion was off for
+# every default-condim object.
+FINGER_CONDIM = 4
+FINGER_SOLREF = [0.008, 1.0]
+FINGER_SOLIMP = [0.95, 0.99, 0.001, 0.5, 2.0]
 
 
 def arm_spec(cameras: dict[str, tuple[int, int]] | None = None) -> mujoco.MjSpec:
@@ -31,7 +41,7 @@ def arm_spec(cameras: dict[str, tuple[int, int]] | None = None) -> mujoco.MjSpec
     urdf = Path(URDF_PATH).read_text()
     # the rig's base_link meshes live in pioneer_bimanual_arm, the arms' in pioneer_bimanual_arm_8dof: absolute paths for both
     urdf = urdf.replace('filename="package://pioneer_bimanual_arm_8dof/meshes/', f'filename="{MESH_DIR}/')
-    urdf = urdf.replace('filename="package://pioneer_bimanual_arm/meshes/', f'filename="{ARMV2_MESH_DIR}/')
+    urdf = urdf.replace('filename="package://pioneer_bimanual_arm/meshes/', f'filename="{BASE_MESH_DIR}/')
     urdf = urdf.replace(
         "</robot>", '<mujoco><compiler discardvisual="false" fusestatic="false"/></mujoco></robot>')
     spec = mujoco.MjSpec.from_string(urdf)
@@ -45,7 +55,7 @@ def arm_spec(cameras: dict[str, tuple[int, int]] | None = None) -> mujoco.MjSpec
         if geom.contype or geom.conaffinity:
             geom.contype, geom.conaffinity = ARM_CONTYPE, ARM_CONAFFINITY
             geom.group = 3
-    for side in ("left", "right"):   # TPU finger contact, as mujoco_bimanual_arm (else held objects slip out)
+    for side in ("left", "right"):   # TPU finger contact (else held objects slip out)
         for finger in ("finger_a", "finger_b"):
             for geom in spec.body(f"{side}_{finger}").geoms:
                 if geom.contype or geom.conaffinity:

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "common_msgs/msg/arm_pose.hpp"
+#include "common_msgs/msg/leg_pose.hpp"
 #include "common_msgs/msg/motor_cmd.hpp"
 #include "common_msgs/msg/motor_feedback.hpp"
 #include "joint_command_core.hpp"
@@ -28,7 +29,13 @@ private:
     JointCommandCore core;
     rclcpp::Subscription<common_msgs::msg::ArmPose>::SharedPtr arm_pose_sub;
     // Latest ArmPose; moderation runs on the control tick, so velocity_max is per second.
-    common_msgs::msg::ArmPose latest_pose;
+    common_msgs::msg::ArmPose latest_arm_pose;
+    bool is_leg{false};
+    std::string label() const {
+      return side + (is_leg ? " leg" : " arm");
+    }
+    rclcpp::Subscription<common_msgs::msg::LegPose>::SharedPtr leg_pose_sub;
+    common_msgs::msg::LegPose latest_leg_pose;
     bool have_latest_pose{false};
     // Until every joint's real position has been seen and used to seed the rate-limiter,
     // ArmPose messages are ignored -- otherwise the limiter would ramp from an assumed 0
@@ -37,11 +44,12 @@ private:
     bool logged_publish_count{false};
     int unseeded_ticks{0}; // paces the MIT_ENTER re-send while unseeded
     // See command_timeout_sec_.
-    rclcpp::Time last_armpose_time;
-    bool have_armpose_time{false};
+    rclcpp::Time last_pose_time;
+    bool have_pose_time{false};
   };
 
   void armPoseCallback(size_t limb, const common_msgs::msg::ArmPose::SharedPtr msg);
+  void legPoseCallback(size_t limb, const common_msgs::msg::LegPose::SharedPtr msg);
   void motorFeedbackCallback(const common_msgs::msg::MotorFeedback::SharedPtr msg);
   void controlTimerCallback();
   // Pokes, stale check and seeding for one arm; true when it should be commanded this tick.
@@ -51,6 +59,9 @@ private:
   void logGravityModel(const std::vector<Limb*>& limbs);
   bool trySeedFromFeedback(Limb& limb);
   void mitFault(const std::string& reason);
+  // Runaway watch for every limb: the first one latches the fault; later ones (or ones found
+  // while already faulted) are logged, and those joints go limp.
+  void checkRunaways();
   // MIT_EXIT (sent 3x) to every MIT joint of every arm, or only the Limp ones.
   void exitMitJoints(bool limp_only);
   std::map<int, MotorFeedbackSample> mitFeedbackSamples();

@@ -11,7 +11,8 @@ directions as the team's model (`python assets/old_leg_only_humanoid/check_leg_d
 ## Masses and joint limits
 
 - **Joint limits** (each joint's `effort` / `velocity`) are its motor's. **Exact** for the legs (Hip_F / Knee 222 Nm,
-  Hip_A 120 Nm, Hip_R 60 Nm, ankles 60 Nm) and the arms (from `pioneer_humanoid/bimanual_arm.py`: shoulder 53 Nm,
+  Hip_A and Hip_R 120 Nm, ankles 72 Nm; the finalized motors: AKH70-48 hip pitch and knee,
+  AK80-64 KV80 hip roll and yaw, AK60-39 V3.0 KV80 ankles, speeds their no-load speeds) and the arms (from `pioneer_humanoid/arm_params.py`: shoulder 53 Nm,
   elbow / forearm 22 Nm, wrist 0.73 Nm, gripper jaws 30 N). **Estimates** (no motor chosen yet): waist 60 Nm, neck
   5 Nm, the hands' wrist 2 Nm and finger joints 0.5 Nm.
 - **Masses** are **estimates**: no part has been weighed. Each link's mass, centre of mass and inertia are summed from

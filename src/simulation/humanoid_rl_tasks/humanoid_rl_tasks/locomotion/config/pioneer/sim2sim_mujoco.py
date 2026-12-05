@@ -12,55 +12,36 @@ import argparse
 import math
 import os
 import re
+import sys
 
 import mujoco
 import numpy as np
 import torch
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), *[".."] * 7))
-HIP_HEIGHT = 0.847917
+sys.path.insert(0, os.path.join(REPO, "src", "pioneer_humanoid"))
+from pioneer_humanoid.urdf_utils import FIST, absolutize_meshes, bake_angle, reroot  # noqa: E402
 JOINTS = ["Hip_F_L", "Hip_F_R", "Hip_A_L", "Hip_A_R", "Hip_R_L", "Hip_R_R", "Knee_L", "Knee_R", "Ankle_P_L", "Ankle_P_R", "Ankle_R_L", "Ankle_R_R"]
 DEFAULT = {"Hip_F": 0.25, "Knee": -0.5, "Ankle_P": -0.25}
 KP = {"Hip_F": 200.0, "Hip_A": 150.0, "Hip_R": 150.0, "Knee": 200.0, "Ankle_P": 40.0, "Ankle_R": 40.0}
 KD = {"Hip_F": 5.0, "Hip_A": 5.0, "Hip_R": 5.0, "Knee": 5.0, "Ankle_P": 2.0, "Ankle_R": 2.0}
-EFFORT = {"Hip_F": 222.0, "Hip_A": 120.0, "Hip_R": 60.0, "Knee": 222.0, "Ankle_P": 60.0, "Ankle_R": 60.0}
+EFFORT = {"Hip_F": 222.0, "Hip_A": 120.0, "Hip_R": 120.0, "Knee": 222.0, "Ankle_P": 72.0, "Ankle_R": 72.0}
 ARMS = {"l_shoulder_pitch": 53.0, "r_shoulder_pitch": 53.0, "l_elbow": 22.0, "r_elbow": 22.0}  # effort; PD 40 / 2
-FIST = {
-    f"{side}_{finger}{joint}": angle
-    for side in ("l", "r")
-    for finger in ("", "i_", "r_", "l_")
-    for joint, angle in (("mcp", 1.4), ("pip", 1.5), ("dip", 1.2))
-} | {f"{side}_th_{joint}": angle for side in ("l", "r") for joint, angle in (("c", 0.6), ("f", 0.9), ("mcp", 0.8), ("ip", 0.9))}
 PERIOD, STANCE = 1.0, 0.55  # gait.py
 SUBSTEPS = 16  # physics steps per policy step; at Isaac's 5 ms MuJoCo's stiff PD + contacts mis-integrate
-
-
-def _bake(src: str, joint: str, angle: float) -> str:
-    """Fix `joint` at `angle`: rotate its origin about its axis (as whole_body.py does for the fists)."""
-    block = re.search(rf'<joint name="{joint}" type="[^"]*">.*?</joint>', src, flags=re.S).group(0)
-    x, y, z = (float(v) for v in re.search(r'<axis xyz="([^"]*)"', block).group(1).split())
-    q = np.zeros(4)
-    mujoco.mju_axisAngle2Quat(q, np.array([x, y, z]) / math.sqrt(x * x + y * y + z * z), angle)
-    r = np.zeros(9)
-    mujoco.mju_quat2Mat(r, q)
-    r = r.reshape(3, 3)
-    rpy = (math.atan2(r[2, 1], r[2, 2]), math.asin(-np.clip(r[2, 0], -1, 1)), math.atan2(r[1, 0], r[0, 0]))
-    baked = re.sub(r'(<origin xyz="[^"]*")', rf'\1 rpy="{rpy[0]:.6f} {rpy[1]:.6f} {rpy[2]:.6f}"', block, count=1)
-    return src.replace(block, baked)
 
 
 def build(whole_body: bool) -> mujoco.MjModel:
     robot = "pioneer_whole_body_humanoid" if whole_body else "pioneer_leg_only_humanoid"
     asset = os.path.join(REPO, "assets", robot)
     src = open(os.path.join(asset, f"{robot}.urdf")).read()
-    src = re.sub(r'filename="([^"/][^"]*)"', lambda m: f'filename="{os.path.join(asset, m.group(1))}"', src)
+    src = absolutize_meshes(src, asset)
     if whole_body:  # everything above the hips rigid, but the shoulders and elbows; fingers fixed curled
         for joint, angle in FIST.items():
-            src = _bake(src, joint, angle)
+            src = bake_angle(src, joint, angle)
         free = "|".join(f'{j}"' for j in JOINTS + list(ARMS))
         src = re.sub(rf'(<joint name="(?!{free})[^"]*" type=)"(revolute|prismatic|continuous)"', r'\1"fixed"', src)
-    src = src.replace('<link name="base_link">', '<link name="base"/><joint name="base_to_base_link" type="fixed"><parent link="base"/>'
-                      f'<child link="base_link"/><origin xyz="0 0 {-HIP_HEIGHT}" rpy="0 0 1.5707963"/></joint><link name="base_link">', 1)
+    src = reroot(src)
     src = re.sub(r"<mujoco>.*?</mujoco>", '<mujoco><compiler balanceinertia="true" discardvisual="false"/></mujoco>', src, flags=re.S)
     spec = mujoco.MjSpec.from_string(src)
     for geom in spec.geoms:  # as Isaac Lab trains: no self-collision; the CAD meshes are only drawn

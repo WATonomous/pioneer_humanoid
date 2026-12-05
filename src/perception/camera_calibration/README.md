@@ -12,7 +12,7 @@ src/perception/camera_calibration/
 
 src/pioneer_humanoid/pioneer_humanoid/
     camera_info.py               read_camera_info(): YAML parser, plain Python, no cv2
-    arm_params.py                WRIST_FOCAL_MM, read from the pinhole YAML
+    arm_8dof_params.py           WRIST_FOCAL_MM, read from the pinhole YAML
     calib/
         wrist_cam.yaml                    measured real camera (ROS camera_info, 1920x1080)
         wrist_cam_pinhole_640x480.yaml    ideal camera that real frames are remapped to = what the sim renders
@@ -34,9 +34,9 @@ real:  1920x1080 frame -> wrist_cam.rectify() -> 640x480 pinhole ─┘
 ```
 
 `rectify()` undistorts the frame, crops it to 4:3, scales it down and moves the optical centre to the
-middle of the image, all in one remap. In the sim, the lens is `WRIST_FOCAL_MM` in `arm_params.py`,
-read from `calib/wrist_cam_pinhole_640x480.yaml` and used by the Pioneer wrist cameras and by
-`src/robot_learning/scripts/pioneer_isaac_cameras.py`. Changing the pinhole YAML changes the sim, with no code edit.
+middle of the image, all in one remap. In the sim, the lens is `WRIST_FOCAL_MM` in `arm_8dof_params.py`,
+read from `calib/wrist_cam_pinhole_640x480.yaml` and used by the Pioneer wrist cameras
+(`arm_8dof_params.CAMERAS`). Changing the pinhole YAML changes the sim, with no code edit.
 
 ## Using the wrist camera in code
 
@@ -153,7 +153,7 @@ changes what the sim wrist cameras see, so datasets recorded before and after do
   principal point 160 px off. Tilted views are what pin down the focal length and centre.
 - **Commit the YAMLs, not the images.** `*/images/` is gitignored (~120 MB per run). The YAMLs
   ship with the `pioneer_humanoid` package (`package-data` in its `pyproject.toml`), because
-  `arm_params` reads them at import, including on the real-arm side.
+  `arm_8dof_params` reads them at import, including on the real-arm side.
 
 ## Current wrist camera
 

@@ -17,7 +17,7 @@ import mujoco
 import numpy as np
 
 from humanoid_mujoco_scenes import TABLE_TOP_Z, add_workcell, scene
-from pioneer_humanoid.mujoco_bimanual_arm import ARM_CONTYPE
+from pioneer_humanoid.mujoco_bimanual_arm_8dof import ARM_CONTYPE
 
 COLORS = {                      # sorting order
     "red": [0.85, 0.2, 0.15, 1],
