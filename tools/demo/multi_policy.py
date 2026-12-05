@@ -24,7 +24,7 @@ from isaaclab.app import AppLauncher
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 parser = argparse.ArgumentParser()
-parser.add_argument("--getup", default=os.path.join(REPO, "outputs", "rl", "getup", "model_8398.pt"))
+parser.add_argument("--getup", default=os.path.join(REPO, "models", "pioneer_humanoid_getup", "model_8398.pt"))
 parser.add_argument("--balls", type=int, default=15)
 parser.add_argument("--real_motors", action="store_true", help="walk on the get-up policy's motor limits too")
 parser.add_argument("--autotest", action="store_true", help="a scripted run instead of the keyboard")

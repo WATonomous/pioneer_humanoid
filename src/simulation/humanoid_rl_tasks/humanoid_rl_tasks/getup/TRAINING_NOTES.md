@@ -25,6 +25,19 @@ Six LAFAN1 `fallAndGetUp` takes (CC BY-NC-ND, not in git), retargeted with GMR p
 labels for 10 body groups, cut into 84 get-ups (landing to standing, then 1 s held still). Training on fixed 10 s windows
 of the long takes (runs, stumbles and falls included) plateaued early.
 
+### Regenerating the motion clips and fall pool
+
+Both are needed to run or train get-up and are not in git. From the repo root; `gmr` is the python of an environment with
+[GMR](https://github.com/YanjieZe/GMR) installed (used at commit 25f56db), `M=outputs/fall_recovery/motions`:
+
+```
+python -I tools/retarget/fetch_lafan1.py $M/bvh fallAndGetUp            # download the takes
+gmr tools/retarget/gmr_pioneer.py $M/bvh $M/lafan1_getup -j 6           # retarget (CPU)
+gmr tools/retarget/postprocess.py $M/lafan1_getup $M/lafan1_getup_ref   # floor, 50 Hz, contacts
+gmr tools/retarget/cut_getups.py                                        # the 84 get-ups, in $M/lafan1_getups
+isaaclab.sh -p tools/fall_recovery/make_fall_pool.py --headless --device cpu --num_envs 256 --rounds 20
+```
+
 ## Stage 1: tracking
 
 Actor: proprioception, the reference's contact targets (1.5 s ahead) and a goal; critic: the reference too. The paper's
@@ -59,7 +72,7 @@ The runs above had looser torque limits and no speed limit. The real motors came
 - `feet_stance` (-40): sideways foot gap kept in 0.18-0.28 m. Unpenalised it was 0.63 m; penalising only a wide gap
   overshot to touching or crossed feet.
 
-Final policy (`model_8398.pt`, not in git), `eval_recover.py --torque_scale 0.8 --speed_scale 0.85`, 1536 falls with
+Final policy (`models/pioneer_humanoid_getup/model_8398.pt`), `eval_recover.py --torque_scale 0.8 --speed_scale 0.85`, 1536 falls with
 randomisation and pushes:
 
 - got up 99.7% (easy 100, medium 99.4, hard 99.8), median 2.6 s;
