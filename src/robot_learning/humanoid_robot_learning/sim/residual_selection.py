@@ -8,8 +8,12 @@ TRAVEL_METRICS = ("wrist_travel_cm", "joint_travel_rad")
 
 
 def success_motion_cost(weighted_travel: float) -> float:
-    """Keep the deduction sensitive to travel as it approaches the cap."""
-    return MAX_SUCCESS_MOTION_COST - MAX_SUCCESS_MOTION_COST / (1 + weighted_travel / MAX_SUCCESS_MOTION_COST)
+    """Keep the linear deduction at low travel and soften the transition to the cap."""
+    linear_limit = 0.8 * MAX_SUCCESS_MOTION_COST
+    if weighted_travel <= linear_limit:
+        return weighted_travel
+    headroom = MAX_SUCCESS_MOTION_COST - linear_limit
+    return MAX_SUCCESS_MOTION_COST - headroom / (1 + (weighted_travel - linear_limit) / headroom)
 
 
 def compare_trials(reference, candidate):

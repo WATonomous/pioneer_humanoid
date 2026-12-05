@@ -47,6 +47,9 @@ class MotionGateTests(unittest.TestCase):
 
     def test_success_deduction_distinguishes_travel_above_old_cap(self):
         self.assertEqual(success_motion_cost(0), 0)
+        self.assertEqual(success_motion_cost(0.18), 0.18)
+        self.assertEqual(success_motion_cost(0.20), 0.20)
+        self.assertLess(success_motion_cost(0.20), success_motion_cost(0.22))
         self.assertLess(success_motion_cost(0.8), success_motion_cost(0.9))
         self.assertLess(success_motion_cost(0.9), MAX_SUCCESS_MOTION_COST)
 

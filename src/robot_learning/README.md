@@ -113,11 +113,11 @@ Run the trainer on any registered scene with a success or progress hook. Match t
 ```bash
 checkpoint=/path/to/pretrained_model
 sbatch src/robot_learning/scripts/train_watcloud_residual_ppo.slurm "$checkpoint" \
-  --scene peg_insert --arms left --optimize-motion=both
+  --scene peg_insert --arms left --optimize-motion=selection
 ```
 
 Omit `--optimize-motion` to train and select by task success. Use the flag alone for travel-aware selection,
-`--optimize-motion=reward` for a travel deduction that smoothly approaches 0.25 on success, or
+`--optimize-motion=reward` for a travel deduction on success that is linear through 0.20 and smoothly approaches 0.25, or
 `--optimize-motion=both` for both. All motion modes keep every frozen-policy success on the development layouts.
 Travel-aware selection also requires lower average wrist or joint travel and no increase in the other measure on
 the layouts both policies solve. Success count ranks eligible checkpoints first.
