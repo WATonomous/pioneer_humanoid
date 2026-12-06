@@ -111,10 +111,17 @@ python -m humanoid_robot_learning.sim.evaluate --scene peg_insert --policy <run>
 Use a task-trained π0.5 checkpoint with the scene's arm layout, camera names and control rate. The benchmark trains a success-only PPO residual on the frozen π0.5 policy, then fine-tunes a copy with a wrist and joint travel penalty. By default it scales the penalty using successful development rollouts in that scene. It selects the reduced residual and its blend with the normal residual on 24 development starts.
 
 Use `--motion-dense-fraction` to charge some of the travel penalty on the steps where the arm moves. Use `--motion-reversal-damping` to attenuate alternating arm commands in the reduced policy while preserving its gripper command.
+To retune the reduced policy, use `--benchmark-normal-run <previous-output>` with the same frozen checkpoint and simulator settings. The trainer copies the trained normal checkpoint into the new output, scores it on development starts, and trains a new reduced checkpoint. Use `--motion-gains` to test smaller corrections and new held-out seeds when outcomes from earlier evaluations informed the retune.
 
 ```bash
 sbatch --time=08:00:00 src/robot_learning/scripts/train_watcloud_residual_ppo.slurm "$checkpoint" \
   --scene peg_insert --arms left --benchmark-pair
+```
+
+For multiple scenes, make a JSON manifest keyed by scene with `checkpoint`, `arms`, `fps`, and `max_seconds` in each entry. The submit script checks the π0.5 checkpoint and arm layout, prints scenes missing from the manifest, and pins one simulator revision for the jobs. Omit `--submit` to review the commands first.
+
+```bash
+python src/robot_learning/scripts/submit_pi05_motion_benchmark.py pi05-scenes.json --submit
 ```
 
 Both policies must reach 20% success on each of two held-out suites with 40 matched starts each. Every normal-policy success must be preserved. On those successful starts, at least one mean travel metric must decrease and neither may increase. The result records both trained checkpoints, the blend, and the outcomes by seed, including when the trainer exits with a failed benchmark.

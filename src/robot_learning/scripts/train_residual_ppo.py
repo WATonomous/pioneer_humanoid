@@ -1,10 +1,12 @@
 """Train bounded PPO corrections to a frozen Pioneer policy on a scored MuJoCo scene."""
 
 import argparse
+import hashlib
 import json
 import math
 from functools import partial
 from pathlib import Path
+from shutil import copy2
 
 import gymnasium as gym
 import mujoco
@@ -33,6 +35,8 @@ ROLLOUT_STEPS = 1024
 SUCCESS_BONUS = 6.0
 WRIST_COST_PER_CM = 0.002
 JOINT_COST_PER_RAD = 0.01
+MOTION_GAINS = (1.0, 0.5, 0.25, 0.125)
+BENCHMARK_CONFIG_KEYS = ("scene", "arms", "task", "fps", "max_seconds", "arm_jitter_deg")
 
 
 class ResidualEnv(gym.Env):
@@ -257,17 +261,76 @@ def train_checkpoints(model, horizon, save_every, output, checkpoint_prefix="res
     return checkpoints
 
 
-def train_benchmark_pair(env, args, task_config, development_seeds, evaluation_suites, motion_costs):
-    """Train a success-only reference and fine-tune it for reduced travel."""
-    normal = new_ppo(env, task_config)
-    normal_checkpoints = train_checkpoints(normal, args.steps, args.save_every, args.output, "normal")
+def save_report(path, report):
+    pending = path.with_suffix(".json.tmp")
+    pending.write_text(json.dumps(report, indent=2) + "\n")
+    pending.replace(path)
+
+
+def frozen_policy_fingerprint(path):
+    checkpoint = Path(path)
+    if not (checkpoint / "model.safetensors").is_file():
+        return None
+    files = [checkpoint / "config.json", checkpoint / "model.safetensors", *sorted(checkpoint.glob("policy_*"))]
+    digest = hashlib.sha256()
+    for file in files:
+        if file.is_file():
+            with file.open("rb") as stream:
+                digest.update(file.name.encode())
+                digest.update(hashlib.file_digest(stream, "sha256").digest())
+    return digest.hexdigest()
+
+
+def benchmark_normal(env, args, task_config, configuration, development_seeds, evaluation_suites):
+    selection_seeds = set(development_seeds)
+    if args.benchmark_normal_run is None:
+        model = new_ppo(env, task_config)
+        normal_checkpoints = train_checkpoints(model, args.steps, args.save_every, args.output, "normal")
+    else:
+        source_report = args.benchmark_normal_run / "normal.json"
+        if not source_report.exists():
+            source_report = args.benchmark_normal_run / "benchmark.json"
+        source = json.loads(source_report.read_text())
+        if (source["policy_type"] != env.policy.config.type
+                or Path(source["base_checkpoint"]).resolve() != Path(args.policy).resolve()
+                or any(source[key] != configuration[key] for key in BENCHMARK_CONFIG_KEYS)
+                or ("base_checkpoint_fingerprint" in source
+                    and source["base_checkpoint_fingerprint"] != configuration["base_checkpoint_fingerprint"])):
+            raise ValueError("The normal run must use the same frozen checkpoint and benchmark configuration.")
+        name = source["normal_checkpoint"]
+        if Path(name).name != name or Path(name).suffix != ".zip":
+            raise ValueError("Expected a normal checkpoint filename within the previous run.")
+        selection_seeds.update(source.get("normal_selection_seeds", ()))
+        selection_seeds.update(row["seed"] for row in source["normal_development"][name]["trials"])
+        if any(selection_seeds.intersection(seeds) for seeds in evaluation_suites.values()):
+            raise ValueError("Held-out layouts overlap the earlier normal checkpoint selection.")
+        checkpoint = args.benchmark_normal_run / name
+        copied = args.output / checkpoint.name
+        copy2(checkpoint, copied)
+        normal_checkpoints = [copied]
+        print(f"Reusing trained normal checkpoint {checkpoint}.", flush=True)
+
     normal_development = {}
     for path in normal_checkpoints:
         model = PPO.load(path, device="cpu")
         normal_development[path.name] = score(env, model, development_seeds, f"development/{path.stem}")
     normal_path = max(normal_checkpoints, key=lambda path: normal_development[path.name]["successes"])
-    normal = PPO.load(normal_path, device="cpu")
-    reference = normal_development[normal_path.name]
+    report = {**configuration, "normal_checkpoint": normal_path.name, "normal_development": normal_development,
+              "normal_selection_seeds": sorted(selection_seeds)}
+    save_report(args.output / "normal.json", report)
+    return PPO.load(normal_path, device="cpu"), report
+
+
+def train_benchmark_pair(env, args, task_config, development_seeds, evaluation_suites, motion_costs):
+    """Train a success-only reference and fine-tune it for reduced travel."""
+    configuration = {
+        **task_config, "base_checkpoint": str(Path(args.policy).resolve()), "policy_type": env.policy.config.type,
+        "base_checkpoint_fingerprint": frozen_policy_fingerprint(args.policy),
+        "fps": args.fps, "max_seconds": args.max_seconds, "arm_jitter_deg": args.arm_jitter_deg,
+    }
+    normal, normal_report = benchmark_normal(env, args, task_config, configuration, development_seeds, evaluation_suites)
+    normal_path = normal_report["normal_checkpoint"]
+    reference = normal_report["normal_development"][normal_path]
 
     # Calibrate the default deduction to the typical successful path in this scene.
     env.wrist_cost_per_cm = motion_costs["wrist_cost_per_cm"]
@@ -283,7 +346,7 @@ def train_benchmark_pair(env, args, task_config, development_seeds, evaluation_s
             scale = 0.15 / median_cost
             env.wrist_cost_per_cm *= scale
             env.joint_cost_per_rad *= scale
-    print(f"Normal checkpoint {normal_path.name}. Reduced reward weights "
+    print(f"Normal checkpoint {normal_path}. Reduced reward weights "
           f"{env.wrist_cost_per_cm:.6g} per wrist cm and {env.joint_cost_per_rad:.6g} per joint rad.", flush=True)
 
     reduced = new_ppo(env, task_config, motion=True)
@@ -296,7 +359,7 @@ def train_benchmark_pair(env, args, task_config, development_seeds, evaluation_s
     best_key = None
     for path in reduced_checkpoints:
         model = PPO.load(path, device="cpu")
-        for gain in (1.0, 0.5, 0.25, 0.125):
+        for gain in args.motion_gains:
             action = reduced_controller(env, normal, model, gain, args.motion_reversal_damping)
             label = f"{path.stem}/gain-{gain:g}"
             result = score(env, action, development_seeds, f"development/{label}")
@@ -328,13 +391,11 @@ def train_benchmark_pair(env, args, task_config, development_seeds, evaluation_s
         evaluation[name] = {"normal": before, "reduced": after, "comparison": comparison}
 
     return {
-        **task_config, "base_checkpoint": args.policy, "policy_type": env.policy.config.type,
-        "fps": args.fps, "max_seconds": args.max_seconds, "arm_jitter_deg": args.arm_jitter_deg,
+        **normal_report,
         "minimum_success_rate": BENCHMARK_MIN_SUCCESS_RATE,
         "motion_costs": {"wrist_cost_per_cm": env.wrist_cost_per_cm, "joint_cost_per_rad": env.joint_cost_per_rad,
                          "dense_fraction": env.motion_dense_fraction},
-        "normal_checkpoint": normal_path.name, "selected_reduced": selected_reduced,
-        "normal_development": normal_development, "reduced_development": reduced_development,
+        "selected_reduced": selected_reduced, "reduced_development": reduced_development,
         "evaluation": evaluation,
         "passed": passed_development and all(suite["comparison"]["passed"] for suite in evaluation.values()),
     }
@@ -359,6 +420,10 @@ def main():
     parser.add_argument("--fresh-seed", type=int, default=8000, help="First of 40 additional evaluation layouts")
     parser.add_argument("--benchmark-pair", action="store_true",
                         help="Train normal and reduced-motion residuals on π0.5 and verify the 20%% benchmark floor")
+    parser.add_argument("--benchmark-normal-run", type=Path,
+                        help="Reuse the selected trained normal checkpoint from this benchmark directory")
+    parser.add_argument("--motion-gains", type=float, nargs="+",
+                        help="Reduced-checkpoint blend factors to compare on development layouts")
     parser.add_argument("--motion-reversal-damping", type=float, default=0.0,
                         help="Fraction of alternating arm target changes to damp in the reduced benchmark policy")
     parser.add_argument("--motion-dense-fraction", type=float, default=0.0,
@@ -405,6 +470,14 @@ def main():
         parser.error("motion costs must be finite and nonnegative")
     if args.benchmark_pair and (args.resume_from is not None or args.optimize_motion != "off"):
         parser.error("--benchmark-pair trains both modes and cannot be combined with --resume-from or --optimize-motion")
+    if args.benchmark_normal_run is not None and (
+            not args.benchmark_pair or args.benchmark_normal_run.resolve() == args.output.resolve()):
+        parser.error("--benchmark-normal-run requires --benchmark-pair and a separate output directory")
+    if args.motion_gains is not None and (
+            not args.benchmark_pair or not all(0 < gain <= 1 for gain in args.motion_gains)
+            or len({f"{gain:g}" for gain in args.motion_gains}) != len(args.motion_gains)):
+        parser.error("--motion-gains requires --benchmark-pair and distinct gains in (0, 1]")
+    args.motion_gains = args.motion_gains or MOTION_GAINS
     if not 0 <= args.motion_reversal_damping <= 1 or (args.motion_reversal_damping and not args.benchmark_pair):
         parser.error("--motion-reversal-damping must be in [0, 1] and requires --benchmark-pair")
     if not 0 <= args.motion_dense_fraction <= 1 or (args.motion_dense_fraction and not args.benchmark_pair):
@@ -439,9 +512,7 @@ def main():
                 raise RuntimeError("The frozen policy failed on the reference layout")
         if args.benchmark_pair and not args.smoke:
             report = train_benchmark_pair(env, args, task_config, development_seeds, evaluation_suites, motion_costs)
-            pending = args.output / "benchmark.json.tmp"
-            pending.write_text(json.dumps(report, indent=2) + "\n")
-            pending.replace(args.output / "benchmark.json")
+            save_report(args.output / "benchmark.json", report)
             print(f"Paired benchmark passed: {report['passed']}", flush=True)
             return 0 if report["passed"] else 1
         if args.smoke:

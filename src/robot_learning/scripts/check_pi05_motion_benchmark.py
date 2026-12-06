@@ -29,6 +29,7 @@ def check_scene(report):
         BENCHMARK_DEVELOPMENT_TRIALS,
     )
     comparisons = {"development": development}
+    used.update(report.get("normal_selection_seeds", ()))
     for name in ("matched", "fresh"):
         suite = report["evaluation"][name]
         comparisons[name], seeds = check_suite(suite["normal"], suite["reduced"], BENCHMARK_EVALUATION_TRIALS)
