@@ -43,6 +43,7 @@ class ResidualEnv(gym.Env):
         self.device = torch.device(device)
         self.wrist_cost_per_cm = wrist_cost_per_cm
         self.joint_cost_per_rad = joint_cost_per_rad
+        self.motion_dense_fraction = 0.0
         self.fps = fps
         self.max_steps = round(fps * max_seconds)
         self.ctrl_steps = round(1 / (fps * CONTROL_DT))
@@ -132,6 +133,7 @@ class ResidualEnv(gym.Env):
         self.previous_joints = self.scene.data.qpos[self.scene.arm_qpos]
         self.wrist_travel_cm = 0.0
         self.joint_travel_rad = 0.0
+        self.previous_motion_cost = 0.0
         self.policy.reset(layout)
         self.base_action = self._policy_action()
         return self._observation(), {}
@@ -155,10 +157,16 @@ class ResidualEnv(gym.Env):
         progress_gain = max(0.0, self.progress - self.best_progress)
         self.best_progress += progress_gain
         motion_cost = 0.0
-        if success:
-            motion_cost = success_motion_cost(self.wrist_cost_per_cm * self.wrist_travel_cm
-                                              + self.joint_cost_per_rad * self.joint_travel_rad)
-        reward = 1.5 * progress_gain + SUCCESS_BONUS * success - motion_cost - 0.002 - 0.01 * np.mean(np.square(action))
+        motion_deduction = 0.0
+        if success or self.motion_dense_fraction:
+            cost = success_motion_cost(self.wrist_cost_per_cm * self.wrist_travel_cm
+                                       + self.joint_cost_per_rad * self.joint_travel_rad)
+            dense = self.motion_dense_fraction * (cost - self.previous_motion_cost)
+            completion = (1 - self.motion_dense_fraction) * cost if success else 0.0
+            motion_deduction = dense + completion
+            motion_cost = self.motion_dense_fraction * cost + completion
+            self.previous_motion_cost = cost
+        reward = 1.5 * progress_gain + SUCCESS_BONUS * success - motion_deduction - 0.002 - 0.01 * np.mean(np.square(action))
         if not (success or truncated):
             self.base_action = self._policy_action()
         info = {"is_success": success, "progress": 1.0 if success else self.progress,
@@ -264,6 +272,7 @@ def train_benchmark_pair(env, args, task_config, development_seeds, evaluation_s
     # Calibrate the default deduction to the typical successful path in this scene.
     env.wrist_cost_per_cm = motion_costs["wrist_cost_per_cm"]
     env.joint_cost_per_rad = motion_costs["joint_cost_per_rad"]
+    env.motion_dense_fraction = args.motion_dense_fraction
     costs = [
         env.wrist_cost_per_cm * row["wrist_travel_cm"] + env.joint_cost_per_rad * row["joint_travel_rad"]
         for row in reference["trials"] if row["success"]
@@ -322,7 +331,8 @@ def train_benchmark_pair(env, args, task_config, development_seeds, evaluation_s
         **task_config, "base_checkpoint": args.policy, "policy_type": env.policy.config.type,
         "fps": args.fps, "max_seconds": args.max_seconds, "arm_jitter_deg": args.arm_jitter_deg,
         "minimum_success_rate": BENCHMARK_MIN_SUCCESS_RATE,
-        "motion_costs": {"wrist_cost_per_cm": env.wrist_cost_per_cm, "joint_cost_per_rad": env.joint_cost_per_rad},
+        "motion_costs": {"wrist_cost_per_cm": env.wrist_cost_per_cm, "joint_cost_per_rad": env.joint_cost_per_rad,
+                         "dense_fraction": env.motion_dense_fraction},
         "normal_checkpoint": normal_path.name, "selected_reduced": selected_reduced,
         "normal_development": normal_development, "reduced_development": reduced_development,
         "evaluation": evaluation,
@@ -351,6 +361,8 @@ def main():
                         help="Train normal and reduced-motion residuals on π0.5 and verify the 20%% benchmark floor")
     parser.add_argument("--motion-reversal-damping", type=float, default=0.0,
                         help="Fraction of alternating arm target changes to damp in the reduced benchmark policy")
+    parser.add_argument("--motion-dense-fraction", type=float, default=0.0,
+                        help="Fraction of the reduced benchmark motion cost charged as the arm moves")
     parser.add_argument("--steps", type=int, default=24576, help="Training steps to run, including when fine-tuning")
     parser.add_argument("--save-every", type=int, default=8192)
     parser.add_argument("--optimize-motion", nargs="?", const="selection", default="off",
@@ -395,6 +407,8 @@ def main():
         parser.error("--benchmark-pair trains both modes and cannot be combined with --resume-from or --optimize-motion")
     if not 0 <= args.motion_reversal_damping <= 1 or (args.motion_reversal_damping and not args.benchmark_pair):
         parser.error("--motion-reversal-damping must be in [0, 1] and requires --benchmark-pair")
+    if not 0 <= args.motion_dense_fraction <= 1 or (args.motion_dense_fraction and not args.benchmark_pair):
+        parser.error("--motion-dense-fraction must be in [0, 1] and requires --benchmark-pair")
     if args.benchmark_pair and any(split.stop > 100_000 for split in splits):
         parser.error("Benchmark layout seeds must be below 100000 to keep them disjoint from PPO training layouts")
     if args.benchmark_pair and not args.smoke and (args.output / "benchmark.json").exists():

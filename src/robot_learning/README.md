@@ -108,7 +108,9 @@ python -m humanoid_robot_learning.sim.evaluate --scene peg_insert --policy <run>
 
 ### Paired π0.5 motion benchmark
 
-Use a task-trained π0.5 checkpoint with the scene's arm layout, camera names and control rate. The benchmark trains a success-only PPO residual on the frozen π0.5 policy, then fine-tunes a copy with a wrist and joint travel penalty. By default it scales the penalty using successful development rollouts in that scene. It selects the reduced residual and its blend with the normal residual on 24 development starts. Use `--motion-reversal-damping` to attenuate alternating arm commands in the reduced policy while preserving its gripper command.
+Use a task-trained π0.5 checkpoint with the scene's arm layout, camera names and control rate. The benchmark trains a success-only PPO residual on the frozen π0.5 policy, then fine-tunes a copy with a wrist and joint travel penalty. By default it scales the penalty using successful development rollouts in that scene. It selects the reduced residual and its blend with the normal residual on 24 development starts.
+
+Use `--motion-dense-fraction` to charge some of the travel penalty on the steps where the arm moves. Use `--motion-reversal-damping` to attenuate alternating arm commands in the reduced policy while preserving its gripper command.
 
 ```bash
 sbatch --time=08:00:00 src/robot_learning/scripts/train_watcloud_residual_ppo.slurm "$checkpoint" \
