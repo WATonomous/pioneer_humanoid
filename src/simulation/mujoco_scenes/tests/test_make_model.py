@@ -43,6 +43,21 @@ class MakeModelTests(unittest.TestCase):
             joint = model.joint(f"strap{i}_bend")
             self.assertAlmostEqual(model.qpos_spring[joint.qposadr[0]], -_wrap(_PATH[i][2] - _PATH[i - 1][2]), places=9)
 
+    def test_bowling_caps_mark_the_scored_end_without_changing_contacts_or_mass(self):
+        from humanoid_mujoco_scenes.bowling.scene import BOTTLE_HEIGHT, BOTTLE_MASS, BOTTLE_NAMES
+
+        model = make_model("bowling")
+        for name in BOTTLE_NAMES:
+            with self.subTest(bottle=name):
+                body, cap, shell = model.body(name), model.geom(f"{name}_cap"), model.geom(name)
+                self.assertEqual(int(cap.bodyid[0]), body.id)
+                self.assertGreater(cap.pos[2] + cap.size[2], BOTTLE_HEIGHT / 2)
+                self.assertGreater(cap.pos[2] - cap.size[2], 0)
+                self.assertFalse(np.allclose(cap.rgba, shell.rgba))
+                self.assertEqual(int(cap.contype[0]), 0)
+                self.assertEqual(int(cap.conaffinity[0]), 0)
+                self.assertAlmostEqual(float(body.mass[0]), BOTTLE_MASS)
+
     def test_rubiks_pick_and_place_requires_lift_and_table_contact(self):
         from humanoid_mujoco_scenes.rubiks_markers.scene import LIFT_MIN
         from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
