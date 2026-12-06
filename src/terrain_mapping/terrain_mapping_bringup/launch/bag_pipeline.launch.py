@@ -25,6 +25,7 @@ from launch.events.process import SignalProcess
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import ComposableNodeContainer, Node
 from launch_ros.descriptions import ComposableNode
+from launch_ros.parameter_descriptions import ParameterValue
 from rclpy.serialization import deserialize_message
 from sensor_msgs.msg import Imu
 from tf2_msgs.msg import TFMessage
@@ -181,7 +182,11 @@ def generate_launch_description():
         parameters=[
             os.path.join(emc_share, 'config', 'core', 'core_param.yaml'),
             os.path.join(config, 'd455_elevation.yaml'),
-            {'plugin_config_file': os.path.join(config, 'd455_plugins.yaml'), **SIM_TIME},
+            {
+                'plugin_config_file': os.path.join(config, 'd455_plugins.yaml'),
+                'map_length': ParameterValue(LaunchConfiguration('map_length'), value_type=float),
+                **SIM_TIME,
+            },
         ],
     )
 
@@ -219,6 +224,7 @@ def generate_launch_description():
         DeclareLaunchArgument('bag', default_value='/bags/002-D455(360_turn_office)'),
         DeclareLaunchArgument('rate', default_value='1.0'),
         DeclareLaunchArgument('rviz', default_value='true'),
+        DeclareLaunchArgument('map_length', default_value='6.0'),
         DeclareLaunchArgument('record', default_value='',
                               description='Output folder for an mcap of the map and TF; must not exist yet'),
         base_link,
