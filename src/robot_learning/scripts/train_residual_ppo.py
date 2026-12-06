@@ -308,9 +308,12 @@ def train_benchmark_pair(env, args, task_config, development_seeds, evaluation_s
     selected_reduced = {"checkpoint": path.name, "gain": gain, "reversal_damping": args.motion_reversal_damping,
                         "passed_development": passed_development}
 
+    reduced_costs = env.wrist_cost_per_cm, env.joint_cost_per_rad
     evaluation = {}
     for name, seeds in evaluation_suites.items():
+        env.wrist_cost_per_cm = env.joint_cost_per_rad = 0.0
         before = score(env, normal, seeds, f"{name}/normal")
+        env.wrist_cost_per_cm, env.joint_cost_per_rad = reduced_costs
         after = score(env, reduced_action, seeds, f"{name}/reduced")
         comparison = benchmark_result(before, after)
         evaluation[name] = {"normal": before, "reduced": after, "comparison": comparison}
