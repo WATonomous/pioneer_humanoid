@@ -5,6 +5,9 @@ import math
 
 MAX_SUCCESS_MOTION_COST = 0.25
 TRAVEL_METRICS = ("wrist_travel_cm", "joint_travel_rad")
+BENCHMARK_MIN_SUCCESS_RATE = 0.20
+BENCHMARK_DEVELOPMENT_TRIALS = 24
+BENCHMARK_EVALUATION_TRIALS = 40
 
 
 def success_motion_cost(weighted_travel: float) -> float:
@@ -48,6 +51,29 @@ def passes_gate(comparison, *, select_for_motion: bool):
         return True
     return (all(row["candidate"] <= row["reference"] for row in travel.values())
             and any(row["candidate"] < row["reference"] for row in travel.values()))
+
+
+def benchmark_result(reference, candidate):
+    """Apply the success floor and strict paired travel criteria to a benchmark suite."""
+    if not reference["trials"]:
+        raise ValueError("The benchmark requires at least one paired trial.")
+    comparison = compare_trials(reference, candidate)
+    accuracy = {
+        label: sum(row["success"] for row in result["trials"]) / len(result["trials"])
+        for label, result in (("normal", reference), ("reduced", candidate))
+    }
+    travel = comparison["mean_travel"]
+    passed = (min(accuracy.values()) >= BENCHMARK_MIN_SUCCESS_RATE
+              and travel is not None and passes_gate(comparison, select_for_motion=True))
+    return {**comparison, "accuracy": accuracy, "passed": passed}
+
+
+def benchmark_motion_key(comparison):
+    """Rank eligible policies by mean relative wrist and joint travel on normal-policy successes."""
+    return math.fsum(
+        row["candidate"] / row["reference"] if row["reference"] > 0 else 1.0
+        for row in comparison["mean_travel"].values()
+    )
 
 
 def prefer_checkpoint(candidate, incumbent, *, optimize_motion: bool):

@@ -1,6 +1,8 @@
 import unittest
 
-from humanoid_robot_learning.sim.residual_selection import MAX_SUCCESS_MOTION_COST, compare_trials, passes_gate, success_motion_cost
+from humanoid_robot_learning.sim.residual_selection import (
+    MAX_SUCCESS_MOTION_COST, benchmark_result, compare_trials, passes_gate, success_motion_cost,
+)
 
 
 def score(*trials):
@@ -44,6 +46,27 @@ class MotionGateTests(unittest.TestCase):
     def test_unpaired_layouts_are_rejected(self):
         with self.assertRaises(ValueError):
             compare_trials(score((10, True, 20, 2)), score((11, True, 20, 2)))
+
+    def test_benchmark_requires_both_policies_to_reach_the_floor(self):
+        failed = [(seed, False, 100, 10) for seed in range(1, 6)]
+        baseline = score((0, True, 30, 3), *failed)
+        candidate = score((0, True, 20, 2), (1, True, 50, 5), *failed[1:])
+        comparison = benchmark_result(baseline, candidate)
+        self.assertEqual(comparison["regressions"], [])
+        self.assertFalse(comparison["passed"])
+
+        baseline = score((0, True, 30, 3), *failed[:-1])
+        candidate = score((0, True, 20, 2), *failed[:-1])
+        comparison = benchmark_result(baseline, candidate)
+        self.assertEqual(comparison["accuracy"], {"normal": 0.20, "reduced": 0.20})
+        self.assertTrue(comparison["passed"])
+
+    def test_benchmark_rejects_equal_travel_and_success_swaps_at_the_floor(self):
+        failed = [(seed, False, 100, 10) for seed in range(2, 5)]
+        baseline = score((0, True, 30, 3), (1, False, 100, 10), *failed)
+        candidate = score((0, False, 100, 10), (1, True, 20, 2), *failed)
+        self.assertFalse(benchmark_result(baseline, baseline)["passed"])
+        self.assertFalse(benchmark_result(baseline, candidate)["passed"])
 
     def test_success_deduction_distinguishes_travel_above_old_cap(self):
         self.assertEqual(success_motion_cost(0), 0)

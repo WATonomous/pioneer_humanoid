@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+from functools import partial
 from pathlib import Path
 
 import gymnasium as gym
@@ -11,9 +12,12 @@ import numpy as np
 import torch
 from humanoid_mujoco_scenes import list_scenes, scene_success
 from humanoid_robot_learning.recording.schema import ARM_SETS
-from humanoid_robot_learning.sim.evaluate import ACTION_DIM, CONTROL_DT, HOLD_S, SceneEnv, SeededNoise, load_policy, training_task, wilson
+from humanoid_robot_learning.sim.evaluate import (
+    ACTION_DIM, CONTROL_DT, HOLD_S, SceneEnv, SeededNoise, _queued_actions, load_policy, training_task, wilson,
+)
 from humanoid_robot_learning.sim.residual_selection import (
-    MAX_SUCCESS_MOTION_COST, compare_trials, passes_gate, prefer_checkpoint, success_motion_cost,
+    BENCHMARK_DEVELOPMENT_TRIALS, BENCHMARK_EVALUATION_TRIALS, BENCHMARK_MIN_SUCCESS_RATE, MAX_SUCCESS_MOTION_COST,
+    benchmark_motion_key, benchmark_result, compare_trials, passes_gate, prefer_checkpoint, success_motion_cost,
 )
 from pioneer_humanoid.arm_8dof_params import LEFT_EE_BODY, RIGHT_EE_BODY
 from stable_baselines3 import PPO
@@ -54,6 +58,9 @@ class ResidualEnv(gym.Env):
         self.policy = SeededNoise(policy.requires_grad_(False))
         self.use_act_queue = (cfg.type == "act" and cfg.temporal_ensemble_coeff is None
                               and not getattr(cfg, "use_relative_actions", False))
+        self.use_pi05_queue = (cfg.type == "pi05" and not getattr(cfg, "use_visual_memory", False)
+                               and not getattr(cfg, "use_proprioceptive_memory", False)
+                               and not getattr(getattr(cfg, "rtc_config", None), "enabled", False))
         self.task_override = task
         self.dataset_task = training_task(policy_path) if task is None and cfg.type != "act" else None
 
@@ -76,6 +83,9 @@ class ResidualEnv(gym.Env):
         # Absolute ACT chunks can reuse queued actions without rendering another frame.
         if self.use_act_queue and self.policy._action_queue:
             action = self.post(self.policy._action_queue.popleft())
+        elif self.use_pi05_queue and _queued_actions(self.policy):
+            # The postprocessor still uses the relative-action anchor captured at replanning.
+            action = self.post(self.policy.select_action({}))
         else:
             task = self.task_override or self.instruction or self.dataset_task
             action = predict_action(self.scene.observe(), self.policy, self.device, self.pre, self.post, False, task=task)
@@ -162,8 +172,9 @@ class ResidualEnv(gym.Env):
 
 def trial(env, model, seed):
     obs, _ = env.reset(options={"layout_seed": seed})
+    predict = partial(deterministic_action, model) if hasattr(model, "predict") else model
     while True:
-        action = np.zeros(env.action_space.shape, dtype=np.float32) if model is None else model.predict(obs, deterministic=True)[0]
+        action = np.zeros(env.action_space.shape, dtype=np.float32) if predict is None else predict(obs)
         obs, _, done, truncated, info = env.step(action)
         if done or truncated:
             return {"seed": seed, "success": info.pop("is_success"), **info, **env.offsets}
@@ -180,6 +191,142 @@ def score(env, model, seeds, label):
     return {"successes": successes, "trial_count": len(rows), "wilson_95": wilson(successes, len(rows)), "trials": rows}
 
 
+def deterministic_action(model, observation):
+    return model.predict(observation, deterministic=True)[0]
+
+
+def blended_action(normal, reduced, gain, observation):
+    reduced_action = deterministic_action(reduced, observation)
+    if gain == 1:
+        return reduced_action
+    normal_action = deterministic_action(normal, observation)
+    return normal_action + gain * (reduced_action - normal_action)
+
+
+def reduced_controller(env, normal, reduced, gain, reversal_damping):
+    predict = partial(blended_action, normal, reduced, gain)
+    if reversal_damping == 0:
+        return predict
+
+    previous = previous_delta = None
+
+    def damped_action(observation):
+        nonlocal previous, previous_delta
+        action = predict(observation)
+        target = env.base_action + action * env.residual_limit
+        delta = target - previous if env.steps else np.zeros_like(target)
+        if env.steps >= 2:
+            # Attenuate alternating joint target changes while keeping the gripper command.
+            reversal = previous_delta * delta < 0
+            reversal[ACTION_DIM - 1::ACTION_DIM] = False
+            action -= reversal_damping * np.where(reversal, delta, 0) / env.residual_limit
+        previous, previous_delta = target, delta
+        return action
+
+    return damped_action
+
+
+def new_ppo(env, task_config, *, motion=False):
+    model = PPO("MlpPolicy", env, n_steps=ROLLOUT_STEPS, batch_size=128, n_epochs=5,
+                learning_rate=1e-4 if motion else 3e-4, target_kl=0.02 if motion else None,
+                gamma=0.99, seed=90210, device="cpu", verbose=1,
+                policy_kwargs={"net_arch": [64, 64], "log_std_init": -1.25})
+    # Begin at zero deterministic correction while keeping stochastic exploration available.
+    torch.nn.init.zeros_(model.policy.action_net.weight)
+    torch.nn.init.zeros_(model.policy.action_net.bias)
+    model.residual_task = task_config
+    return model
+
+
+def train_checkpoints(model, horizon, save_every, output, checkpoint_prefix="residual"):
+    checkpoints = []
+    for start in range(0, horizon, save_every):
+        model.learn(min(save_every, horizon - start), reset_num_timesteps=False)
+        path = output / f"{checkpoint_prefix}-{model.num_timesteps}.zip"
+        model.save(path)
+        checkpoints.append(path)
+        print(f"Saved {path}", flush=True)
+    return checkpoints
+
+
+def train_benchmark_pair(env, args, task_config, development_seeds, evaluation_suites, motion_costs):
+    """Train a success-only reference and fine-tune it for reduced travel."""
+    normal = new_ppo(env, task_config)
+    normal_checkpoints = train_checkpoints(normal, args.steps, args.save_every, args.output, "normal")
+    normal_development = {}
+    for path in normal_checkpoints:
+        model = PPO.load(path, device="cpu")
+        normal_development[path.name] = score(env, model, development_seeds, f"development/{path.stem}")
+    normal_path = max(normal_checkpoints, key=lambda path: normal_development[path.name]["successes"])
+    normal = PPO.load(normal_path, device="cpu")
+    reference = normal_development[normal_path.name]
+
+    # Calibrate the default deduction to the typical successful path in this scene.
+    env.wrist_cost_per_cm = motion_costs["wrist_cost_per_cm"]
+    env.joint_cost_per_rad = motion_costs["joint_cost_per_rad"]
+    costs = [
+        env.wrist_cost_per_cm * row["wrist_travel_cm"] + env.joint_cost_per_rad * row["joint_travel_rad"]
+        for row in reference["trials"] if row["success"]
+    ]
+    if args.wrist_cost_per_cm is None and args.joint_cost_per_rad is None and costs:
+        median_cost = float(np.median(costs))
+        if median_cost > 0:
+            scale = 0.15 / median_cost
+            env.wrist_cost_per_cm *= scale
+            env.joint_cost_per_rad *= scale
+    print(f"Normal checkpoint {normal_path.name}. Reduced reward weights "
+          f"{env.wrist_cost_per_cm:.6g} per wrist cm and {env.joint_cost_per_rad:.6g} per joint rad.", flush=True)
+
+    reduced = new_ppo(env, task_config, motion=True)
+    reduced.policy.load_state_dict(normal.policy.state_dict())
+    with torch.no_grad():
+        reduced.policy.log_std.clamp_(max=-2.25)
+    reduced_checkpoints = train_checkpoints(reduced, args.steps, args.save_every, args.output, "reduced")
+    reduced_development = {}
+    selected = None
+    best_key = None
+    for path in reduced_checkpoints:
+        model = PPO.load(path, device="cpu")
+        for gain in (1.0, 0.5, 0.25, 0.125):
+            action = reduced_controller(env, normal, model, gain, args.motion_reversal_damping)
+            label = f"{path.stem}/gain-{gain:g}"
+            result = score(env, action, development_seeds, f"development/{label}")
+            comparison = benchmark_result(reference, result)
+            reduced_development[label] = {"result": result, "comparison": comparison}
+            # Always evaluate a candidate on held-out starts, including when development fails.
+            # Failed development candidates remain diagnostics and cannot pass the benchmark.
+            if comparison["passed"]:
+                key = (0, benchmark_motion_key(comparison), -result["successes"])
+            else:
+                key = (1, len(comparison["regressions"]), -result["successes"])
+            if best_key is None or key < best_key:
+                best_key = key
+                selected = path, gain, comparison["passed"]
+
+    path, gain, passed_development = selected
+    reduced_action = reduced_controller(env, normal, PPO.load(path, device="cpu"), gain, args.motion_reversal_damping)
+    selected_reduced = {"checkpoint": path.name, "gain": gain, "reversal_damping": args.motion_reversal_damping,
+                        "passed_development": passed_development}
+
+    evaluation = {}
+    for name, seeds in evaluation_suites.items():
+        before = score(env, normal, seeds, f"{name}/normal")
+        after = score(env, reduced_action, seeds, f"{name}/reduced")
+        comparison = benchmark_result(before, after)
+        evaluation[name] = {"normal": before, "reduced": after, "comparison": comparison}
+
+    return {
+        **task_config, "base_checkpoint": args.policy, "policy_type": env.policy.config.type,
+        "fps": args.fps, "max_seconds": args.max_seconds, "arm_jitter_deg": args.arm_jitter_deg,
+        "minimum_success_rate": BENCHMARK_MIN_SUCCESS_RATE,
+        "motion_costs": {"wrist_cost_per_cm": env.wrist_cost_per_cm, "joint_cost_per_rad": env.joint_cost_per_rad},
+        "normal_checkpoint": normal_path.name, "selected_reduced": selected_reduced,
+        "normal_development": normal_development, "reduced_development": reduced_development,
+        "evaluation": evaluation,
+        "passed": passed_development and all(suite["comparison"]["passed"] for suite in evaluation.values()),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scene", default=DEFAULT_SCENE, choices=[name for name in list_scenes() if scene_success(name) is not None])
@@ -193,9 +340,14 @@ def main():
     parser.add_argument("--arm-jitter-deg", type=float, default=0.0, help="Maximum starting joint offset in randomized layouts")
     parser.add_argument("--reference-seed", type=int, default=0, help="Layout seed for the zero-correction reference (default: 0)")
     parser.add_argument("--require-reference-success", action="store_true", help="Stop if the zero-correction reference fails the task")
-    parser.add_argument("--development-seed", type=int, default=4000, help="First of 12 checkpoint selection layouts")
+    parser.add_argument("--development-seed", type=int, default=4000,
+                        help="First checkpoint selection layout (12 layouts, or 24 with --benchmark-pair)")
     parser.add_argument("--eval-seed", type=int, default=2026, help="First of 40 matched evaluation layouts")
     parser.add_argument("--fresh-seed", type=int, default=8000, help="First of 40 additional evaluation layouts")
+    parser.add_argument("--benchmark-pair", action="store_true",
+                        help="Train normal and reduced-motion residuals on π0.5 and verify the 20%% benchmark floor")
+    parser.add_argument("--motion-reversal-damping", type=float, default=0.0,
+                        help="Fraction of alternating arm target changes to damp in the reduced benchmark policy")
     parser.add_argument("--steps", type=int, default=24576, help="Training steps to run, including when fine-tuning")
     parser.add_argument("--save-every", type=int, default=8192)
     parser.add_argument("--optimize-motion", nargs="?", const="selection", default="off",
@@ -203,10 +355,10 @@ def main():
                         help="Use motion in checkpoint selection, the PPO reward, or both. "
                              "Motion modes protect frozen-policy successes on paired layouts. "
                              "With no value, use selection. With the flag omitted, use success only.")
-    parser.add_argument("--wrist-cost-per-cm", type=float, default=WRIST_COST_PER_CM,
-                        help="Reward-mode wrist weight before smoothly bounding the deduction (default: %(default)s)")
-    parser.add_argument("--joint-cost-per-rad", type=float, default=JOINT_COST_PER_RAD,
-                        help="Reward-mode joint weight before smoothly bounding the deduction (default: %(default)s)")
+    parser.add_argument("--wrist-cost-per-cm", type=float,
+                        help=f"Reward-mode wrist weight before smoothly bounding the deduction (default: {WRIST_COST_PER_CM})")
+    parser.add_argument("--joint-cost-per-rad", type=float,
+                        help=f"Reward-mode joint weight before smoothly bounding the deduction (default: {JOINT_COST_PER_RAD})")
     parser.add_argument("--resume-from", type=Path, help="Saved PPO checkpoint to fine-tune for --steps additional steps")
     parser.add_argument("--smoke", action="store_true", help="Run environment checks and one PPO update")
     args = parser.parse_args()
@@ -219,18 +371,32 @@ def main():
         parser.error("--arm-jitter-deg must be finite and nonnegative")
     if args.reference_seed < 0:
         parser.error("--reference-seed must be nonnegative")
-    development_seeds = range(args.development_seed, args.development_seed + 12)
-    evaluation_suites = {"matched": range(args.eval_seed, args.eval_seed + 40), "fresh": range(args.fresh_seed, args.fresh_seed + 40)}
+    development_count = BENCHMARK_DEVELOPMENT_TRIALS if args.benchmark_pair else 12
+    development_seeds = range(args.development_seed, args.development_seed + development_count)
+    evaluation_suites = {
+        name: range(first, first + BENCHMARK_EVALUATION_TRIALS)
+        for name, first in (("matched", args.eval_seed), ("fresh", args.fresh_seed))
+    }
     splits = (development_seeds, *evaluation_suites.values())
     if any(split.start < 0 for split in splits) or len(set().union(*splits)) != sum(map(len, splits)):
         parser.error("Development and evaluation layout seed ranges must be nonnegative and disjoint")
     if min(args.steps, args.save_every) < ROLLOUT_STEPS or args.steps % ROLLOUT_STEPS or args.save_every % ROLLOUT_STEPS:
         parser.error(f"step counts must be positive multiples of {ROLLOUT_STEPS}")
-    motion_costs = {"wrist_cost_per_cm": args.wrist_cost_per_cm, "joint_cost_per_rad": args.joint_cost_per_rad}
+    motion_costs = {
+        "wrist_cost_per_cm": WRIST_COST_PER_CM if args.wrist_cost_per_cm is None else args.wrist_cost_per_cm,
+        "joint_cost_per_rad": JOINT_COST_PER_RAD if args.joint_cost_per_rad is None else args.joint_cost_per_rad,
+    }
     if any(not math.isfinite(cost) or cost < 0 for cost in motion_costs.values()):
         parser.error("motion costs must be finite and nonnegative")
-    if args.optimize_motion not in ("reward", "both"):
-        motion_costs = dict.fromkeys(motion_costs, 0.0)
+    if args.benchmark_pair and (args.resume_from is not None or args.optimize_motion != "off"):
+        parser.error("--benchmark-pair trains both modes and cannot be combined with --resume-from or --optimize-motion")
+    if not 0 <= args.motion_reversal_damping <= 1 or (args.motion_reversal_damping and not args.benchmark_pair):
+        parser.error("--motion-reversal-damping must be in [0, 1] and requires --benchmark-pair")
+    if args.benchmark_pair and any(split.stop > 100_000 for split in splits):
+        parser.error("Benchmark layout seeds must be below 100000 to keep them disjoint from PPO training layouts")
+    if args.benchmark_pair and not args.smoke and (args.output / "benchmark.json").exists():
+        parser.error("Use a new output directory for another benchmark run")
+    initial_costs = motion_costs if args.optimize_motion in ("reward", "both") else dict.fromkeys(motion_costs, 0.0)
     guard_success = args.optimize_motion != "off"
     select_for_motion = args.optimize_motion in ("selection", "both")
     if args.resume_from is not None:
@@ -242,25 +408,30 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     task_config = {"scene": args.scene, "arms": args.arms, "task": args.task}
     env = ResidualEnv(args.policy, args.device, fps=args.fps, max_seconds=max_seconds,
-                      arm_jitter_deg=args.arm_jitter_deg, **task_config, **motion_costs)
+                      arm_jitter_deg=args.arm_jitter_deg, **task_config, **initial_costs)
     print(f"Scene: {args.scene}. Arms: {args.arms}. Frozen policy: {env.policy.config.type}", flush=True)
-    print(f"Motion optimization: {args.optimize_motion}. Reward costs: {motion_costs}", flush=True)
+    print(f"Motion optimization: {'paired benchmark' if args.benchmark_pair else args.optimize_motion}. "
+          f"Initial reward costs: {initial_costs}", flush=True)
     try:
-        reference = trial(env, None, args.reference_seed)
-        print(f"Zero-correction reference: {reference}", flush=True)
-        if args.require_reference_success and not reference["success"]:
-            raise RuntimeError("The frozen policy failed on the reference layout")
+        if args.benchmark_pair and env.policy.config.type != "pi05":
+            parser.error("--benchmark-pair requires a π0.5 checkpoint")
+        if not args.benchmark_pair or args.smoke or args.require_reference_success:
+            reference = trial(env, None, args.reference_seed)
+            print(f"Zero-correction reference: {reference}", flush=True)
+            if args.require_reference_success and not reference["success"]:
+                raise RuntimeError("The frozen policy failed on the reference layout")
+        if args.benchmark_pair and not args.smoke:
+            report = train_benchmark_pair(env, args, task_config, development_seeds, evaluation_suites, motion_costs)
+            pending = args.output / "benchmark.json.tmp"
+            pending.write_text(json.dumps(report, indent=2) + "\n")
+            pending.replace(args.output / "benchmark.json")
+            print(f"Paired benchmark passed: {report['passed']}", flush=True)
+            return 0 if report["passed"] else 1
         if args.smoke:
             check_env(env, warn=True, skip_render_check=True)
         checkpoints = []
         if args.resume_from is None:
-            model = PPO("MlpPolicy", env, n_steps=ROLLOUT_STEPS, batch_size=128, n_epochs=5,
-                        learning_rate=3e-4, gamma=0.99, seed=90210, device="cpu", verbose=1,
-                        policy_kwargs={"net_arch": [64, 64], "log_std_init": -1.25})
-            # Begin at zero deterministic correction while keeping stochastic exploration available.
-            torch.nn.init.zeros_(model.policy.action_net.weight)
-            torch.nn.init.zeros_(model.policy.action_net.bias)
-            model.residual_task = task_config
+            model = new_ppo(env, task_config)
         else:
             model = PPO.load(args.resume_from, env=env, device="cpu")
             if getattr(model, "residual_task", None) != task_config:
@@ -272,13 +443,7 @@ def main():
                 checkpoints.append(path)
 
         horizon = ROLLOUT_STEPS if args.smoke else args.steps
-        for start in range(0, horizon, args.save_every):
-            end = min(horizon, start + args.save_every)
-            model.learn(end - start, reset_num_timesteps=False)
-            path = args.output / f"residual-{model.num_timesteps}.zip"
-            model.save(path)
-            checkpoints.append(path)
-            print(f"Saved {path}", flush=True)
+        checkpoints.extend(train_checkpoints(model, horizon, args.save_every, args.output))
         if args.smoke:
             reload = PPO.load(checkpoints[0], device="cpu")
             print(f"Reloaded trained rollout: {trial(env, reload, development_seeds.start)}", flush=True)
@@ -306,7 +471,7 @@ def main():
         print(f"Development selection: {selected_residual or 'frozen policy'}", flush=True)
         report = {**task_config, "base_checkpoint": args.policy, "policy_type": env.policy.config.type,
                   "fps": args.fps, "max_seconds": max_seconds, "arm_jitter_deg": args.arm_jitter_deg,
-                  "optimize_motion": args.optimize_motion, "motion_costs": motion_costs,
+                  "optimize_motion": args.optimize_motion, "motion_costs": initial_costs,
                   "resume_from": str(args.resume_from.resolve()) if args.resume_from is not None else None,
                   "selected_residual": selected_residual, "reference": reference,
                   "success_bonus": SUCCESS_BONUS, "max_success_motion_cost": MAX_SUCCESS_MOTION_COST,
@@ -330,4 +495,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

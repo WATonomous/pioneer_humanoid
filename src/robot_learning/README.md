@@ -106,6 +106,23 @@ python -m humanoid_robot_learning.sim.evaluate --scene peg_insert --policy <run>
   --episodes 40 --seed 1000 --video_dir eval_videos
 ```
 
+### Paired π0.5 motion benchmark
+
+Use a task-trained π0.5 checkpoint with the scene's arm layout, camera names and control rate. The benchmark trains a success-only PPO residual on the frozen π0.5 policy, then fine-tunes a copy with a wrist and joint travel penalty. By default it scales the penalty using successful development rollouts in that scene. It selects the reduced residual and its blend with the normal residual on 24 development starts. Use `--motion-reversal-damping` to attenuate alternating arm commands in the reduced policy while preserving its gripper command.
+
+```bash
+sbatch --time=08:00:00 src/robot_learning/scripts/train_watcloud_residual_ppo.slurm "$checkpoint" \
+  --scene peg_insert --arms left --benchmark-pair
+```
+
+Both policies must reach 20% success on each of two held-out suites with 40 matched starts each. Every normal-policy success must be preserved. On those successful starts, at least one mean travel metric must decrease and neither may increase. The result records both trained checkpoints, the blend, and the outcomes by seed, including when the trainer exits with a failed benchmark.
+
+Run the job for every scored scene, then pass all nine `benchmark.json` files to the suite checker. It recomputes the comparisons and exits with status 1 if any scene is missing or fails.
+
+```bash
+python src/robot_learning/scripts/check_pi05_motion_benchmark.py <reports>/*/benchmark.json
+```
+
 ### Residual PPO in MuJoCo
 
 Run the trainer on any registered scene with a success or progress hook. Match the scene and arm layout to the frozen LeRobot checkpoint. The trainer learns a bounded correction to each command and uses scene progress when available. Use `--task` to override a language-conditioned checkpoint’s task instruction.
