@@ -51,6 +51,7 @@ class ResidualEnv(gym.Env):
         self.fps = fps
         self.max_steps = round(fps * max_seconds)
         self.ctrl_steps = round(1 / (fps * CONTROL_DT))
+        self.hold_steps = math.ceil(HOLD_S * self.fps)
         self.arm_jitter_deg = arm_jitter_deg
 
         policy, self.pre, self.post = load_policy(policy_path, str(self.device))
@@ -130,7 +131,7 @@ class ResidualEnv(gym.Env):
             layout = int(self.np_random.integers(100_000, 2**31))
         self.scene.reset(layout)
         self.offsets = self._perturb_arm(layout) if self.arm_jitter_deg else {}
-        self.steps, self.held = 0, 0.0
+        self.steps, self.held_steps = 0, 0
         self.progress, self.instruction = self._read_progress()
         self.best_progress = self.progress
         self.previous_wrist = self.scene.data.xpos[self.wrists]
@@ -153,8 +154,8 @@ class ResidualEnv(gym.Env):
         self.joint_travel_rad += float(np.abs(joints - self.previous_joints).sum())
         self.previous_wrist = wrist
         self.previous_joints = joints
-        self.held = self.held + 1 / self.fps if self.scene.success(self.scene.model, data) else 0.0
-        success = self.held >= HOLD_S
+        self.held_steps = self.held_steps + 1 if self.scene.success(self.scene.model, data) else 0
+        success = self.held_steps >= self.hold_steps
         truncated = not success and self.steps >= self.max_steps
 
         self.progress, self.instruction = self._read_progress()

@@ -224,9 +224,12 @@ def main() -> None:
     p.add_argument("--video_dir", default=None, help="write an mp4 per episode (cameras side by side)")
     args = p.parse_args()
 
+    if args.fps <= 0:
+        p.error("--fps must be positive")
     control_steps = round(1 / (args.fps * CONTROL_DT))
     if abs(control_steps * args.fps * CONTROL_DT - 1) > 1e-9:
         p.error(f"--fps {args.fps} must divide {1 / CONTROL_DT:g} Hz")
+    hold_steps = math.ceil(HOLD_S * args.fps)
     policy, pre, post = load_policy(args.policy, args.device)
     cameras = {key.removeprefix("observation.images."): tuple(ft.shape[1:]) for key, ft in policy.config.image_features.items()}
     action_dim = int(policy.config.output_features["action"].shape[0])
@@ -246,15 +249,15 @@ def main() -> None:
         seed = args.seed + i
         env.reset(seed)
         policy.reset(seed)
-        frames, held, ok = [], 0.0, False
+        frames, held_steps, ok = [], 0, False
         for _ in range(int(args.max_s * args.fps)):
             obs = env.observe()
             if args.video_dir:
                 frames.append(np.concatenate([obs[f"observation.images.{c}"] for c in cameras], axis=1))
             action = predict_action(obs, policy, torch.device(args.device), pre, post, use_amp=False, task=env.instruction() or task)
             env.step(action.reshape(-1).cpu().numpy(), control_steps)
-            held = held + 1 / args.fps if env.success(env.model, env.data) else 0.0
-            if held >= HOLD_S:
+            held_steps = held_steps + 1 if env.success(env.model, env.data) else 0
+            if held_steps >= hold_steps:
                 ok = True
                 break
         successes += ok
