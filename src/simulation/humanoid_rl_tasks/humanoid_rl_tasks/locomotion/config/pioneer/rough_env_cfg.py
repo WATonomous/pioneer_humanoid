@@ -59,6 +59,10 @@ class PioneerLegOnlyRoughEnvCfg(PioneerLegOnlyFlatEnvCfg):
             mesh_prim_paths=["/World/ground"],
         )
         self.curriculum.terrain_levels = CurrTerm(func=mdp.terrain_levels_vel)
+        # the flat task keeps base linear velocity for the critic alone; uneven ground still gives it to the policy, with
+        # no separate critic, so its tasks and trained checkpoints are unchanged (50 inputs)
+        self.observations.policy.base_lin_vel = self.observations.critic.base_lin_vel
+        self.observations.critic = None
         self.rewards.base_height.params["sensor_cfg"] = SceneEntityCfg("height_scanner")
         # on rough ground stepping in place was safer than walking slowly (0.3 m/s asked -> 0.04 done): make tracking count
         self.rewards.track_lin_vel_xy_exp.weight = 1.5

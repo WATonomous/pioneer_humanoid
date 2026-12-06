@@ -1,4 +1,5 @@
 """Pioneer leg-only and whole-body humanoids, flat-ground velocity tracking with a gait clock."""
+import copy
 import os
 
 import isaaclab.sim as sim_utils
@@ -135,6 +136,14 @@ class PioneerLegOnlyFlatEnvCfg(LocomotionVelocityRoughEnvCfg):
             params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "armature_distribution_params": (0.5, 2.0), "operation": "scale"},
         )
 
+        # the policy sees only what the real robot measures. No sensor gives the base's linear velocity (an IMU measures
+        # rotation rate and gravity, not velocity), so it goes to the critic alone, which runs only in training: the critic
+        # is the policy's observations without noise, base linear velocity included (rsl_rl gives its critic an env group
+        # named "critic" when there is one)
+        self.observations.critic = copy.deepcopy(self.observations.policy)
+        self.observations.critic.enable_corruption = False
+        self.observations.policy.base_lin_vel = None
+
 
 def _play(cfg) -> None:
     """One robot's worth of play settings: no noise or pushes, walking straight ahead past a side camera."""
@@ -202,8 +211,9 @@ class PioneerWholeBodyFlatEnvCfg(PioneerLegOnlyFlatEnvCfg):
         self.actions.joint_pos.joint_names = LEG_ORDER
         self.actions.joint_pos.preserve_order = True
         self.actions.arm_swing = ArmSwingActionCfg()
-        self.observations.policy.joint_pos.params["asset_cfg"] = legs
-        self.observations.policy.joint_vel.params["asset_cfg"] = legs
+        for group in (self.observations.policy, self.observations.critic):
+            group.joint_pos.params["asset_cfg"] = legs
+            group.joint_vel.params["asset_cfg"] = legs
 
 
 @configclass

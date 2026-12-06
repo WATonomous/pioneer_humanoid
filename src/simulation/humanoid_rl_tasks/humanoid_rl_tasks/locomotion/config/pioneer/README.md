@@ -32,6 +32,9 @@ rl-play --task=Isaac-Locomotion-Flat-PioneerLegOnly-Play-v0 --num_envs 1 --video
 rl-play --task=Isaac-Locomotion-Flat-PioneerWholeBody-Play-v0 --num_envs 1 --video --checkpoint models/pioneer_whole_body_flat/model_2299.pt
 ```
 
+These two checkpoints were trained when the policy also saw base linear velocity (50 inputs), so they no longer load
+in the flat tasks: retrain, or play them from the commit before the change. `sim2sim_mujoco.py` runs both kinds.
+
 A whole-body run can start from a leg-only checkpoint (same observations and actions): `--resume True --load_run <run> --checkpoint <ckpt>`.
 
 ## Rewards
@@ -163,9 +166,11 @@ footholds.
 
 ## Policy interface (for deployment)
 
-50 Hz. Observation (50): base linear velocity of the base's centre of mass and angular velocity, both in the base frame
-(3 + 3), projected gravity (3), command vx, vy, wz (3), joint positions minus default (12), joint velocities (12), last
-action (12), gait clock sin, cos of 2π·(t mod 1 s) (2). Action (12): joint target = default + 0.25 · action. Joint order:
+50 Hz. Observation (47): base angular velocity in the base frame (3), projected gravity (3), command vx, vy, wz (3), joint
+positions minus default (12), joint velocities (12), last action (12), gait clock sin, cos of 2π·(t mod 1 s) (2). All of
+it comes from the IMU and the joint encoders. The base's linear velocity, which no sensor measures, goes to the critic only
+(training only); the uneven-ground tasks still give it to the policy too (50 inputs, it first). Action (12): joint
+target = default + 0.25 · action. Joint order:
 `Hip_F_L Hip_F_R Hip_A_L Hip_A_R Hip_R_L Hip_R_R Knee_L Knee_R Ankle_P_L Ankle_P_R Ankle_R_L Ankle_R_R`. Default pose:
 Hip_F 0.25, Knee -0.5, Ankle_P -0.25 rad, the rest 0. PD gains: Hip_F/Knee 200, Hip_A/Hip_R 150, ankles 40; damping 5
 (ankles 2).
