@@ -113,6 +113,8 @@ Use a task-trained π0.5 checkpoint with the scene's arm layout, camera names an
 Use `--motion-dense-fraction` to charge some of the travel penalty on the steps where the arm moves. Use `--motion-reversal-damping` to attenuate alternating arm commands in the reduced policy while preserving its gripper command.
 To retune the reduced policy, use `--benchmark-normal-run <previous-output>` with the same frozen checkpoint and simulator settings. The trainer copies the trained normal checkpoint into the new output, scores it on development starts, and trains a new reduced checkpoint. Use `--motion-gains` to test smaller corrections and new held-out seeds when outcomes from earlier evaluations informed the retune.
 
+To tune blend or reversal damping with both sets of weights already trained, use `--benchmark-rescore-run <previous-output>` with a complete benchmark report. The trainer reuses the normal and reduced checkpoints and their original reward settings. Set `--eval-seed` and `--fresh-seed` to ranges that have not appeared in the run's earlier evaluations.
+
 ```bash
 sbatch --time=08:00:00 src/robot_learning/scripts/train_watcloud_residual_ppo.slurm "$checkpoint" \
   --scene peg_insert --arms left --benchmark-pair

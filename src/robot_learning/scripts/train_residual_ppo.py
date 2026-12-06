@@ -271,21 +271,25 @@ def frozen_policy_fingerprint(path):
     return digest.hexdigest()
 
 
+def same_benchmark_configuration(source, configuration):
+    fingerprint = configuration["base_checkpoint_fingerprint"]
+    return (Path(source["base_checkpoint"]).resolve() == Path(configuration["base_checkpoint"])
+            and all(source[key] == configuration[key] for key in (*BENCHMARK_CONFIG_KEYS, "policy_type"))
+            and source.get("base_checkpoint_fingerprint", fingerprint) == fingerprint)
+
+
 def benchmark_normal(env, args, task_config, configuration, development_seeds, evaluation_suites):
     selection_seeds = set(development_seeds)
-    if args.benchmark_normal_run is None:
+    prior_run = args.benchmark_rescore_run or args.benchmark_normal_run
+    if prior_run is None:
         model = new_ppo(env, task_config)
         normal_checkpoints = train_checkpoints(model, args.steps, args.save_every, args.output, "normal")
     else:
-        source_report = args.benchmark_normal_run / "normal.json"
-        if not source_report.exists():
-            source_report = args.benchmark_normal_run / "benchmark.json"
+        source_report = prior_run / "normal.json"
+        if args.benchmark_rescore_run is not None or not source_report.exists():
+            source_report = prior_run / "benchmark.json"
         source = json.loads(source_report.read_text())
-        if (source["policy_type"] != env.policy.config.type
-                or Path(source["base_checkpoint"]).resolve() != Path(args.policy).resolve()
-                or any(source[key] != configuration[key] for key in BENCHMARK_CONFIG_KEYS)
-                or ("base_checkpoint_fingerprint" in source
-                    and source["base_checkpoint_fingerprint"] != configuration["base_checkpoint_fingerprint"])):
+        if not same_benchmark_configuration(source, configuration):
             raise ValueError("The normal run must use the same frozen checkpoint and benchmark configuration.")
         name = source["normal_checkpoint"]
         if Path(name).name != name or Path(name).suffix != ".zip":
@@ -294,7 +298,7 @@ def benchmark_normal(env, args, task_config, configuration, development_seeds, e
         selection_seeds.update(row["seed"] for row in source["normal_development"][name]["trials"])
         if any(selection_seeds.intersection(seeds) for seeds in evaluation_suites.values()):
             raise ValueError("Held-out layouts overlap the earlier normal checkpoint selection.")
-        checkpoint = args.benchmark_normal_run / name
+        checkpoint = prior_run / name
         copied = args.output / checkpoint.name
         copy2(checkpoint, copied)
         normal_checkpoints = [copied]
@@ -311,17 +315,7 @@ def benchmark_normal(env, args, task_config, configuration, development_seeds, e
     return PPO.load(normal_path, device="cpu"), report
 
 
-def train_benchmark_pair(env, args, task_config, development_seeds, evaluation_suites, motion_costs):
-    """Train a success-only reference and fine-tune it for reduced travel."""
-    configuration = {
-        **task_config, "base_checkpoint": str(Path(args.policy).resolve()), "policy_type": env.policy.config.type,
-        "base_checkpoint_fingerprint": frozen_policy_fingerprint(args.policy),
-        "fps": args.fps, "max_seconds": args.max_seconds, "arm_jitter_deg": args.arm_jitter_deg,
-    }
-    normal, normal_report = benchmark_normal(env, args, task_config, configuration, development_seeds, evaluation_suites)
-    normal_path = normal_report["normal_checkpoint"]
-    reference = normal_report["normal_development"][normal_path]
-
+def train_benchmark_reduced(env, args, task_config, normal, reference, motion_costs):
     # Calibrate the default deduction to the typical successful path in this scene.
     env.wrist_cost_per_cm = motion_costs["wrist_cost_per_cm"]
     env.joint_cost_per_rad = motion_costs["joint_cost_per_rad"]
@@ -336,14 +330,60 @@ def train_benchmark_pair(env, args, task_config, development_seeds, evaluation_s
             scale = 0.15 / median_cost
             env.wrist_cost_per_cm *= scale
             env.joint_cost_per_rad *= scale
-    print(f"Normal checkpoint {normal_path}. Reduced reward weights "
-          f"{env.wrist_cost_per_cm:.6g} per wrist cm and {env.joint_cost_per_rad:.6g} per joint rad.", flush=True)
+    print(f"Reduced reward weights {env.wrist_cost_per_cm:.6g} per wrist cm and "
+          f"{env.joint_cost_per_rad:.6g} per joint rad.", flush=True)
 
     reduced = new_ppo(env, task_config, motion=True)
     reduced.policy.load_state_dict(normal.policy.state_dict())
     with torch.no_grad():
         reduced.policy.log_std.clamp_(max=-2.25)
-    reduced_checkpoints = train_checkpoints(reduced, args.steps, args.save_every, args.output, "reduced")
+    return train_checkpoints(reduced, args.steps, args.save_every, args.output, "reduced")
+
+
+def reuse_benchmark_reduced(env, args, previous):
+    costs = previous["motion_costs"]
+    env.wrist_cost_per_cm = costs["wrist_cost_per_cm"]
+    env.joint_cost_per_rad = costs["joint_cost_per_rad"]
+    env.motion_dense_fraction = costs.get("dense_fraction", 0.0)
+    names = sorted({f"{candidate.split('/')[0]}.zip" for candidate in previous["reduced_development"]})
+    if not names or any(not Path(name).stem.removeprefix("reduced-").isdigit()
+                        or not name.startswith("reduced-") for name in names):
+        raise ValueError("Expected reduced checkpoint filenames within the previous benchmark run.")
+    checkpoints = [args.output / name for name in names]
+    for path in checkpoints:
+        copy2(args.benchmark_rescore_run / path.name, path)
+        print(f"Reusing trained reduced checkpoint {path.name}.", flush=True)
+    return checkpoints
+
+
+def train_benchmark_pair(env, args, task_config, development_seeds, evaluation_suites, motion_costs):
+    """Train a success-only reference and fine-tune it for reduced travel."""
+    configuration = {
+        **task_config, "base_checkpoint": str(Path(args.policy).resolve()), "policy_type": env.policy.config.type,
+        "base_checkpoint_fingerprint": frozen_policy_fingerprint(args.policy),
+        "fps": args.fps, "max_seconds": args.max_seconds, "arm_jitter_deg": args.arm_jitter_deg,
+    }
+    previous = None
+    previous_evaluation_seeds = set()
+    if args.benchmark_rescore_run is not None:
+        previous = json.loads((args.benchmark_rescore_run / "benchmark.json").read_text())
+        if not same_benchmark_configuration(previous, configuration):
+            raise ValueError("Rescoring requires the same frozen checkpoint and benchmark configuration.")
+        previous_evaluation_seeds.update(previous.get("previous_evaluation_seeds", ()))
+        for name in evaluation_suites:
+            previous_evaluation_seeds.update(row["seed"] for row in previous["evaluation"][name]["normal"]["trials"])
+        if any(previous_evaluation_seeds.intersection(seeds) for seeds in evaluation_suites.values()):
+            raise ValueError("Rescoring requires held-out layouts that were not evaluated in earlier runs.")
+
+    normal, normal_report = benchmark_normal(env, args, task_config, configuration, development_seeds, evaluation_suites)
+    normal_path = normal_report["normal_checkpoint"]
+    reference = normal_report["normal_development"][normal_path]
+
+    print(f"Normal checkpoint {normal_path}.", flush=True)
+    if previous is None:
+        reduced_checkpoints = train_benchmark_reduced(env, args, task_config, normal, reference, motion_costs)
+    else:
+        reduced_checkpoints = reuse_benchmark_reduced(env, args, previous)
     reduced_development = {}
     selected = None
     best_key = None
@@ -386,6 +426,7 @@ def train_benchmark_pair(env, args, task_config, development_seeds, evaluation_s
         "motion_costs": {"wrist_cost_per_cm": env.wrist_cost_per_cm, "joint_cost_per_rad": env.joint_cost_per_rad,
                          "dense_fraction": env.motion_dense_fraction},
         "selected_reduced": selected_reduced, "reduced_development": reduced_development,
+        "previous_evaluation_seeds": sorted(previous_evaluation_seeds),
         "evaluation": evaluation,
         "passed": passed_development and all(suite["comparison"]["passed"] for suite in evaluation.values()),
     }
@@ -410,8 +451,11 @@ def main():
     parser.add_argument("--fresh-seed", type=int, default=8000, help="First of 40 additional evaluation layouts")
     parser.add_argument("--benchmark-pair", action="store_true",
                         help="Train normal and reduced-motion residuals on π0.5 and verify the 20%% benchmark floor")
-    parser.add_argument("--benchmark-normal-run", type=Path,
-                        help="Reuse the selected trained normal checkpoint from this benchmark directory")
+    reuse = parser.add_mutually_exclusive_group()
+    reuse.add_argument("--benchmark-normal-run", type=Path,
+                       help="Reuse the selected trained normal checkpoint from this benchmark directory")
+    reuse.add_argument("--benchmark-rescore-run", type=Path,
+                       help="Tune blends of an earlier trained pair on development layouts and verify on new held-out layouts")
     parser.add_argument("--motion-gains", type=float, nargs="+",
                         help="Reduced-checkpoint blend factors to compare on development layouts")
     parser.add_argument("--motion-reversal-damping", type=float, default=0.0,
@@ -460,6 +504,10 @@ def main():
         parser.error("motion costs must be finite and nonnegative")
     if args.benchmark_pair and (args.resume_from is not None or args.optimize_motion != "off"):
         parser.error("--benchmark-pair trains both modes and cannot be combined with --resume-from or --optimize-motion")
+    if args.benchmark_rescore_run is not None:
+        if (not args.benchmark_pair or args.benchmark_rescore_run.resolve() == args.output.resolve()
+                or args.wrist_cost_per_cm is not None or args.joint_cost_per_rad is not None or args.motion_dense_fraction):
+            parser.error("--benchmark-rescore-run requires --benchmark-pair, a separate output directory and the original motion costs")
     if args.benchmark_normal_run is not None and (
             not args.benchmark_pair or args.benchmark_normal_run.resolve() == args.output.resolve()):
         parser.error("--benchmark-normal-run requires --benchmark-pair and a separate output directory")

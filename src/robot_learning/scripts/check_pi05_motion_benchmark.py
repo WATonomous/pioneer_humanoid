@@ -30,11 +30,12 @@ def check_scene(report):
     )
     comparisons = {"development": development}
     used.update(report.get("normal_selection_seeds", ()))
+    used.update(report.get("previous_evaluation_seeds", ()))
     for name in ("matched", "fresh"):
         suite = report["evaluation"][name]
         comparisons[name], seeds = check_suite(suite["normal"], suite["reduced"], BENCHMARK_EVALUATION_TRIALS)
         if used & seeds:
-            raise ValueError("Development, matched and fresh suites must use disjoint layouts")
+            raise ValueError("Held-out layouts must be disjoint from development and previous evaluations")
         used.update(seeds)
     return {"passed": all(result["passed"] for result in comparisons.values()), "suites": comparisons}
 

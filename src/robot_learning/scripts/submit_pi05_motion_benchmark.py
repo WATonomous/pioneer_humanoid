@@ -44,8 +44,12 @@ def command(directory, scene, config, revision, wall_time):
     for key in OPTIONAL_ARGUMENTS:
         if key in config:
             args.extend((f"--{key.replace('_', '-')}", str(config[key])))
-    if "benchmark_normal_run" in config:
-        args.extend(("--benchmark-normal-run", str((directory / config["benchmark_normal_run"]).resolve())))
+    run_options = ("benchmark_normal_run", "benchmark_rescore_run")
+    if all(key in config for key in run_options):
+        raise ValueError(f"{scene} must specify at most one benchmark run to reuse")
+    for key in run_options:
+        if key in config:
+            args.extend((f"--{key.replace('_', '-')}", str((directory / config[key]).resolve())))
     if "motion_gains" in config:
         args.extend(("--motion-gains", *map(str, config["motion_gains"])))
     return args
