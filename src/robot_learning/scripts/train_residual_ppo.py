@@ -15,7 +15,7 @@ import torch
 from humanoid_mujoco_scenes import list_scenes, scene_success
 from humanoid_robot_learning.recording.schema import ARM_SETS
 from humanoid_robot_learning.sim.evaluate import (
-    ACTION_DIM, CONTROL_DT, HOLD_S, SceneEnv, SeededNoise, _queued_actions, load_policy, training_task, wilson,
+    ACTION_DIM, CONTROL_DT, HOLD_S, SceneEnv, SeededNoise, load_policy, predict_scene_action, training_task, wilson,
 )
 from humanoid_robot_learning.sim.residual_selection import (
     BENCHMARK_DEVELOPMENT_TRIALS, BENCHMARK_EVALUATION_TRIALS, BENCHMARK_MIN_SUCCESS_RATE, MAX_SUCCESS_MOTION_COST,
@@ -24,11 +24,6 @@ from humanoid_robot_learning.sim.residual_selection import (
 from pioneer_humanoid.arm_8dof_params import LEFT_EE_BODY, RIGHT_EE_BODY
 from stable_baselines3 import PPO
 from stable_baselines3.common.env_checker import check_env
-
-try:
-    from lerobot.common.control_utils import predict_action
-except ImportError:
-    from lerobot.utils.control_utils import predict_action
 
 DEFAULT_SCENE = "rubiks_markers"
 ROLLOUT_STEPS = 1024
@@ -64,9 +59,6 @@ class ResidualEnv(gym.Env):
         self.policy = SeededNoise(policy.requires_grad_(False))
         self.use_act_queue = (cfg.type == "act" and cfg.temporal_ensemble_coeff is None
                               and not getattr(cfg, "use_relative_actions", False))
-        self.use_pi05_queue = (cfg.type == "pi05" and not getattr(cfg, "use_visual_memory", False)
-                               and not getattr(cfg, "use_proprioceptive_memory", False)
-                               and not getattr(getattr(cfg, "rtc_config", None), "enabled", False))
         self.task_override = task
         self.dataset_task = training_task(policy_path) if task is None and cfg.type != "act" else None
 
@@ -89,12 +81,9 @@ class ResidualEnv(gym.Env):
         # Absolute ACT chunks can reuse queued actions without rendering another frame.
         if self.use_act_queue and self.policy._action_queue:
             action = self.post(self.policy._action_queue.popleft())
-        elif self.use_pi05_queue and _queued_actions(self.policy):
-            # The postprocessor still uses the relative-action anchor captured at replanning.
-            action = self.post(self.policy.select_action({}))
         else:
             task = self.task_override or self.instruction or self.dataset_task
-            action = predict_action(self.scene.observe(), self.policy, self.device, self.pre, self.post, False, task=task)
+            action = predict_scene_action(self.scene, self.policy, self.device, self.pre, self.post, task=task)
         command = action.reshape(-1).cpu().numpy()
         if command.shape != self.action_space.shape or not np.isfinite(command).all():
             raise ValueError("The frozen policy must return one finite command in the selected arm layout.")

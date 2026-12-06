@@ -184,6 +184,34 @@ def _queued_actions(policy) -> int:
     return count() if count is not None else len(policy._action_queue)
 
 
+def predict_scene_action(scene, policy, device, pre, post, *, task=None, observation=None):
+    """Run inference while rendering π0.5's cameras only when they will be read."""
+    import torch
+
+    cfg = policy.config
+    queued_without_images = (
+        observation is None
+        and cfg.type == "pi05"
+        and not getattr(cfg, "use_visual_memory", False)
+        and not getattr(getattr(cfg, "rtc_config", None), "enabled", False)
+        and _queued_actions(policy) > 0
+    )
+    if queued_without_images:
+        if not getattr(cfg, "use_proprioceptive_memory", False):
+            with torch.inference_mode():
+                return post(policy.select_action({}))
+        # State memory still needs to see every control frame, including those inside a chunk.
+        observation = {"observation.state": scene.state()}
+
+    try:
+        from lerobot.common.control_utils import predict_action
+    except ImportError:
+        from lerobot.utils.control_utils import predict_action
+
+    obs = scene.observe() if observation is None else observation
+    return predict_action(obs, policy, device, pre, post, use_amp=False, task=task)
+
+
 def training_task(path: str) -> str | None:
     """The task text of the policy's training dataset, if it has exactly one."""
     import pandas as pd
@@ -206,10 +234,6 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 def main() -> None:
     import torch
-    try:
-        from lerobot.common.control_utils import predict_action   # lerobot >= 0.6
-    except ImportError:
-        from lerobot.utils.control_utils import predict_action
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--scene", required=True)
@@ -222,6 +246,7 @@ def main() -> None:
     p.add_argument("--task", default=None, help="task text (default: the scene's step instruction, else the training dataset's task)")
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--video_dir", default=None, help="write an mp4 per episode (cameras side by side)")
+    p.add_argument("--render_every_step", action="store_true", help="Render and preprocess all camera frames at every step")
     args = p.parse_args()
 
     if args.fps <= 0:
@@ -230,6 +255,7 @@ def main() -> None:
     if abs(control_steps * args.fps * CONTROL_DT - 1) > 1e-9:
         p.error(f"--fps {args.fps} must divide {1 / CONTROL_DT:g} Hz")
     hold_steps = math.ceil(HOLD_S * args.fps)
+    device = torch.device(args.device)
     policy, pre, post = load_policy(args.policy, args.device)
     cameras = {key.removeprefix("observation.images."): tuple(ft.shape[1:]) for key, ft in policy.config.image_features.items()}
     action_dim = int(policy.config.output_features["action"].shape[0])
@@ -251,10 +277,11 @@ def main() -> None:
         policy.reset(seed)
         frames, held_steps, ok = [], 0, False
         for _ in range(int(args.max_s * args.fps)):
-            obs = env.observe()
+            obs = env.observe() if args.video_dir or args.render_every_step else None
             if args.video_dir:
                 frames.append(np.concatenate([obs[f"observation.images.{c}"] for c in cameras], axis=1))
-            action = predict_action(obs, policy, torch.device(args.device), pre, post, use_amp=False, task=env.instruction() or task)
+            action = predict_scene_action(env, policy, device, pre, post, task=env.instruction() or task,
+                                          observation=obs)
             env.step(action.reshape(-1).cpu().numpy(), control_steps)
             held_steps = held_steps + 1 if env.success(env.model, env.data) else 0
             if held_steps >= hold_steps:
