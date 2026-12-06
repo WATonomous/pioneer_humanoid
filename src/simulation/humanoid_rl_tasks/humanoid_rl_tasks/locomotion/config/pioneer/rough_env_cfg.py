@@ -46,6 +46,10 @@ class PioneerLegOnlyRoughEnvCfg(PioneerLegOnlyFlatEnvCfg):
     """Blind: no height scan in the observation. A height scanner still measures the base height above the local ground for
     the reward. Terrain difficulty follows each robot's progress."""
 
+    # not yet on uneven ground: the policy also sees base linear velocity (50 inputs), sensors and motors are ideal, so these
+    # tasks (and the foothold and Onshape stairs ones built on them) and their checkpoints are as before
+    real_robot: bool = False
+
     def __post_init__(self):
         super().__post_init__()
         self.scene.terrain.terrain_type = "generator"
