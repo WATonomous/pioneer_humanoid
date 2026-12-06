@@ -1,5 +1,4 @@
 """Pioneer leg-only and whole-body humanoids, flat-ground velocity tracking with a gait clock."""
-import copy
 import os
 
 import isaaclab.sim as sim_utils
@@ -19,7 +18,7 @@ from pioneer_humanoid.leg_only import LEG_ONLY_HUMANOID_CFG
 from pioneer_humanoid.whole_body import WHOLE_BODY_ARM_SWING_CFG
 
 from ... import mdp as loco_mdp
-from . import gait
+from . import gait, real_robot
 from .arm_swing import ArmSwingActionCfg
 
 FEET = ".*_foot"
@@ -47,6 +46,9 @@ class PioneerLegOnlyRewards(RewardsCfg):
 @configclass
 class PioneerLegOnlyFlatEnvCfg(LocomotionVelocityRoughEnvCfg):
     rewards: PioneerLegOnlyRewards = PioneerLegOnlyRewards()
+    real_robot: bool = True
+    """The policy sees only the IMU and encoders, with their errors, and drives delayed motors with friction; the critic sees
+    the true values and the base's linear velocity (real_robot.py)."""
 
     def __post_init__(self):
         super().__post_init__()
@@ -136,13 +138,8 @@ class PioneerLegOnlyFlatEnvCfg(LocomotionVelocityRoughEnvCfg):
             params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "armature_distribution_params": (0.5, 2.0), "operation": "scale"},
         )
 
-        # the policy sees only what the real robot measures. No sensor gives the base's linear velocity (an IMU measures
-        # rotation rate and gravity, not velocity), so it goes to the critic alone, which runs only in training: the critic
-        # is the policy's observations without noise, base linear velocity included (rsl_rl gives its critic an env group
-        # named "critic" when there is one)
-        self.observations.critic = copy.deepcopy(self.observations.policy)
-        self.observations.critic.enable_corruption = False
-        self.observations.policy.base_lin_vel = None
+        if self.real_robot:
+            real_robot.apply(self)
 
 
 def _play(cfg) -> None:
@@ -211,7 +208,9 @@ class PioneerWholeBodyFlatEnvCfg(PioneerLegOnlyFlatEnvCfg):
         self.actions.joint_pos.joint_names = LEG_ORDER
         self.actions.joint_pos.preserve_order = True
         self.actions.arm_swing = ArmSwingActionCfg()
-        for group in (self.observations.policy, self.observations.critic):
+        for group in (self.observations.policy, getattr(self.observations, "critic", None)):
+            if group is None:
+                continue
             group.joint_pos.params["asset_cfg"] = legs
             group.joint_vel.params["asset_cfg"] = legs
 

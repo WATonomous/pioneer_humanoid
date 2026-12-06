@@ -68,6 +68,23 @@ Randomised for transfer: friction 0.3-1.2, base mass -1 to +3 kg, base centre of
 ×0.7-1.3, joint armature ×0.5-2, pushes up to 0.8 m/s every 5-10 s, start pose ±0.1 rad.
 PPO trains every batch also on its left-right mirror image (`symmetry.py`), for an even gait.
 
+## Real-robot sensors and motors
+
+In the flat tasks the policy sees only what the real robot measures, with its errors, and drives motors that respond
+late and have friction (`real_robot.py`, as `pollen-robotics/microduck_rl`'s walking task does it). The critic, which only
+runs in training, sees the true values plus the base's linear velocity.
+
+| | Policy | Critic |
+|---|---|---|
+| Base linear velocity | not seen (no sensor measures it) | true value |
+| IMU (angular velocity, gravity) | 0-1 policy steps (0-20 ms) late; IMU mounted up to 6° off the base frame, one rotation per robot | true values |
+| Joint positions | each joint's zero off by up to ±0.015 rad, per robot | true values |
+| Motors | each command reaches the joint 0-4 physics steps (0-20 ms) late, per robot and episode; Coulomb friction up to 2 N m (hip pitch, knee), 1.2 (hip roll), 0.6 (hip yaw, ankles) | (same physics) |
+
+The sensor values are microduck's. The motor delay and friction are guesses, about 1 % of each joint's peak torque; replace
+them with bench measurements of our motors (a step command for the delay, constant-speed runs for the friction). The
+uneven-ground tasks don't use any of this yet (`real_robot = False`). Sim2sim below feeds ideal sensors.
+
 ## Sim2sim in MuJoCo
 
 ![Whole-body humanoid walking at 0.5 m/s in MuJoCo](sim2sim.gif)
@@ -168,8 +185,8 @@ footholds.
 
 50 Hz. Observation (47): base angular velocity in the base frame (3), projected gravity (3), command vx, vy, wz (3), joint
 positions minus default (12), joint velocities (12), last action (12), gait clock sin, cos of 2π·(t mod 1 s) (2). All of
-it comes from the IMU and the joint encoders. The base's linear velocity, which no sensor measures, goes to the critic only
-(training only); the uneven-ground tasks still give it to the policy too (50 inputs, it first). Action (12): joint
+it comes from the IMU and the joint encoders, trained with their errors and with delayed motors (see Real-robot sensors and
+motors). The uneven-ground tasks still give the policy base linear velocity too (50 inputs, it first). Action (12): joint
 target = default + 0.25 · action. Joint order:
 `Hip_F_L Hip_F_R Hip_A_L Hip_A_R Hip_R_L Hip_R_R Knee_L Knee_R Ankle_P_L Ankle_P_R Ankle_R_L Ankle_R_R`. Default pose:
 Hip_F 0.25, Knee -0.5, Ankle_P -0.25 rad, the rest 0. PD gains: Hip_F/Knee 200, Hip_A/Hip_R 150, ankles 40; damping 5
