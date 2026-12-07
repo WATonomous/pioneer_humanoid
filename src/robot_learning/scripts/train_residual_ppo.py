@@ -15,7 +15,8 @@ import torch
 from humanoid_mujoco_scenes import list_scenes, scene_success
 from humanoid_robot_learning.recording.schema import ARM_SETS
 from humanoid_robot_learning.sim.evaluate import (
-    ACTION_DIM, CONTROL_DT, HOLD_S, SceneEnv, SeededNoise, load_policy, predict_scene_action, training_task, wilson,
+    ACTION_DIM, CONTROL_DT, HOLD_S, SceneEnv, SeededNoise, _queued_actions, load_policy, predict_scene_action,
+    training_task, wilson,
 )
 from humanoid_robot_learning.sim.residual_selection import (
     BENCHMARK_DEVELOPMENT_TRIALS, BENCHMARK_EVALUATION_TRIALS, BENCHMARK_MIN_SUCCESS_RATE, MAX_SUCCESS_MOTION_COST,
@@ -59,6 +60,14 @@ class ResidualEnv(gym.Env):
         self.policy = SeededNoise(policy.requires_grad_(False))
         self.use_act_queue = (cfg.type == "act" and cfg.temporal_ensemble_coeff is None
                               and not getattr(cfg, "use_relative_actions", False))
+        self._layout_plans = {} if (
+            cfg.type == "pi05"
+            and cfg.n_action_steps >= self.max_steps
+            and not getattr(cfg, "use_relative_actions", False)
+            and not getattr(cfg, "use_visual_memory", False)
+            and not getattr(cfg, "use_proprioceptive_memory", False)
+            and not getattr(getattr(cfg, "rtc_config", None), "enabled", False)
+        ) else None
         self.task_override = task
         self.dataset_task = training_task(policy_path) if task is None and cfg.type != "act" else None
 
@@ -78,6 +87,8 @@ class ResidualEnv(gym.Env):
 
     @torch.inference_mode()
     def _policy_action(self) -> np.ndarray:
+        if self._plan is not None:
+            return self._plan[self.steps]
         # Absolute ACT chunks can reuse queued actions without rendering another frame.
         if self.use_act_queue and self.policy._action_queue:
             action = self.post(self.policy._action_queue.popleft())
@@ -112,6 +123,21 @@ class ResidualEnv(gym.Env):
         mujoco.mj_forward(scene.model, scene.data)
         return {"arm_joint_delta_deg": np.rad2deg(arm - home).tolist()}
 
+    def _start_plan(self, layout, *, repeatable_layout):
+        self._plan = None
+        if not repeatable_layout or self._layout_plans is None:
+            return self._policy_action()
+        if layout in self._layout_plans:
+            self._plan = self._layout_plans[layout]
+            return self._plan[0]
+        first = self._policy_action()
+        if _queued_actions(self.policy) >= self.max_steps - 1:
+            # Both policies start from the same layout and consume one frozen action chunk.
+            remaining = [self._policy_action() for _ in range(self.max_steps - 1)]
+            self._plan = np.stack([first, *remaining])
+            self._layout_plans[layout] = self._plan
+        return first
+
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
         options = options or {}
@@ -129,7 +155,7 @@ class ResidualEnv(gym.Env):
         self.joint_travel_rad = 0.0
         self.previous_motion_cost = 0.0
         self.policy.reset(layout)
-        self.base_action = self._policy_action()
+        self.base_action = self._start_plan(layout, repeatable_layout=options.get("layout_seed") is not None)
         return self._observation(), {}
 
     def step(self, action):
