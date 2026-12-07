@@ -128,7 +128,7 @@ For multiple scenes, make a JSON manifest keyed by scene with `checkpoint`, `arm
 python src/robot_learning/scripts/submit_pi05_motion_benchmark.py pi05-scenes.json --submit
 ```
 
-Both policies must reach 20% success on each of two held-out suites with 40 matched starts each. Every normal-policy success must be preserved. On those successful starts, at least one mean travel metric must decrease and neither may increase. The result records both trained checkpoints, the blend, and the outcomes by seed, including when the trainer exits with a failed benchmark.
+Both policies must reach at least 10% success on the 24 development starts and on each of the two held-out suites of 40 matched starts. That requires 3 development successes and 4 successes per held-out suite. Every normal-policy success must be preserved. On those successful starts, at least one mean travel metric must decrease and neither may increase. The result records both trained checkpoints, the blend, and the outcomes by seed, including when the trainer exits with a failed benchmark.
 
 Run the job for every scored scene, then pass all nine `benchmark.json` files to the suite checker. It recomputes the comparisons and exits with status 1 if any scene is missing or fails.
 

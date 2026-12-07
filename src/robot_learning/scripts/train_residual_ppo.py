@@ -485,7 +485,8 @@ def main():
     parser.add_argument("--eval-seed", type=int, default=2026, help="First of 40 matched evaluation layouts")
     parser.add_argument("--fresh-seed", type=int, default=8000, help="First of 40 additional evaluation layouts")
     parser.add_argument("--benchmark-pair", action="store_true",
-                        help="Train normal and reduced-motion residuals on π0.5 and verify the 20%% benchmark floor")
+                        help="Train normal and reduced-motion residuals on π0.5 and verify the "
+                             f"{BENCHMARK_MIN_SUCCESS_RATE * 100:g}%% benchmark floor")
     reuse = parser.add_mutually_exclusive_group()
     reuse.add_argument("--benchmark-normal-run", type=Path,
                        help="Reuse the selected trained normal checkpoint from this benchmark directory")

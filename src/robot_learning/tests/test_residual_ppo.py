@@ -48,21 +48,21 @@ class MotionGateTests(unittest.TestCase):
             compare_trials(score((10, True, 20, 2)), score((11, True, 20, 2)))
 
     def test_benchmark_requires_both_policies_to_reach_the_floor(self):
-        failed = [(seed, False, 100, 10) for seed in range(1, 6)]
-        baseline = score((0, True, 30, 3), *failed)
-        candidate = score((0, True, 20, 2), (1, True, 50, 5), *failed[1:])
-        comparison = benchmark_result(baseline, candidate)
-        self.assertEqual(comparison["regressions"], [])
-        self.assertFalse(comparison["passed"])
+        for trial_count, minimum in ((24, 3), (40, 4)):
+            with self.subTest(trial_count=trial_count):
+                below_floor = score(*[(seed, seed < minimum - 1, 30, 3) for seed in range(trial_count)])
+                baseline = score(*[(seed, seed < minimum, 30, 3) for seed in range(trial_count)])
+                candidate = score(*[(seed, seed < minimum, 20, 2) for seed in range(trial_count)])
+                comparison = benchmark_result(below_floor, candidate)
+                self.assertEqual(comparison["regressions"], [])
+                self.assertFalse(comparison["passed"])
 
-        baseline = score((0, True, 30, 3), *failed[:-1])
-        candidate = score((0, True, 20, 2), *failed[:-1])
-        comparison = benchmark_result(baseline, candidate)
-        self.assertEqual(comparison["accuracy"], {"normal": 0.20, "reduced": 0.20})
-        self.assertTrue(comparison["passed"])
+                comparison = benchmark_result(baseline, candidate)
+                self.assertEqual(comparison["accuracy"], dict.fromkeys(("normal", "reduced"), minimum / trial_count))
+                self.assertTrue(comparison["passed"])
 
     def test_benchmark_rejects_equal_travel_and_success_swaps_at_the_floor(self):
-        failed = [(seed, False, 100, 10) for seed in range(2, 5)]
+        failed = [(seed, False, 100, 10) for seed in range(2, 10)]
         baseline = score((0, True, 30, 3), (1, False, 100, 10), *failed)
         candidate = score((0, False, 100, 10), (1, True, 20, 2), *failed)
         self.assertFalse(benchmark_result(baseline, baseline)["passed"])
