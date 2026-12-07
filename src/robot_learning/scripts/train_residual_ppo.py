@@ -28,6 +28,7 @@ from stable_baselines3.common.env_checker import check_env
 
 DEFAULT_SCENE = "rubiks_markers"
 ROLLOUT_STEPS = 1024
+TRAINING_LAYOUT_START = 100_000
 SUCCESS_BONUS = 6.0
 WRIST_COST_PER_CM = 0.002
 JOINT_COST_PER_RAD = 0.01
@@ -39,7 +40,7 @@ class ResidualEnv(gym.Env):
     """The frozen policy drives the task. PPO observes its command, proprioception and scene progress."""
 
     def __init__(self, policy_path, device, *, scene, arms, task, fps, max_seconds, arm_jitter_deg,
-                 wrist_cost_per_cm, joint_cost_per_rad):
+                 wrist_cost_per_cm, joint_cost_per_rad, training_layout_count=None):
         self.device = torch.device(device)
         self.wrist_cost_per_cm = wrist_cost_per_cm
         self.joint_cost_per_rad = joint_cost_per_rad
@@ -49,6 +50,7 @@ class ResidualEnv(gym.Env):
         self.ctrl_steps = round(1 / (fps * CONTROL_DT))
         self.hold_steps = math.ceil(HOLD_S * self.fps)
         self.arm_jitter_deg = arm_jitter_deg
+        self.training_layout_stop = TRAINING_LAYOUT_START + training_layout_count if training_layout_count else 2**31
 
         policy, self.pre, self.post = load_policy(policy_path, str(self.device))
         cfg = policy.config
@@ -142,8 +144,9 @@ class ResidualEnv(gym.Env):
         super().reset(seed=seed)
         options = options or {}
         layout = options.get("layout_seed")
+        repeatable_layout = layout is not None or self.training_layout_stop < 2**31
         if layout is None:
-            layout = int(self.np_random.integers(100_000, 2**31))
+            layout = int(self.np_random.integers(TRAINING_LAYOUT_START, self.training_layout_stop))
         self.scene.reset(layout)
         self.offsets = self._perturb_arm(layout) if self.arm_jitter_deg else {}
         self.steps, self.held_steps = 0, 0
@@ -155,7 +158,7 @@ class ResidualEnv(gym.Env):
         self.joint_travel_rad = 0.0
         self.previous_motion_cost = 0.0
         self.policy.reset(layout)
-        self.base_action = self._start_plan(layout, repeatable_layout=options.get("layout_seed") is not None)
+        self.base_action = self._start_plan(layout, repeatable_layout=repeatable_layout)
         return self._observation(), {}
 
     def step(self, action):
@@ -306,6 +309,7 @@ def same_benchmark_configuration(source, configuration):
 
 def benchmark_normal(env, args, task_config, configuration, development_seeds, evaluation_suites):
     selection_seeds = set(development_seeds)
+    training_layout_count = args.training_layout_count
     prior_run = args.benchmark_rescore_run or args.benchmark_normal_run
     if prior_run is None:
         model = new_ppo(env, task_config)
@@ -315,6 +319,7 @@ def benchmark_normal(env, args, task_config, configuration, development_seeds, e
         if args.benchmark_rescore_run is not None or not source_report.exists():
             source_report = prior_run / "benchmark.json"
         source = json.loads(source_report.read_text())
+        training_layout_count = source.get("normal_training_layout_count")
         if not same_benchmark_configuration(source, configuration):
             raise ValueError("The normal run must use the same frozen checkpoint and benchmark configuration.")
         name = source["normal_checkpoint"]
@@ -336,7 +341,7 @@ def benchmark_normal(env, args, task_config, configuration, development_seeds, e
         normal_development[path.name] = score(env, model, development_seeds, f"development/{path.stem}")
     normal_path = max(normal_checkpoints, key=lambda path: normal_development[path.name]["successes"])
     report = {**configuration, "normal_checkpoint": normal_path.name, "normal_development": normal_development,
-              "normal_selection_seeds": sorted(selection_seeds)}
+              "normal_selection_seeds": sorted(selection_seeds), "normal_training_layout_count": training_layout_count}
     save_report(args.output / "normal.json", report)
     return PPO.load(normal_path, device="cpu"), report
 
@@ -453,6 +458,8 @@ def train_benchmark_pair(env, args, task_config, development_seeds, evaluation_s
                          "dense_fraction": env.motion_dense_fraction},
         "selected_reduced": selected_reduced, "reduced_development": reduced_development,
         "previous_evaluation_seeds": sorted(previous_evaluation_seeds),
+        "reduced_training_layout_count": (args.training_layout_count if previous is None
+                                          else previous.get("reduced_training_layout_count")),
         "evaluation": evaluation,
         "passed": passed_development and all(suite["comparison"]["passed"] for suite in evaluation.values()),
     }
@@ -469,6 +476,8 @@ def main():
     parser.add_argument("--fps", type=int, default=25, help="Control rate matching the training data")
     parser.add_argument("--max-seconds", type=float, default=40, help="Episode time limit (default: 40)")
     parser.add_argument("--arm-jitter-deg", type=float, default=0.0, help="Maximum starting joint offset in randomized layouts")
+    parser.add_argument("--training-layout-count", type=int,
+                        help="Draw PPO training layouts from this many seeds starting at 100000")
     parser.add_argument("--reference-seed", type=int, default=0, help="Layout seed for the zero-correction reference (default: 0)")
     parser.add_argument("--require-reference-success", action="store_true", help="Stop if the zero-correction reference fails the task")
     parser.add_argument("--development-seed", type=int, default=4000,
@@ -509,6 +518,8 @@ def main():
         parser.error("--max-seconds must allow at least one control step")
     if not math.isfinite(args.arm_jitter_deg) or args.arm_jitter_deg < 0:
         parser.error("--arm-jitter-deg must be finite and nonnegative")
+    if args.training_layout_count is not None and not 0 < args.training_layout_count < 2**31 - TRAINING_LAYOUT_START:
+        parser.error("--training-layout-count must cover a positive number of training seeds")
     if args.reference_seed < 0:
         parser.error("--reference-seed must be nonnegative")
     development_count = BENCHMARK_DEVELOPMENT_TRIALS if args.benchmark_pair else 12
@@ -531,6 +542,8 @@ def main():
     if args.benchmark_pair and (args.resume_from is not None or args.optimize_motion != "off"):
         parser.error("--benchmark-pair trains both modes and cannot be combined with --resume-from or --optimize-motion")
     if args.benchmark_rescore_run is not None:
+        if args.training_layout_count is not None:
+            parser.error("--training-layout-count applies when training PPO checkpoints")
         if (not args.benchmark_pair or args.benchmark_rescore_run.resolve() == args.output.resolve()
                 or args.wrist_cost_per_cm is not None or args.joint_cost_per_rad is not None or args.motion_dense_fraction):
             parser.error("--benchmark-rescore-run requires --benchmark-pair, a separate output directory and the original motion costs")
@@ -546,8 +559,12 @@ def main():
         parser.error("--motion-reversal-damping must be in [0, 1] and requires --benchmark-pair")
     if not 0 <= args.motion_dense_fraction <= 1 or (args.motion_dense_fraction and not args.benchmark_pair):
         parser.error("--motion-dense-fraction must be in [0, 1] and requires --benchmark-pair")
-    if args.benchmark_pair and any(split.stop > 100_000 for split in splits):
+    if args.benchmark_pair and any(split.stop > TRAINING_LAYOUT_START for split in splits):
         parser.error("Benchmark layout seeds must be below 100000 to keep them disjoint from PPO training layouts")
+    if args.training_layout_count is not None and any(
+            split.start < TRAINING_LAYOUT_START + args.training_layout_count and split.stop > TRAINING_LAYOUT_START
+            for split in splits):
+        parser.error("Training layouts must be disjoint from development and held-out layouts")
     if args.benchmark_pair and not args.smoke and (args.output / "benchmark.json").exists():
         parser.error("Use a new output directory for another benchmark run")
     initial_costs = motion_costs if args.optimize_motion in ("reward", "both") else dict.fromkeys(motion_costs, 0.0)
@@ -562,7 +579,8 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     task_config = {"scene": args.scene, "arms": args.arms, "task": args.task}
     env = ResidualEnv(args.policy, args.device, fps=args.fps, max_seconds=max_seconds,
-                      arm_jitter_deg=args.arm_jitter_deg, **task_config, **initial_costs)
+                      arm_jitter_deg=args.arm_jitter_deg, training_layout_count=args.training_layout_count,
+                      **task_config, **initial_costs)
     print(f"Scene: {args.scene}. Arms: {args.arms}. Frozen policy: {env.policy.config.type}", flush=True)
     print(f"Motion optimization: {'paired benchmark' if args.benchmark_pair else args.optimize_motion}. "
           f"Initial reward costs: {initial_costs}", flush=True)
@@ -623,6 +641,7 @@ def main():
         print(f"Development selection: {selected_residual or 'frozen policy'}", flush=True)
         report = {**task_config, "base_checkpoint": args.policy, "policy_type": env.policy.config.type,
                   "fps": args.fps, "max_seconds": max_seconds, "arm_jitter_deg": args.arm_jitter_deg,
+                  "training_layout_count": args.training_layout_count,
                   "optimize_motion": args.optimize_motion, "motion_costs": initial_costs,
                   "resume_from": str(args.resume_from.resolve()) if args.resume_from is not None else None,
                   "selected_residual": selected_residual, "reference": reference,

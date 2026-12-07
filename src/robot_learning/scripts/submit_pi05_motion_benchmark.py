@@ -14,7 +14,7 @@ from humanoid_robot_learning.sim.evaluate import ACTION_DIM, CONTROL_DT
 
 LAUNCHER = Path(__file__).resolve().with_name("train_watcloud_residual_ppo.slurm")
 OPTIONAL_ARGUMENTS = (
-    "task", "arm_jitter_deg", "steps", "save_every", "motion_dense_fraction", "motion_reversal_damping",
+    "task", "arm_jitter_deg", "training_layout_count", "steps", "save_every", "motion_dense_fraction", "motion_reversal_damping",
     "development_seed", "eval_seed", "fresh_seed", "wrist_cost_per_cm", "joint_cost_per_rad",
 )
 

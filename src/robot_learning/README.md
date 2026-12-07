@@ -110,6 +110,8 @@ python -m humanoid_robot_learning.sim.evaluate --scene peg_insert --policy <run>
 
 Use a task-trained π0.5 checkpoint with the scene's arm layout, camera names and control rate. The benchmark trains a success-only PPO residual on the frozen π0.5 policy, then fine-tunes a copy with a wrist and joint travel penalty. By default it scales the penalty using successful development rollouts in that scene. It selects the reduced residual and its blend with the normal residual on 24 development starts.
 
+Use `--training-layout-count` to sample PPO episodes from a fixed pool of training layouts with seeds at or above 100000. This lets both training phases reuse the frozen π0.5 commands when one absolute-action chunk spans the episode. Development and held-out layouts use independent seed ranges below 100000.
+
 Use `--motion-dense-fraction` to charge some of the travel penalty on the steps where the arm moves. Use `--motion-reversal-damping` to attenuate alternating arm commands in the reduced policy while preserving its gripper command.
 To retune the reduced policy, use `--benchmark-normal-run <previous-output>` with the same frozen checkpoint and simulator settings. The trainer copies the trained normal checkpoint into the new output, scores it on development starts, and trains a new reduced checkpoint. Use `--motion-gains` to test smaller corrections and new held-out seeds when outcomes from earlier evaluations informed the retune.
 
