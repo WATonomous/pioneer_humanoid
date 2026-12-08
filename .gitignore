@@ -42,3 +42,10 @@ src/interfacing/joint_command/config/arm_calibration.yaml.bak
 # old single-board leader calibration (convert it with calibrate_leader.py --from; leader_arm.json is committed)
 src/teleop/pioneer_leader_arm_teleop/leader_calibration.json
 assets/pioneer_bimanual_arm_8dof/usd/
+
+# Generated LeaderArm right-step simulator artifacts
+src/teleop/pioneer_leader_arm_teleop/right_step_sim/*.log
+src/teleop/pioneer_leader_arm_teleop/right_step_sim/joint_sweep.csv
+src/teleop/pioneer_leader_arm_teleop/right_step_sim/*.npz
+src/teleop/pioneer_leader_arm_teleop/right_step_sim/stl/
+src/teleop/pioneer_leader_arm_teleop/right_step_sim/stl_8/

@@ -1,0 +1,62 @@
+<mujoco model="LeaderArm 8-DOF right-arm joint test">
+  <compiler angle="degree"/>
+  <option gravity="0 0 0" timestep="0.01"/>
+  <visual>
+    <headlight ambient=".35 .35 .4" diffuse=".7 .7 .7" specular=".25 .25 .25"/>
+  </visual>
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" width="256" height="256" rgb1=".12 .14 .18" rgb2=".18 .21 .27"/>
+    <material name="floor" texture="grid" texrepeat="8 8" reflectance=".08"/>
+  </asset>
+  <worldbody>
+    <light pos="1 -.5 1.8" dir="-.4 .2 -.8" directional="true" diffuse=".8 .8 .8"/>
+    <geom type="plane" size="2 2 .01" material="floor"/>
+    <geom name="base" type="box" pos="0 0 .42" size=".11 .08 .42" rgba=".25 .29 .35 1"/>
+    <body name="right_link_1" pos="0 -.163325 .799163">
+      <joint name="shoulder_flexion" type="hinge" axis="0 1 0" range="-132 102"/>
+      <geom type="sphere" size=".052" rgba=".30 .66 .95 1" mass=".1"/>
+      <geom type="capsule" fromto="0 0 0 0 -.116 0" size=".032" rgba=".34 .72 .98 1" mass=".1"/>
+      <body name="right_link_2" pos="0 -.116 0">
+        <joint name="shoulder_abduction" type="hinge" axis="1 0 0" range="-90 20"/>
+        <geom type="sphere" size=".046" rgba=".98 .58 .24 1" mass=".1"/>
+        <geom type="capsule" fromto="0 0 0 -.007021 0 -.116307" size=".030" rgba=".98 .65 .28 1" mass=".1"/>
+        <body name="right_link_3" pos="-.007021 0 -.116307">
+          <joint name="shoulder_rotation" type="hinge" axis="0 0 -1" range="-80 213.5"/>
+          <geom type="sphere" size=".044" rgba=".73 .44 .94 1" mass=".1"/>
+          <geom type="capsule" fromto="0 0 0 0 0 -.184599" size=".030" rgba=".62 .47 .92 1" mass=".1"/>
+          <body name="right_link_4" pos="0 0 -.184599">
+            <joint name="elbow_flexion" type="hinge" axis="0 -1 0" range="-100 132.5"/>
+            <geom type="sphere" size=".043" rgba=".25 .82 .58 1" mass=".1"/>
+            <geom type="capsule" fromto="0 0 0 0 -.00225 -.1075" size=".028" rgba=".31 .86 .62 1" mass=".1"/>
+            <body name="right_link_5" pos="0 -.00225 -.1075">
+              <joint name="forearm_rotation" type="hinge" axis="0 0 1" range="-248 75.4"/>
+              <geom type="cylinder" size=".040 .032" rgba=".94 .79 .24 1" mass=".1"/>
+              <geom type="capsule" fromto="0 0 0 -.000074 0 -.05397" size=".026" rgba=".94 .82 .31 1" mass=".1"/>
+              <body name="right_link_6" pos="-.000074 0 -.05397">
+                <joint name="wrist_deviation" type="hinge" axis="1 0 0" range="-75 75"/>
+                <geom type="sphere" size=".037" rgba=".96 .35 .42 1" mass=".1"/>
+                <geom type="capsule" fromto="0 0 0 0 0 -.06" size=".024" rgba=".96 .43 .48 1" mass=".1"/>
+                <body name="right_link_7" pos="0 0 -.06">
+                  <joint name="wrist_flexion" type="hinge" axis="0 -1 0" range="-130 130"/>
+                  <geom type="sphere" size=".034" rgba=".22 .83 .88 1" mass=".1"/>
+                  <geom type="box" pos="0 0 -.04" size=".045 .035 .04" rgba=".28 .75 .82 1" mass=".1"/>
+                  <body name="finger_inboard_body" pos="0 0 -.085">
+                    <joint name="finger_inboard" type="slide" axis="1 0 0" range="0 .03"/>
+                    <geom type="box" pos=".014 0 -.045" size=".010 .013 .045" rgba=".82 .86 .91 1" mass=".03"/>
+                  </body>
+                  <body name="finger_outboard_body" pos="0 0 -.085">
+                    <joint name="finger_outboard" type="slide" axis="-1 0 0" range="0 .03"/>
+                    <geom type="box" pos="-.014 0 -.045" size=".010 .013 .045" rgba=".82 .86 .91 1" mass=".03"/>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <equality>
+    <joint joint1="finger_outboard" joint2="finger_inboard" polycoef="0 1 0 0 0"/>
+  </equality>
+</mujoco>
