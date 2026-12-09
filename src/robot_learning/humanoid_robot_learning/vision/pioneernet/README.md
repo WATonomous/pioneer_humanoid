@@ -74,20 +74,31 @@ To fetch the file yourself: `hf download spiffy106/pioneernet pioneernet_v18.pt 
 - The checkpoint is not in git (see the Hub link above). Its loader checks the state dict loads exactly; the outputs
   were checked bit-identical to the benchmark code that produced the results above.
 
-## Notes for plugging it into a policy (e.g. Pioneer-1)
+## Using it in Pioneer-1
 
-Pioneer-1 itself is unchanged on this branch. Things to handle when wiring it in, found while trying it:
+Pioneer-1's vision encoder is swappable with one config value, `vision_name`; DINOv3 stays the default:
 
-1. **Frozen weights.** Pioneer-1 fine-tunes its vision encoder at `vision_lr_scale` 0.1; PioneerNet should stay frozen (and in
-   eval mode), with its parameters left out of the optimizer.
-2. **Non-square grid.** Pioneer-1 pools the wrist cameras' patch grid with `math.isqrt`, which assumes a square grid;
-   PioneerNet's is 16x20, so pool with the real (h, w).
-3. **Aspect ratio.** Pioneer-1 resizes every camera to a square (224x224). Give PioneerNet 256x320 (or the raw 4:3 frame) and
-   crop augmentations with ratio 320/256.
-4. **Depth.** Pioneer-1's datasets have no metric depth today: `sim_recorder.py` saves depth only as an 8-bit preview
-   video. Recording float depth per camera is needed for the RGB-D mode. When depth is augmented, apply the same crop
-   and rotation as the RGB (nearest interpolation, 0 = no reading), resize back to the frame size, no colour jitter.
-5. Normalisation is done inside `preprocess`: feed RGB in [0, 1], not ImageNet-normalised pixels.
+```bash
+python -m humanoid_robot_learning.train --policy.type=pioneer1 ...                                  # DINOv3 (default)
+python -m humanoid_robot_learning.train --policy.type=pioneer1 --policy.vision_name=pioneernet ...  # PioneerNet v18 from the Hub
+python -m humanoid_robot_learning.train --policy.type=pioneer1 --policy.vision_name=pioneernet:hf:spiffy106/pioneernet/pioneernet.pt ...  # v13
+python -m humanoid_robot_learning.train --policy.type=pioneer1 --policy.vision_name=pioneernet:/path/to/checkpoint.pt ...               # local
+```
+
+`VisionEncoder` (in `policies/pioneer1/modeling_pioneer1.py`) handles the differences, so nothing else changes:
+
+- **Frozen.** PioneerNet's weights never train and it stays in eval mode; `vision_lr_scale` and the encoder's
+  optimizer group only apply to Hugging Face encoders.
+- **256x320 input.** Frames are resized (and, in training, randomly cropped) to 256x320 with the matching aspect ratio;
+  `image_size` / `full_image_size` only apply to Hugging Face encoders.
+- **Non-square grid.** The wrist cameras' patch pooling uses the real 16x20 grid, not `math.isqrt`.
+- **Same token layout** as DINOv3 (1 class + 4 register tokens, then patches), so the projection, context and saved
+  checkpoints work as before.
+
+Not done yet: **depth.** Pioneer-1 passes colour only, so PioneerNet runs with its depth input blanked, and colour-only
+PioneerNet is not benchmarked. Pioneer-1's datasets have no metric depth today (`sim_recorder.py` saves depth only as an
+8-bit preview video); once they record float depth per camera, `VisionEncoder.forward(images, depth)` already accepts it.
+Depth must get the same crop and rotation as the RGB (nearest interpolation, 0 = no reading), and no colour jitter.
 
 ## How it was trained (`training/`)
 

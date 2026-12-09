@@ -113,21 +113,48 @@ class Block(nn.Module):
         return x + m[8] * self.mlp(self.norm3(x) * (1 + m[7]) + m[6])
 
 
+PIONEERNET_DEFAULT = "hf:spiffy106/pioneernet/pioneernet_v18.pt"
+
+
 class VisionEncoder(nn.Module):
-    """Pretrained ViT (CLIP or DINO from Hugging Face): images -> all tokens (class [+ registers] + patches) and the count of
-    leading non-patch tokens."""
+    """Pretrained image encoder: images -> all tokens (class [+ registers] + patches) and the count of leading non-patch
+    tokens. ``name`` picks the encoder (``Pioneer1Config.vision_name``):
+
+    - a Hugging Face model id (CLIP or DINO), e.g. ``facebook/dinov3-vitb16-pretrain-lvd1689m``: trained with the policy
+      at ``vision_lr_scale``, square input (``image_size``);
+    - ``pioneernet`` (v18 from the Hub) or ``pioneernet:<checkpoint>`` (a local .pt or ``hf:<repo>/<file>``): our RGB-D
+      PioneerNet (vision/pioneernet), always frozen, 256x320 input and a 16x20 patch grid. Same token layout as DINOv3
+      (1 class + 4 register tokens, then patches), so the rest of the policy is unchanged.
+    """
 
     def __init__(self, name: str):
         super().__init__()
-        self.is_clip = "clip" in name.lower()
+        self.is_pioneernet = name.split(":", 1)[0].lower() == "pioneernet"
+        self.is_clip = not self.is_pioneernet and "clip" in name.lower()
+        self.input_hw = None   # fixed (H, W) input size, or None: square images of the configured size
+        if self.is_pioneernet:
+            from humanoid_robot_learning.vision.pioneernet import load_pioneernet
+            self.model = load_pioneernet(name.split(":", 1)[1] if ":" in name else PIONEERNET_DEFAULT, freeze=True)
+            self.dim, self.prefix, self.patch, self.input_hw = self.model.dim, self.model.prefix, self.model.patch, self.model.hw
+            return
         self.model = CLIPVisionModel.from_pretrained(name) if self.is_clip else AutoModel.from_pretrained(name)
         self.dim = self.model.config.hidden_size
         self.prefix = 1 + getattr(self.model.config, "num_register_tokens", 0)
+        self.patch = self.model.config.patch_size
         mean, std = (CLIP_MEAN, CLIP_STD) if self.is_clip else (IMAGENET_MEAN, IMAGENET_STD)
         self.register_buffer("mean", torch.tensor(mean).view(1, 3, 1, 1), persistent=False)
         self.register_buffer("std", torch.tensor(std).view(1, 3, 1, 1), persistent=False)
 
-    def forward(self, images: Tensor) -> Tensor:
+    def train(self, mode: bool = True):
+        super().train(mode)
+        if self.is_pioneernet:
+            self.model.eval()   # frozen encoder: always eval mode
+        return self
+
+    def forward(self, images: Tensor, depth: Tensor | None = None) -> Tensor:
+        """images (N, 3, H, W) in [0, 1]; depth (N, H, W) in metres, PioneerNet only (None: colour only)."""
+        if self.is_pioneernet:
+            return self.model.tokens(self.model.preprocess(images, depth))
         pixels = (images - self.mean) / self.std
         if self.is_clip:
             native = self.model.config.image_size
@@ -135,6 +162,10 @@ class VisionEncoder(nn.Module):
         else:
             out = self.model(pixel_values=pixels)
         return out.last_hidden_state
+
+    def grid_shape(self, images: Tensor) -> tuple[int, int]:
+        """(rows, cols) of the patch grid for these input images."""
+        return images.shape[-2] // self.patch, images.shape[-1] // self.patch
 
 
 class Pioneer1Policy(PreTrainedPolicy):
@@ -150,7 +181,7 @@ class Pioneer1Policy(PreTrainedPolicy):
         self.action_dim = config.action_feature.shape[0]
 
         self.vision = VisionEncoder(config.vision_name)
-        if config.grad_checkpoint:
+        if config.grad_checkpoint and not self.vision.is_pioneernet:
             self.vision.model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
         self.vision_proj = nn.Linear(self.vision.dim, dim)
         self.camera_emb = nn.Parameter(torch.randn(len(self.cameras), dim) * 0.02)
@@ -239,7 +270,10 @@ class Pioneer1Policy(PreTrainedPolicy):
         vision = [p for p in self.vision.parameters() if p.requires_grad]
         vision_ids = {id(p) for p in vision}
         rest = [p for p in self.parameters() if p.requires_grad and id(p) not in vision_ids]
-        return [{"params": rest}, {"params": vision, "lr": self.config.optimizer_lr * self.config.vision_lr_scale}]
+        groups = [{"params": rest}]
+        if vision:   # empty for a frozen encoder (PioneerNet)
+            groups.append({"params": vision, "lr": self.config.optimizer_lr * self.config.vision_lr_scale})
+        return groups
 
     def reset(self):
         self._queues = {OBS_STATE: deque(maxlen=self.config.n_obs_steps), OBS_IMAGES: deque(maxlen=self.config.n_obs_steps),
@@ -247,14 +281,15 @@ class Pioneer1Policy(PreTrainedPolicy):
         self._plan = None
 
     def _prepare(self, images: Tensor, size: int) -> Tensor:
-        """(N, 3, H, W) in [0, 1] -> (N, 3, size, size). Training: random resized crop, small rotation and colour jitter
-        per image; otherwise a plain resize."""
+        """(N, 3, H, W) in [0, 1] -> (N, 3, size, size), or the vision encoder's fixed input size (PioneerNet: 256x320).
+        Training: random resized crop, small rotation and colour jitter per image; otherwise a plain resize."""
+        hw = list(self.vision.input_hw or (size, size))
         if not (self.training and self.config.augment):
-            return TF.resize(images, [size, size], antialias=True)
-        cfg, out = self.config, []
+            return TF.resize(images, hw, antialias=True)
+        cfg, out, ratio = self.config, [], hw[1] / hw[0]
         for img in images:
-            top, left, h, w = T.RandomResizedCrop.get_params(img, scale=list(cfg.crop_scale), ratio=[1.0, 1.0])
-            img = TF.resized_crop(img, top, left, h, w, [size, size], antialias=True)
+            top, left, h, w = T.RandomResizedCrop.get_params(img, scale=list(cfg.crop_scale), ratio=[ratio, ratio])
+            img = TF.resized_crop(img, top, left, h, w, hw, antialias=True)
             img = TF.rotate(img, float(torch.empty(1).uniform_(-cfg.rotate_deg, cfg.rotate_deg)))
             out.append(self.color(img))
         return torch.stack(out)
@@ -272,10 +307,10 @@ class Pioneer1Policy(PreTrainedPolicy):
             h = self.vision(x)
             if not full and cfg.pooled_patch_grid:
                 grid = h[:, self.vision.prefix:]
-                side = math.isqrt(grid.shape[1])
-                if side * side != grid.shape[1]:
-                    raise ValueError(f"{cam}: {grid.shape[1]} patch tokens are not a square grid")
-                grid = grid.transpose(1, 2).reshape(grid.shape[0], -1, side, side)
+                rows, cols = self.vision.grid_shape(x)
+                if rows * cols != grid.shape[1]:
+                    raise ValueError(f"{cam}: {grid.shape[1]} patch tokens are not a {rows}x{cols} grid")
+                grid = grid.transpose(1, 2).reshape(grid.shape[0], -1, rows, cols)
                 pooled = F.adaptive_avg_pool2d(grid, cfg.pooled_patch_grid).flatten(2).transpose(1, 2)
                 h = torch.cat([h[:, :self.vision.prefix], pooled], dim=1)
             elif not full:
