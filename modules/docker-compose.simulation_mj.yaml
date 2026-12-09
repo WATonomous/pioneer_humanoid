@@ -42,5 +42,6 @@ services:
       - /dev:/dev
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - ${XAUTHORITY:-${HOME}/.Xauthority}:/tmp/.Xauthority:ro
+      - /var/run/docker.sock:/var/run/docker.sock
     group_add:
       - "984"

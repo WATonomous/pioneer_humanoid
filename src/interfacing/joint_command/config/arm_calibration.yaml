@@ -45,21 +45,21 @@ left:
     yaw:   # left_forearm_roll
       can_id: 34
       direction: null
-      zero_offset: null
+      zero_offset: 1
       lower_limit: -110.0
       upper_limit: 110.0
       limit_range: true
   wrist:
     pitch:   # left_wrist_pitch
       can_id: 36
-      direction: null
+      direction: 1
       zero_offset: null
       lower_limit: -60.0
       upper_limit: 60.0
       limit_range: true
     yaw:   # left_wrist_yaw
       can_id: 35
-      direction: null
+      direction: 1
       zero_offset: null
       lower_limit: -90.0
       upper_limit: 90.0
@@ -67,7 +67,7 @@ left:
   gripper:
     open_close:   # left_gripper; calibrate it open (zero), closing positive. Limits: from calibration
       can_id: 37
-      direction: null
+      direction: 1
       zero_offset: null
       lower_limit: 0.0
       upper_limit: 0.0
@@ -76,60 +76,60 @@ right:
   shoulder:
     pitch:   # right_shoulder_pitch
       can_id: 14
-      direction: null
-      zero_offset: null
+      direction: 1
+      zero_offset: 4
       lower_limit: -90.0
       upper_limit: 180.0
       limit_range: true
     roll:   # right_shoulder_roll
       can_id: 12
-      direction: null
-      zero_offset: null
+      direction: 1
+      zero_offset: 4
       lower_limit: -20.0
       upper_limit: 160.0
       limit_range: true
     yaw:   # right_shoulder_yaw
       can_id: 13
-      direction: null
-      zero_offset: null
+      direction: 1
+      zero_offset: 4
       lower_limit: -120.0
       upper_limit: 120.0
       limit_range: true
   elbow:
     pitch:   # right_elbow
       can_id: 11
-      direction: null
-      zero_offset: null
+      direction: 1
+      zero_offset: 4
       lower_limit: -5.0
       upper_limit: 130.0
       limit_range: true
     yaw:   # right_forearm_roll
       can_id: 104
-      direction: null
-      zero_offset: null
+      direction: 1
+      zero_offset: 3
       lower_limit: -110.0
       upper_limit: 110.0
       limit_range: true
   wrist:
     pitch:   # right_wrist_pitch
       can_id: 22
-      direction: null
-      zero_offset: null
+      direction: 1
+      zero_offset: 3
       lower_limit: -60.0
       upper_limit: 60.0
       limit_range: true
     yaw:   # right_wrist_yaw
       can_id: 21
-      direction: null
-      zero_offset: null
+      direction: 1
+      zero_offset: 3
       lower_limit: -90.0
       upper_limit: 90.0
       limit_range: true
   gripper:
     open_close:   # right_gripper; calibrate it open (zero), closing positive. Limits: from calibration
       can_id: 23
-      direction: null
-      zero_offset: null
+      direction: 1
+      zero_offset: 3
       lower_limit: 0.0
       upper_limit: 0.0
       limit_range: false

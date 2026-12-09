@@ -78,6 +78,8 @@ GRIP_TOL = 0.1
 HOME_RATE_DEG_S = 5.0
 HOME_SETTLE_S = 3.0
 FEEDBACK_WAIT_S = 2.0
+JOINT_COMMAND_LOG = "/tmp/joint_command.log"
+JOINT_COMMAND_WAIT_S = 10.0
 
 
 def build_joints(mapping: Path, side: str, urdf_joints: list[str],
@@ -399,6 +401,33 @@ def arm_pose(msg_type, side: str, q: list[float], grip: float, include_gripper: 
     return msg
 
 
+
+def joint_command_container():
+    import docker
+    found = docker.from_env().containers.list(filters={"label": "com.docker.compose.service=joint_command"})
+    if len(found) != 1:
+        raise SystemExit(f"[ERROR] expected 1 running joint_command container, found {len(found)}. Run: ./watod up -d")
+    return found[0]
+
+def launch_joint_command(container) -> None:
+    container.exec_run(
+        ["bash", "-c", "source /opt/ros/humble/setup.bash && source /opt/watonomous/setup.bash && "
+                       f"exec ros2 launch joint_command joint_command.launch.py > {JOINT_COMMAND_LOG} 2>&1"],
+        detach=True)
+def stop_joint_command(container) -> None:
+    container.exec_run(["pkill", "-INT", "-f", "ros2 launch joint_command"])
+
+def conflicting_nodes(node) -> set[str]:
+    """Nodes already commanding the motors, plus any joint_command (even one on the dry-run topic)."""
+    names = {p.node_name for p in node.get_publishers_info_by_topic("/interfacing/motorCMD")}
+    return names | ({"joint_command_node"} & set(node.get_node_names()))
+
+def joint_command_listening(node, sides: list[str]) -> bool:
+    """Whether joint_command subscribes to every side's topic. By name: telemetry_record.py subscribes too."""
+    return all(any(s.node_name == "joint_command_node"
+                   for s in node.get_subscriptions_info_by_topic(arm_pose_topic(side)))
+               for side in sides)
+
 def run() -> None:
     parser = argparse.ArgumentParser(
         description="Leader arm vs the real arm(s): a dry run (publishes nothing) unless --live.")
@@ -585,11 +614,26 @@ def run() -> None:
     next_print = 0.0
     live = False
     published = False
+    started = False
     try:
         for arm in arms:
             arm.leader = LeaderInput(arm.board, args.baud, label=arm.side.upper() if bimanual else "")
         if args.live:
+            container = joint_command_container()
+            time.sleep(1.0)  # ROS discovery, so the check below sees everyone
+            others = conflicting_nodes(node)
+            if others:
+                raise SystemExit(f"[ERROR] already running: {', '.join(sorted(others))}. Stop it first.")
+            started = True  # before launching, so a half-failed launch is still stopped
+            launch_joint_command(container)
+            deadline = time.monotonic() + JOINT_COMMAND_WAIT_S
+            while not joint_command_listening(node, sides):
+                if time.monotonic() > deadline:
+                    log = container.exec_run(["tail", "-n", "15", JOINT_COMMAND_LOG]).output.decode()
+                    raise SystemExit(f"[ERROR] joint_command isn't listening for {sides}. Its log:\n{log}")
+                time.sleep(0.1)
             home_real_arms()
+            
         while rclpy.ok():
             snaps = [snapshot(arm) for arm in arms]
             failures = [] if live else gate(snaps)
@@ -648,13 +692,14 @@ def run() -> None:
     except (KeyboardInterrupt, EOFError):
         pass
     finally:
+        if started: stop_joint_command(container)
         for arm in arms:
             if arm.leader is not None:
                 arm.leader.close()
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
         if not published:
             print("\n[INFO] Stopped. Nothing was published; leader torque is OFF.", flush=True)
         else:
-            print("\n[INFO] Stopped publishing. joint_command holds the last pose for its "
-                  "command_timeout_sec, then sets kp = 0 and each arm sinks: support it.", flush=True)
+            print("\n[INFO] Stopped. joint_command damps the motors for 2 s, then the arm goes limp: "
+      "support it.", flush=True)

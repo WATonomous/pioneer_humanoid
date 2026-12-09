@@ -62,7 +62,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Pinned: newer numpy/jax/flax/brax releases need Python >= 3.11 (jammy is 3.10), and unpinned
 # installs leave pip to backtrack through them. Versions resolved together with the LeRobot step below.
 RUN pip3 install --no-cache-dir mujoco==3.15.0 mjviser==0.0.14 numpy==2.2.6 "jax[cuda12]==0.6.2" \
-    brax==0.14.1 flax==0.10.7 optax==0.2.8
+    brax==0.14.1 flax==0.10.7 optax==0.2.8 
 
 # ── Pioneer leader-arm teleop + recording (pioneer_leader_arm_teleop.py --target mujoco) ───────
 # GL/X libs for the MuJoCo viewer and offscreen camera rendering.
@@ -85,6 +85,8 @@ RUN python3 -m pip install --no-cache-dir pip==26.2.1 && \
     pip3 install --no-cache-dir \
     "lerobot @ git+https://github.com/huggingface/lerobot.git@e670ac5daf9b76" \
     "feetech-servo-sdk>=1.0.0,<2.0.0" pynput pillow tqdm
+
+RUN pip3 install --no-cache-dir docker==7.1.0
 
 # ── ROS Networking & Entrypoint ──────────────────────────────────────────────
 ENV ROS_DOMAIN_ID=0
