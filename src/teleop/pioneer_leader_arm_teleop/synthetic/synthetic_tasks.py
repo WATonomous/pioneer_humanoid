@@ -584,10 +584,60 @@ def matcha_plan(op, model, data, notes) -> None:
     _finish(op, rest=start + rng.normal(0, 0.02, 3))
 
 
+# ----------------------------------------------------------------------------- cube_bin
+def cube_bin_plan(op, model, data, notes) -> None:
+    import humanoid_mujoco_scenes.cube_bin.scene as S
+
+    rng, T = op.rng, S.T
+    cube = model.body("cube").id
+    high = T + S.BIN_HEIGHT + 0.10 + rng.uniform(-0.01, 0.015)   # carry height: a held cube clears the walls
+
+    def grasp():
+        for attempt in range(3):
+            c = op.see("cube")
+            yaw = op.see_yaw("cube") * rng.uniform(0.4, 1.0)    # roughly lines the jaws up with the cube
+            op.arc((c[0], c[1], T + S.CUBE + op.jaw_half + 0.015), high, R=op.down(yaw), grip=rng.uniform(0.35, 0.45),
+                   tol=0.005, axes=(1, 1, 0))                                  # over the cube, lined up
+            op.move((c[0], c[1], T + op.jaw_half + 0.004), tol=0.004)
+            op.set_grip(1.0)
+            op.move((c[0], c[1], T + 0.10), tol=0.02, corrections=0, axes=(0, 0, 1), via=True)   # up off the table
+            if data.xpos[cube][2] > T + 0.03:      # it came up with the gripper
+                return
+            notes.append("regrasp cube")
+            op.set_grip(0.4)
+        raise TaskFailed("grasp cube")
+
+    def landed() -> bool:
+        for _ in range(10):                # watch it drop and settle
+            op.run(0.1)
+            if S.in_bin(model, data):
+                return True
+        return False
+
+    op.pause(0.3, 0.8)                     # takes a moment to start after pressing S
+    start = op.follower_tcp()
+    for attempt in range(3):
+        grasp()
+        b = op.see("bin")
+        off = op.follower_tcp() - op.see("cube")      # hand relative to the held cube
+        drop_z = T + S.BIN_HEIGHT + S.CUBE / 2 + 0.02   # cube centre just over the walls
+        op.arc((b[0] + off[0] + rng.normal(0, 0.008), b[1] + off[1] + rng.normal(0, 0.008), drop_z + off[2]), high,
+               R=op.down(rng.normal(0, 0.05)), tol=0.008, land=0.7)
+        op.set_grip(rng.uniform(0.0, 0.15))        # open wide: a cube held corner-on sticks in half-open jaws
+        op.move(op.follower_tcp() + (0, 0, 0.04), tol=0.02, via=True)
+        if landed():
+            break
+        notes.append("missed the bin: again")
+    else:
+        raise TaskFailed("drop in bin")
+    _finish(op, rest=start + rng.normal(0, 0.02, 3))
+
+
 TASKS: dict[str, Task] = {
     "drawer_stow": Task(drawer_plan, "put the blocks in the drawer", grasp_pitch_deg=30.0),
     "peg_insert": Task(peg_plan, "insert the peg into the hole", limit_avoid=0.0),   # null space hurt the insert
     "zip_tie": Task(zip_plan, "pull the zip tie tight"),
     "duplo": Task(duplo_plan, "stack the duplo bricks", grasp_pitch_deg=30.0, limit_avoid=0.02),
     "matcha": Task(matcha_plan, "make the matcha and serve it on the tray"),
+    "cube_bin": Task(cube_bin_plan, "put the cube in the bin"),
 }
