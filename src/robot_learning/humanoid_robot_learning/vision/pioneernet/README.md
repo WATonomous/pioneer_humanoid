@@ -10,8 +10,14 @@ reproducibility.
 ## Results (simulation, 8-DoF bimanual arm)
 
 Every encoder frozen under the same policy (transformer BC, d_model 512, 30k steps), 3 policy seeds each, success rate
-in % (mean, with the range over seeds for the headline numbers). Unseen environments are four scenes no encoder or
-policy was trained in (living room, warehouse, outdoors, kitchen).
+in % (mean, with the range over seeds for the headline numbers). Test layouts (seeds 7000+) are never used for demos
+(seeds 0-159). Unseen environments are four simulated scenes no encoder or policy was trained in (living room,
+warehouse, outdoors, kitchen), separate from the real photos used in distillation. Trials per encoder, over the 3 seeds:
+
+| | Clean | Each shift | Each unseen environment | All 4 unseen environments |
+|---|---|---|---|---|
+| Peg insertion | 300 | 150 | 150 | 600 |
+| Drawer stow | 150 | 90 | 90 | 360 |
 
 **Peg insertion** (100 episodes clean, 50 per shift):
 
@@ -130,6 +136,21 @@ Data and code it was run on:
   structure_texture_far / structure_texture_near / teddy), 12 NYU Depth v2 shards (`sayakpaul/nyu_depth_v2`, train
   000000-000011, every 3rd frame) and SUN RGB-D (`SUNRGBD.zip`), each converted to 320x240 npz with `training/real_rgbd/`.
 - Teachers: `timm` DINOv2 (`vit_small_patch14_dinov2.lvd142m`) and DeFM (`pip install defm`, `defm_vit_s14`).
+
+What v18 was distilled on (each simulated frame has a chest-camera and a wrist-camera image):
+
+| Source | Episodes / files | Frames used |
+|---|---|---|
+| peg_insert, clean + camera-jittered (every 2nd image) | 144 + 144 layouts | 28,020 |
+| drawer_stow (every 4th image) | 133 layouts | 15,229 |
+| zip_tie (every 2nd image) | 160 layouts | 8,530 |
+| TUM RGB-D (real) | 15 sequences, 10,116 frames | 1,829 |
+| NYU Depth v2 (real) | 12 shards, 23,794 frames | 4,302 |
+| SUN RGB-D (real) | 10,335 frames | 1,869 |
+
+The 8,000 real frames (`--bg_n 8000`) are sampled in proportion from the 44,245 converted ones; they serve as swapped-in
+backgrounds (`--bg_p 0.6`, `--table_p 0.5`) and, for v18, as whole training frames (`--real_mix 0.25`). v13 used
+the same 8,000 real frames and only the peg_insert rows.
 
 ```bash
 cd src/robot_learning/humanoid_robot_learning/vision/pioneernet/training

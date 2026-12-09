@@ -319,7 +319,9 @@ def main():
     ap.add_argument("--depth_lr_mult", type=float, default=1.0, help="ViT student: learning-rate multiplier for the depth patch embedding")
     ap.add_argument("--bg_real", default=None, help="real RGB-D npz glob(s): composite real backgrounds and table textures "
                     "into the student's corrupted batches (needs gen_data.py --masks)")
-    ap.add_argument("--bg_n", type=int, default=8000, help="--bg_real: how many real frames to keep in RAM")
+    ap.add_argument("--bg_n", type=int, default=8000,
+                    help="--bg_real: how many real frames to keep in RAM, sampled in proportion from every file (v13 / v18: "
+                         "8000 of 44,245 = TUM 1,829, NYU 4,302, SUN RGB-D 1,869)")
     ap.add_argument("--bg_p", type=float, default=0.5, help="--bg_real: P(background replaced) per corrupted sample")
     ap.add_argument("--table_p", type=float, default=0.5, help="--bg_real: P(table re-textured) per corrupted sample")
     ap.add_argument("--real_mix", type=float, default=0.0,
