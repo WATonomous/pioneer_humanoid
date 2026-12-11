@@ -18,7 +18,6 @@
 #include "rclcpp/rclcpp.hpp"
 
 #include "common_msgs/msg/arm_pose.hpp"
-#include "common_msgs/msg/gripper_pose.hpp"
 #include "common_msgs/msg/hand_pose.hpp"
 #include "common_msgs/msg/joint_state.hpp"
 #include "common_msgs/msg/motor_cmd.hpp"

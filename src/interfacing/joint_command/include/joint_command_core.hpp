@@ -54,6 +54,9 @@ struct JointSafetyConfig {
   double mit_max_torque{0.3};       // N.m, rated -- fault above this unless the temperature allows
   double mit_max_track_err{12.0};   // deg -- fault if the joint lags its setpoint by more
   double mit_feedback_timeout{0.2}; // s without feedback before faulting
+  // Gripper only (required there): while closing, its target leads the measured position by at
+  // most this, so a grasp squeezes at kp x mit_squeeze_err. Must be < mit_max_track_err.
+  std::optional<double> mit_squeeze_err; // deg
   // Above mit_max_torque is allowed while the drive reads below mit_max_temperature, up to
   // mit_peak_torque. Unset peak = mit_max_torque is the hard cap; unset temperature = no check.
   std::optional<double> mit_peak_torque;     // N.m
@@ -151,7 +154,8 @@ public:
   checkMitFaults(const std::map<int, MotorFeedbackSample>& feedback) const;
 
   // Runaway watch: call for every feedback message (any motor id; others are ignored), with the
-  // time it arrived. Tracks how fast each seeded MIT joint moves away from its last command.
+  // time it arrived. Tracks how fast each seeded MIT joint moves away from its last command, and
+  // keeps the gripper's position for its squeeze limit (armPoseToMotorCmds).
   void recordFeedback(int motor_id, double position_deg, double t_s);
   // A joint that ran away from its target, speeding up (positive feedback inside the drive), or
   // nullopt. The joint is marked runaway: from then on mitSafeCommands() holds it LIMP (kd 0),
@@ -237,6 +241,8 @@ private:
   };
   std::vector<RunawayTrack> runaway_track_;
   std::vector<bool> runaway_; // sticky: held limp until the node restarts
+  // Last gripper feedback, COMMAND frame (deg): caps how far its target leads it while closing.
+  std::optional<double> gripper_measured_deg_;
   // 0 -> 1 after every seed, so feed-forward never steps on.
   double gravity_ff_ramp_{0.0};
   std::string side_;

@@ -571,7 +571,9 @@ def run(args: argparse.Namespace) -> int:
                 cmd_a = zero_offset + lo / float(direction)
                 cmd_b = zero_offset + hi / float(direction)
                 cmd_lo, cmd_hi = (cmd_a, cmd_b) if cmd_a <= cmd_b else (cmd_b, cmd_a)
-                pad = float(args.limit_pad)
+                # No pad on the gripper: open is its zero (joint_command needs lower_limit ~0) and
+                # closed is the real end, where joint_command's squeeze limit caps the force.
+                pad = 0.0 if name == "gripper.open_close" else float(args.limit_pad)
                 joint_result["lower_limit"] = cmd_lo + pad
                 joint_result["upper_limit"] = cmd_hi - pad
                 if joint_result["lower_limit"] > joint_result["upper_limit"]:
@@ -673,7 +675,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=2.0,
         help="Seconds to listen for motor IDs before filtering",
     )
-    p.add_argument("--limit-pad", type=float, default=2.0, help="Degrees to shrink recorded limits")
+    p.add_argument("--limit-pad", type=float, default=2.0, help="Degrees to shrink recorded limits (not the gripper's)")
     p.add_argument("--feedback-timeout", type=float, default=5.0)
     p.add_argument(
         "--write-mapping",

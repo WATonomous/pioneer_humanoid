@@ -32,7 +32,7 @@ upper:
   "11   ": {model: AK80-9, family: akv3, p_min: -12.56, p_max: 12.56, v_min: -65.0, v_max: 65.0, t_min: -18.0, t_max: 18.0, kp_min: 0.0, kp_max: 500.0, kd_min: 0.0, kd_max: 5.0, kt: 0.5701}
   "34": {model: AK80-9, family: akv3, p_min: -12.56, p_max: 12.56, v_min: -65.0, v_max: 65.0, t_min: -18.0, t_max: 18.0, kp_min: 0.0, kp_max: 500.0, kd_min: 0.0, kd_max: 5.0, kt: 0.5701}
   # wrist yaw
-  "22": {model: AK45-10, family: akv3, p_min: -12.56, p_max: 12.56, v_min: -20.0, v_max: 20.0, t_min: -8.0, t_max: 8.0, kp_min: 0.0, kp_max: 500.0, kd_min: 0.0, kd_max: 5.0, kt: 1.1286}
+  "37": {model: AK45-10, family: akv3, p_min: -12.56, p_max: 12.56, v_min: -20.0, v_max: 20.0, t_min: -8.0, t_max: 8.0, kp_min: 0.0, kp_max: 500.0, kd_min: 0.0, kd_max: 5.0, kt: 1.1286}
   # wrist pitch
   "21": {model: AK45-10, family: akv3, p_min: -12.56, p_max: 12.56, v_min: -20.0, v_max: 20.0, t_min: -8.0, t_max: 8.0, kp_min: 0.0, kp_max: 500.0, kd_min: 0.0, kd_max: 5.0, kt: 1.1286}
 

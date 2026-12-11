@@ -162,7 +162,8 @@ safety:
         mit_kp: 0.1221         # N.m/rad -> raw 1, the softest nonzero stiffness
         mit_kd: 0.0018   # 0.015 x kp (right shoulder yaw ratio); was 0.0098, not bench-tested
         mit_max_torque: 0.25   # N.m: squeeze limit
-        mit_max_track_err: 105.0  # deg, >= full travel (upper_limit - lower_limit)
+        mit_max_track_err: 105.0  # deg
+        mit_squeeze_err: 30.0     # deg, < mit_max_track_err
         mit_feedback_timeout: 0.2
 
   right:
@@ -293,5 +294,6 @@ safety:
         mit_kp: 0.1221         # N.m/rad -> raw 1, the softest nonzero stiffness
         mit_kd: 0.0018   # 0.015 x kp (right shoulder yaw ratio); was 0.0098, not bench-tested
         mit_max_torque: 0.25   # N.m: squeeze limit
-        mit_max_track_err: 105.0  # deg, >= full travel (upper_limit - lower_limit)
+        mit_max_track_err: 105.0  # deg
+        mit_squeeze_err: 30.0     # deg, < mit_max_track_err
         mit_feedback_timeout: 0.2

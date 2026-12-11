@@ -1010,18 +1010,52 @@ TEST_F(ArmFixture, GripperHoldsWhereItIsUnlessThePoseIncludesIt) {
 
 TEST_F(ArmFixture, ClosingOnAnObjectDoesNotFaultTheArm) {
   seedAtCommandZero();
+  const JointConfig& g = core.joint(kGripper);
+  const double squeeze = *core.safety(kGripper).mit_squeeze_err;
+  const int id = core.motorId(kGripper);
+  // Fingers stopped by an object at the open end, told to close all the way.
+  const double stalled_motor_deg = g.direction * (0.0 - g.zero_offset);
   for (int tick = 0; tick < 2000; ++tick) {
+    core.recordFeedback(id, stalled_motor_deg, tick * 0.02);
     core.armPoseToMotorCmds(poseWithGripper(1.0), kPositionLoop);
   }
-  // Fingers stopped by an object at the open end: the whole travel short of the target, at the
-  // stall torque kp * travel.
+  EXPECT_NEAR(core.prevTargets()[kGripper], squeeze, 1e-9)
+      << "the target leads the fingers by mit_squeeze_err, not the whole travel";
+
   auto fb = healthyMitFeedback();
-  const JointConfig& g = core.joint(kGripper);
-  const double travel_rad = (g.upper_limit - g.lower_limit) * kDeg;
-  fb[core.motorId(kGripper)].position_deg = g.direction * (0.0 - g.zero_offset);
-  fb[core.motorId(kGripper)].torque_nm =
-      JointCommandCore::quantiseKp(core.safety(kGripper).mit_kp) * travel_rad;
+  fb[id].position_deg = stalled_motor_deg;
+  fb[id].torque_nm = JointCommandCore::quantiseKp(core.safety(kGripper).mit_kp) * squeeze * kDeg;
   EXPECT_FALSE(core.checkMitFaults(fb).has_value()) << *core.checkMitFaults(fb);
+
+  // Opening is not held back by the limit: the target heads straight for open.
+  core.armPoseToMotorCmds(poseWithGripper(0.0), kPositionLoop);
+  EXPECT_LT(core.prevTargets()[kGripper], squeeze);
+}
+
+TEST_F(ArmFixture, GripperClosingFreelyIsNotSlowedByTheSqueezeLimit) {
+  seedAtCommandZero();
+  const JointConfig& g = core.joint(kGripper);
+  const int id = core.motorId(kGripper);
+  // Fingers follow the target exactly: the limit never bites, so it reaches closed.
+  for (int tick = 0; tick < 2000; ++tick) {
+    core.recordFeedback(id, g.direction * (core.prevTargets()[kGripper] - g.zero_offset),
+                        tick * 0.02);
+    core.armPoseToMotorCmds(poseWithGripper(1.0), kPositionLoop);
+  }
+  EXPECT_NEAR(core.prevTargets()[kGripper], g.upper_limit, 1e-6);
+}
+
+TEST_F(ArmFixture, GripperSqueezeLimitNeverCommandsPastOpen) {
+  seedAtCommandZero();
+  const JointConfig& g = core.joint(kGripper);
+  const double squeeze = *core.safety(kGripper).mit_squeeze_err;
+  // Fingers pushed far past open (by hand): the target stays at the open end, not beyond it.
+  const double past_open = g.lower_limit - 3 * squeeze;
+  core.recordFeedback(core.motorId(kGripper), g.direction * (past_open - g.zero_offset), 0.0);
+  for (int tick = 0; tick < 200; ++tick) {
+    core.armPoseToMotorCmds(poseWithGripper(1.0), kPositionLoop);
+  }
+  EXPECT_NEAR(core.prevTargets()[kGripper], g.lower_limit, 1e-9);
 }
 
 TEST_F(ArmFixture, UnsafeGripperConfigIsRefused) {
@@ -1036,8 +1070,13 @@ TEST_F(ArmFixture, UnsafeGripperConfigIsRefused) {
   expectRefused(cfg, "MIT");
 
   cfg = shipped();
-  cfg["left"]["gripper"]["open_close"]["mit_max_track_err"] = 50.0;
-  expectRefused(cfg, "full travel");
+  cfg["left"]["gripper"]["open_close"].remove("mit_squeeze_err");
+  expectRefused(cfg, "mit_squeeze_err");
+
+  cfg = shipped();
+  cfg["left"]["gripper"]["open_close"]["mit_squeeze_err"] =
+      cfg["left"]["gripper"]["open_close"]["mit_max_track_err"].as<double>();
+  expectRefused(cfg, "mit_squeeze_err");
 
   cfg = shipped();
   cfg["left"]["gripper"]["open_close"]["gravity_ff_scale"] = 0.5;

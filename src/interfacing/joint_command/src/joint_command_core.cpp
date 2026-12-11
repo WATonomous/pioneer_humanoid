@@ -125,6 +125,7 @@ bool JointCommandCore::loadFromYaml(const YAML::Node& config, const std::string&
   unpowered_.assign(joints_.size(), false);
   runaway_track_.assign(joints_.size(), RunawayTrack{});
   runaway_.assign(joints_.size(), false);
+  gripper_measured_deg_.reset();
   have_prev_targets_ = true;
   return true;
 }
@@ -299,6 +300,9 @@ JointSafetyConfig JointCommandCore::loadJointSafetyConfig(const YAML::Node& join
   if (joint_node["mit_max_track_err"]) {
     cfg.mit_max_track_err = joint_node["mit_max_track_err"].as<double>();
   }
+  if (joint_node["mit_squeeze_err"]) {
+    cfg.mit_squeeze_err = joint_node["mit_squeeze_err"].as<double>();
+  }
   if (joint_node["mit_feedback_timeout"]) {
     cfg.mit_feedback_timeout = joint_node["mit_feedback_timeout"].as<double>();
   }
@@ -459,17 +463,21 @@ bool JointCommandCore::validateGripper() {
     errors
         << "\n  gripper: needs control_type 0 (MIT) -- POSITION_LOOP drives it at full stiffness";
   }
-  if (!g.limit_range || g.lower_limit > 0.0 || g.upper_limit <= 0.0) {
-    errors << "\n  gripper: limits must be [<= 0, > 0]: open is its calibrated zero, closed is "
+  if (!g.limit_range || g.lower_limit < -1.0 || g.lower_limit > 1.0 || g.upper_limit <= 1.0) {
+    errors << "\n  gripper: limits must be [0+/-1, >1]: open is its calibrated zero, closed is "
            << "upper_limit (got [" << g.lower_limit << ", " << g.upper_limit
            << "]). Calibrate it open, with direction so that closing is positive";
   }
-  // A grasp leaves the gripper short of its target: that must not trip the tracking fault (which
-  // halts the whole arm). With the startup rule this also caps the squeeze at mit_max_torque.
-  if (s.mit_max_track_err < g.upper_limit - g.lower_limit) {
-    errors << "\n  gripper: mit_max_track_err " << s.mit_max_track_err
-           << " deg must cover its full travel (" << g.upper_limit - g.lower_limit
-           << " deg) so a grasp never faults";
+  // A grasp leaves the gripper short of its target. armPoseToMotorCmds keeps the target within
+  // mit_squeeze_err of the fingers; below mit_max_track_err, a grasp never trips the tracking
+  // fault (which halts the whole arm), and the startup rule kp x mit_max_track_err <=
+  // mit_max_torque then also caps the squeeze.
+  if (!s.mit_squeeze_err || !(*s.mit_squeeze_err > 0.0) ||
+      !(*s.mit_squeeze_err < s.mit_max_track_err)) {
+    errors << "\n  gripper: needs 0 < mit_squeeze_err < mit_max_track_err " << s.mit_max_track_err
+           << " deg (got "
+           << (s.mit_squeeze_err ? std::to_string(*s.mit_squeeze_err) : std::string("none"))
+           << ") so a grasp never faults";
   }
   if (s.gravity_ff_scale != 0.0) {
     errors << "\n  gripper: has no gravity model, gravity_ff_scale must be 0";
@@ -758,6 +766,10 @@ JointCommandCore::checkMitFaults(const std::map<int, MotorFeedbackSample>& feedb
 }
 
 void JointCommandCore::recordFeedback(int motor_id, double position_deg, double t_s) {
+  if (hasGripper() && static_cast<int>(joints_[kGripperJoint].motor_id) == motor_id) {
+    const JointConfig& g = joints_[kGripperJoint];
+    gripper_measured_deg_ = g.direction * position_deg + g.zero_offset; // undo applyCalibration
+  }
   for (size_t i = 0; i < joints_.size() && i < runaway_track_.size(); ++i) {
     if (static_cast<int>(joints_[i].motor_id) != motor_id) {
       continue;
@@ -906,6 +918,14 @@ JointCommandCore::armPoseToMotorCmds(const common_msgs::msg::ArmPose& pose,
         target = clamped;
       }
     }
+    // Gripper closing on an object: keep the target a fixed distance past where the fingers are,
+    // so the squeeze is kp x that distance and the tracking error stays under mit_max_track_err.
+    // Opening is not limited, and the limit never moves the target past the open end.
+    if (i == kGripperJoint && hasGripper() && gripper_measured_deg_ && safety.mit_squeeze_err) {
+      target = std::min(target, std::max(*gripper_measured_deg_ + *safety.mit_squeeze_err,
+                                         joints_[i].lower_limit));
+    }
+
     next_targets[i] = target;
 
     const double calibrated_deg = applyCalibration(target, joints_[i]);

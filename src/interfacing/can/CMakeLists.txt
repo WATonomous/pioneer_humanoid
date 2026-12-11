@@ -80,6 +80,7 @@ install(PROGRAMS
   scripts/calibrate_actuators.py
   scripts/telemetry_record.py
   scripts/roundtrip.py
+  scripts/gripper_roundtrip.py
   DESTINATION share/${PROJECT_NAME}/scripts
 )
 # Also expose the operator-facing scripts on PATH via lib/<pkg>
@@ -87,6 +88,7 @@ install(PROGRAMS
   scripts/calibrate_actuators.py
   scripts/telemetry_record.py
   scripts/roundtrip.py
+  scripts/gripper_roundtrip.py
   scripts/leg_angles.py
   DESTINATION lib/${PROJECT_NAME}
 )

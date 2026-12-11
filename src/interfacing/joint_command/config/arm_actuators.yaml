@@ -217,15 +217,15 @@ safety:
         mit_fault_kd: 0.5
         gravity_ff_scale: 0.0
         gravity_ff_max_torque: 0.0
-    # Gripper (id 23): no block, so it is not driven. Add one after it is calibrated
-    # (open = zero, closing positive, upper_limit = closed):
-    # gripper:
-    #   open_close:
-    #     active: false
-    #     control_type: 0
-    #     mit_family: ak
-    #     mit_kp: ...             # squeeze = kp x travel, capped by mit_max_torque
-    #     mit_kd: ...
-    #     mit_max_torque: ...     # N.m: the squeeze limit
-    #     mit_max_track_err: ...  # deg, >= full travel so a grasp never faults
-    #     mit_fault_kd: ...
+
+    gripper:
+      open_close:
+        active: true
+        control_type: 0
+        mit_family: ak
+        mit_kp: 12.0
+        mit_kd: 0.18
+        mit_max_torque: 2.5      # N.m: torque fault; startup needs kp x mit_max_track_err below it
+        mit_fault_kd: 0.5
+        mit_squeeze_err: 5.0     # deg the target leads the fingers while closing: squeeze = kp x this (~1.05 N.m)
+        mit_max_track_err: 10.0  # deg, > mit_squeeze_err so a grasp never faults
