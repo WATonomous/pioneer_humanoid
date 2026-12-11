@@ -1,72 +1,59 @@
-# pioneer_bimanual_arm_8dof: 7 joints + gripper per arm. NOT CALIBRATED YET on the real arm.
-#
-# Command frame = the URDF frame (assets/pioneer_bimanual_arm_8dof), degrees:
-#   zero       the arm hanging straight down, elbow straight, gripper open
-#   direction  +1 / -1 so that a positive command turns the joint the URDF's positive way
-#   motor      = direction * (command - zero_offset)
-# elbow.pitch is the URDF's <side>_elbow, elbow.yaw its <side>_forearm_roll.
-#
-# direction / zero_offset are null until calibrate_actuators.py has measured them on this arm:
-# joint_command refuses to start with a null joint set active in arm_actuators.yaml. The old
-# 6-DoF arm's numbers do not carry over (other zeros, some axes turn the other way).
-# The limits are the URDF's joint chart; calibrate_actuators.py replaces them with measured ones.
-# can_id: can/config/mit_profiles.yaml. Check each id on the bench before calibrating.
 left:
   shoulder:
-    pitch:   # left_shoulder_pitch
-      can_id: 30
-      direction: null
+    pitch:
+      can_id: 1
+      direction: 1
       zero_offset: null
       lower_limit: -90.0
       upper_limit: 180.0
       limit_range: true
-    roll:   # left_shoulder_roll
-      can_id: 31
-      direction: null
+    roll:
+      can_id: 2
+      direction: 1
       zero_offset: null
       lower_limit: -20.0
       upper_limit: 160.0
       limit_range: true
-    yaw:   # left_shoulder_yaw
-      can_id: 32
-      direction: null
+    yaw:
+      can_id: 3
+      direction: 1
       zero_offset: null
       lower_limit: -120.0
       upper_limit: 120.0
       limit_range: true
   elbow:
-    pitch:   # left_elbow
-      can_id: 33
-      direction: null
+    pitch:
+      can_id: 4
+      direction: 1
       zero_offset: null
       lower_limit: -5.0
       upper_limit: 130.0
       limit_range: true
-    yaw:   # left_forearm_roll
-      can_id: 34
-      direction: null
+    yaw:
+      can_id: 5
+      direction: 1
       zero_offset: 1
       lower_limit: -110.0
       upper_limit: 110.0
       limit_range: true
   wrist:
-    pitch:   # left_wrist_pitch
-      can_id: 36
+    pitch:
+      can_id: 6
       direction: 1
       zero_offset: null
       lower_limit: -60.0
       upper_limit: 60.0
       limit_range: true
-    yaw:   # left_wrist_yaw
-      can_id: 35
+    yaw:
+      can_id: 7
       direction: 1
       zero_offset: null
       lower_limit: -90.0
       upper_limit: 90.0
       limit_range: true
   gripper:
-    open_close:   # left_gripper; calibrate it open (zero), closing positive. Limits: from calibration
-      can_id: 37
+    open_close:
+      can_id: 8
       direction: 1
       zero_offset: null
       lower_limit: 0.0
@@ -74,62 +61,62 @@ left:
       limit_range: false
 right:
   shoulder:
-    pitch:   # right_shoulder_pitch
-      can_id: 14
+    pitch:
+      can_id: 30
       direction: 1
-      zero_offset: 4
-      lower_limit: -90.0
-      upper_limit: 180.0
+      zero_offset: -143.60000610351562
+      lower_limit: -88.300003051757812
+      upper_limit: 88.199996948242188
       limit_range: true
-    roll:   # right_shoulder_roll
+    roll:
       can_id: 12
       direction: 1
-      zero_offset: 4
-      lower_limit: -20.0
-      upper_limit: 160.0
+      zero_offset: -32.70000076293945
+      lower_limit: -2.0
+      upper_limit: 58.599998474121094
       limit_range: true
-    yaw:   # right_shoulder_yaw
-      can_id: 13
+    yaw:
+      can_id: 32
       direction: 1
-      zero_offset: 4
-      lower_limit: -120.0
-      upper_limit: 120.0
+      zero_offset: -147.1999969482422
+      lower_limit: -41.80000066757202
+      upper_limit: 45.000000476837158
       limit_range: true
   elbow:
-    pitch:   # right_elbow
-      can_id: 11
+    pitch:
+      can_id: 33
       direction: 1
-      zero_offset: 4
-      lower_limit: -5.0
-      upper_limit: 130.0
+      zero_offset: -159.8000030517578
+      lower_limit: -93.199996948242188
+      upper_limit: 96.699996948242188
       limit_range: true
-    yaw:   # right_forearm_roll
+    yaw:
       can_id: 104
       direction: 1
-      zero_offset: 3
-      lower_limit: -110.0
-      upper_limit: 110.0
+      zero_offset: -130.39999389648438
+      lower_limit: -43.19999885559082
+      upper_limit: 39.20000457763672
       limit_range: true
   wrist:
-    pitch:   # right_wrist_pitch
-      can_id: 22
+    pitch:
+      can_id: 35
       direction: 1
-      zero_offset: 3
-      lower_limit: -60.0
-      upper_limit: 60.0
+      zero_offset: 113.30000305175781
+      lower_limit: -60.5
+      upper_limit: 64.69999694824219
       limit_range: true
-    yaw:   # right_wrist_yaw
-      can_id: 21
+    yaw:
+      can_id: 36
       direction: 1
-      zero_offset: 3
-      lower_limit: -90.0
-      upper_limit: 90.0
+      zero_offset: 79.9000015258789
+      lower_limit: -40.29999542236328
+      upper_limit: 47.900001525878906
       limit_range: true
   gripper:
-    open_close:   # right_gripper; calibrate it open (zero), closing positive. Limits: from calibration
-      can_id: 23
+    open_close:
+      can_id: 22
       direction: 1
-      zero_offset: 3
-      lower_limit: 0.0
-      upper_limit: 0.0
+      zero_offset: -142.5
+      lower_limit: -23.300003051757812
+      upper_limit: 129.79998779296875
       limit_range: false
