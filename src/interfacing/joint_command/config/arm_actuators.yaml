@@ -182,8 +182,9 @@ safety:
         mit_family: ak
         mit_kp: 50.0
         mit_kd: 0.75
-        mit_max_torque: 9.0   # rated; gravity up to 3.2 N.m (model, estimated masses)
+        mit_max_torque: 18.0   # rated; gravity up to 3.2 N.m (model, estimated masses)
         mit_fault_kd: 5.0
+        mit_max_track_err: 15
         gravity_ff_scale: 0.0
         gravity_ff_max_torque: 0.0
       yaw:   # AK80-9, forearm roll, id 104
@@ -201,9 +202,9 @@ safety:
         active: true
         control_type: 0
         mit_family: ak
-        mit_kp: 12.0
+        mit_kp: 30.0
         mit_kd: 0.18
-        mit_max_torque: 2.5   # rated; gravity up to 0.8 N.m (model, estimated masses)
+        mit_max_torque: 7   # rated; gravity up to 0.8 N.m (model, estimated masses)
         mit_fault_kd: 0.5
         gravity_ff_scale: 0.0
         gravity_ff_max_torque: 0.0
@@ -211,9 +212,9 @@ safety:
         active: true     
         control_type: 0
         mit_family: ak
-        mit_kp: 12.0
+        mit_kp: 30.0
         mit_kd: 0.18
-        mit_max_torque: 2.5   # rated; gravity up to 0.4 N.m (model, estimated masses)
+        mit_max_torque: 7   # rated; gravity up to 0.4 N.m (model, estimated masses)
         mit_fault_kd: 0.5
         gravity_ff_scale: 0.0
         gravity_ff_max_torque: 0.0
@@ -225,7 +226,7 @@ safety:
         mit_family: ak
         mit_kp: 12.0
         mit_kd: 0.18
-        mit_max_torque: 2.5      # N.m: torque fault; startup needs kp x mit_max_track_err below it
+        mit_max_torque: 7      # N.m: torque fault; startup needs kp x mit_max_track_err below it
         mit_fault_kd: 0.5
         mit_squeeze_err: 5.0     # deg the target leads the fingers while closing: squeeze = kp x this (~1.05 N.m)
         mit_max_track_err: 10.0  # deg, > mit_squeeze_err so a grasp never faults

@@ -8,6 +8,7 @@ startup, on every re-zero and again on close, and is never enabled anywhere in
 this module. Nothing here can drive a physical actuator -- the only thing that
 moves is the simulated arm.
 """
+
 from __future__ import annotations
 
 import math
@@ -23,9 +24,9 @@ SERVO_IDS: dict[str, int] = {
     "B": 3,  # shoulder_roll
     "C": 1,  # shoulder_yaw
     "D": 5,  # elbow
-    "E": 4,  # forearm_roll
+    "E": 8,  # forearm_roll
     "F": 7,  # wrist_pitch
-    "G": 8,  # wrist_yaw
+    "G": 4,  # wrist_yaw
     "H": 6,  # gripper
 }
 
@@ -195,9 +196,13 @@ class ServoLeader:
         """
         missing = [sid for sid in self.servo_ids.values() if sid not in zeros]
         if missing:
-            raise RuntimeError(f"leader calibration has no zero for servo IDs {missing}")
+            raise RuntimeError(
+                f"leader calibration has no zero for servo IDs {missing}"
+            )
         for servo_id, start in self._last_positions.items():
-            self._relative_counts[servo_id] = wrapped_count_delta(start, zeros[servo_id])
+            self._relative_counts[servo_id] = wrapped_count_delta(
+                start, zeros[servo_id]
+            )
         self._zeros = {sid: zeros[sid] for sid in self.servo_ids.values()}
 
     def _read_position(self, label: str, servo_id: int) -> int:
@@ -270,13 +275,20 @@ class ServoLeader:
             pass
 
 
-def calibration_entry(positions: dict[int, int], servo_ids: dict[str, int] | None = None) -> dict:
+def calibration_entry(
+    positions: dict[int, int], servo_ids: dict[str, int] | None = None
+) -> dict:
     """Raw zero counts keyed by servo label, with its bus ID (checked on load by calibration_zeros)."""
     servo_ids = SERVO_IDS if servo_ids is None else servo_ids
-    return {label: {"id": sid, "zero": int(positions[sid])} for label, sid in servo_ids.items()}
+    return {
+        label: {"id": sid, "zero": int(positions[sid])}
+        for label, sid in servo_ids.items()
+    }
 
 
-def calibration_zeros(data: dict, where: str, servo_ids: dict[str, int] | None = None) -> dict[int, int]:
+def calibration_zeros(
+    data: dict, where: str, servo_ids: dict[str, int] | None = None
+) -> dict[int, int]:
     """Zero counts by servo ID from ``{label: {"id", "zero"}}`` (calibration_entry's format)."""
     servo_ids = SERVO_IDS if servo_ids is None else servo_ids
     zeros = {}
