@@ -19,7 +19,6 @@ set(msg_files
     msg/HandPose.msg
     msg/JointState.msg
     msg/LegPose.msg
-    msg/GripperPose.msg
     msg/MotorCmd.msg
     msg/MotorFeedback.msg
     msg/QuestHandPose.msg

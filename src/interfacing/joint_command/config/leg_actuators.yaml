@@ -77,7 +77,7 @@ safety:
         mit_max_torque: 60.0
     knee:
       pitch:   # AKH70-48, id 59 (planned)
-        active: true   # BENCH: first knee roundtrip; was false
+        active: false   # BENCH: first knee roundtrip; was false
         mit_max_track_err: 15.0
         mit_kp: 40.0
         mit_kd: 3.4
@@ -90,7 +90,7 @@ safety:
         mit_kd: 3.4
         mit_max_torque: 30.0
       roll:   # AK60-39, id 61 (planned)
-        active: true   # BENCH: first knee roundtrip; was false
+        active: false   # BENCH: first knee roundtrip; was false
         mit_max_track_err: 15.0
         mit_kp: 60.0
         mit_kd: 4.4

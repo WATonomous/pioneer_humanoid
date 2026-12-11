@@ -1,0 +1,45 @@
+{
+  "left": {
+    "enabled": false
+  },
+  "right": {
+    "enabled": true,
+    "usb_serial": "5970073136",
+    "signs": "-1,-1,-1,1,1,1,1,1",
+    "lock_wrist": false,
+    "servos": {
+      "A": {
+        "id": 2,
+        "zero": 1330
+      },
+      "B": {
+        "id": 3,
+        "zero": 3370
+      },
+      "C": {
+        "id": 1,
+        "zero": 804
+      },
+      "D": {
+        "id": 5,
+        "zero": 1869
+      },
+      "E": {
+        "id": 4,
+        "zero": 474
+      },
+      "F": {
+        "id": 7,
+        "zero": 2543
+      },
+      "G": {
+        "id": 8,
+        "zero": 2863
+      },
+      "H": {
+        "id": 6,
+        "zero": 2235
+      }
+    }
+  }
+}

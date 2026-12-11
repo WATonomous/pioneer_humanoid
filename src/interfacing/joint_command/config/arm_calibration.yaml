@@ -116,7 +116,7 @@ right:
     open_close:
       can_id: 22
       direction: 1
-      zero_offset: -141.0
+      zero_offset: -130.5
       lower_limit: 0
-      upper_limit: 128.39999389648438
+      upper_limit: 92.30000305175781
       limit_range: true
