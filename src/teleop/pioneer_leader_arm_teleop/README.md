@@ -83,7 +83,7 @@ python3 pioneer_leader_arm_teleop.py --target mujoco --scene peg_insert [--recor
 or on any machine with a display, no Docker (`dialout` group as above):
 
 ```bash
-pip install mujoco feetech-servo-sdk                  # teleop
+pip install mujoco feetech-servo-sdk scipy            # teleop (scipy: synthetic demos)
 pip install torch "lerobot @ git+https://github.com/huggingface/lerobot.git@e670ac5daf9b76" pynput   # + --record (and ffmpeg with libsvtav1)
 python pioneer_leader_arm_teleop.py --target mujoco --scene peg_insert   # macOS: mjpython
 ```
