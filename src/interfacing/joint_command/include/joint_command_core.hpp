@@ -153,15 +153,9 @@ public:
   std::optional<std::string>
   checkMitFaults(const std::map<int, MotorFeedbackSample>& feedback) const;
 
-  // Runaway watch: call for every feedback message (any motor id; others are ignored), with the
-  // time it arrived. Tracks how fast each seeded MIT joint moves away from its last command, and
-  // keeps the gripper's position for its squeeze limit (armPoseToMotorCmds).
-  void recordFeedback(int motor_id, double position_deg, double t_s);
-  // A joint that ran away from its target, speeding up (positive feedback inside the drive), or
-  // nullopt. The joint is marked runaway: from then on mitSafeCommands() holds it LIMP (kd 0),
-  // whatever its mit_fault_action. Each joint is reported once. Safe to call after a fault.
-  std::optional<std::string> checkMitRunaway();
-  bool isRunaway(size_t joint) const;
+  // Call for every feedback message (any motor id; others are ignored). Keeps the gripper's
+  // position for its squeeze limit (armPoseToMotorCmds).
+  void recordFeedback(int motor_id, double position_deg);
 
   bool isMitJoint(size_t joint) const;
   std::vector<int> mitMotorIds() const;
@@ -229,18 +223,6 @@ private:
   std::vector<bool> blocked_;
   std::vector<bool> unpowered_; // no feedback at the last seed; recomputed every seed
   std::vector<double> last_gravity_torque_motor_;
-  // Runaway watch, per joint (recordFeedback / checkMitRunaway).
-  struct RunawayTrack {
-    bool armed{false}; // seeded from feedback, so last_motor_cmd_deg_ is a real target
-    bool have_sample{false};
-    double position_deg{0.0};
-    double t_s{0.0};
-    double away_dps{0.0}; // speed away from the target at the last sample (negative = toward)
-    double err_deg{0.0};
-    int count{0}; // consecutive samples moving away, faster each time
-  };
-  std::vector<RunawayTrack> runaway_track_;
-  std::vector<bool> runaway_; // sticky: held limp until the node restarts
   // Last gripper feedback, COMMAND frame (deg): caps how far its target leads it while closing.
   std::optional<double> gripper_measured_deg_;
   // 0 -> 1 after every seed, so feed-forward never steps on.
