@@ -2,7 +2,7 @@
 
 **Goal:** use RECAP (π\*0.6, [arXiv 2511.14759](https://arxiv.org/abs/2511.14759)) to get the pi0.5 (LeRobot 0.7)
 one-block `drawer_stow` policy out of its block-grasp stalls. Start from the pre-decay 19.5k SFT checkpoint. Tooling:
-`src/robot_learning/humanoid_robot_learning/recap/README.md` (RECAP PR stack #647–#650, #664, #665).
+`src/robot_learning/humanoid_robot_learning/recap/README.md`.
 
 **Result:** RECAP gave one clear gain, and it came from scripted corrections.
 
@@ -47,7 +47,7 @@ Per run: peak GPU memory 20.6 GB at batch 32, steady state 1.95 s/step (16 sampl
   (~19 GB). That halving is what lets the full model train on one GPU, and keeps a resume's optimizer state (13 GB)
   small enough to load.
 - **Stochastic rounding in AdamW** (`--bf16_stochastic_round=true`, torchao's `_AdamW`;
-  `humanoid_robot_learning/optimizers.py`, not in a PR yet).
+  `humanoid_robot_learning/optimizers.py`).
   *Why:* with bf16 weights, round-to-nearest drops any update smaller than half the gap to the next bf16 value (2⁻⁸
   of the weight). At lr 2.5e-5 a typical Gemma weight (|w| ≈ 0.02, gap 1.2e-4) never moves. Stochastic rounding
   rounds up or down with probability proportional to the distance, so small updates add up correctly on average, at
@@ -78,7 +78,7 @@ Cheaper recipes tried first, then dropped: training only the action expert, with
 | Normal eval | seeds 8000–8099, `--max_s 40` |
 | Pairing | restart i uses stall state i mod 50 and seed 7000 + i, so every branch sees the same 100 (state, seed) pairs. McNemar tests are paired, exact two-sided |
 | Noise | eval is not deterministic: rerunning 19.5k on 8000–8099 flipped 21/87 outcomes. Pre-registered bar: RECAP helps only if it beats both 19.5k and the control by ≥ 10/100 stall restarts |
-| "Filtered" | the policy's commands pass through the real arm's `joint_command` low-pass (α = 0.4 at 50 Hz) in sim. That option is not in the PR stack |
+| "Filtered" | the policy's commands pass through the real arm's `joint_command` low-pass (α = 0.4 at 50 Hz) in sim |
 | Data never trained on | the held-out stalls and seeds 8000–8099 / 9000–9330. Training rollouts use fresh seeds 10000+ |
 
 ## RL rollout and correction schedule
@@ -106,15 +106,14 @@ round 3's rollout arm commands are smoothed.
   - Value: distributional, 201 bins, trained on all rollouts of the round.
   - Advantage: N = 50 steps.
   - ε: the 30th percentile over successful episodes.
-  - `--stall_negative 14` (#664): a failed rollout's frames 14 s after its last task-step progress are negative.
+  - `--stall_negative 14`: a failed rollout's frames 14 s after its last task-step progress are negative.
   - Each round's data step checks label quality: TP ≥ 70% (frames of successful episodes positive) and TN ≥ 70%
     (failed rollouts' frames negative). Round 2: TP 83.7% / TN 82.0%. Round 3: 89.5% / 78.5%. Smoothed-rollouts
     round 3: 80.4% / 79.2%.
 - **Correction trimming:** corrections are cut 8 frames after their step completes. With the original plan, 125 of 608
   takes ran on after their step. A plan fix (check `in_drawer` before grasping again) cut "gave up" takes from 11.8%
-  to 4.8% but not to zero, and 20% of takes still run more than 1 s past their step. So the trim is still needed, and
-  the fix is not in the stack.
-- **Smoothed rollouts** (`label.py --smooth_rollouts 15`, #665): zero-lag Savitzky–Golay smoothing, centred, 15 frames,
+  to 4.8% but not to zero, and 20% of takes still run more than 1 s past their step. So the trim is still needed.
+- **Smoothed rollouts** (`label.py --smooth_rollouts 15`): zero-lag Savitzky–Golay smoothing, centred, 15 frames,
   cubic. It applies to the rollouts' 7 arm commands in the training copy, after labelling. Rollout command jerk drops
   from 0.078 to 0.0066 rad/frame³ (demos 0.0076).
 
@@ -165,18 +164,18 @@ CFG β = 2 vs round 2 22 / 16 (p = 0.42), round 3 smoothed rollouts vs round 2 s
 - **RECAP doubles jerk, because the policy imitates its own rollouts:** round 2's command jerk was 0.15 vs 0.078.
   - The fine-tune recipe (control 0.077) and the corrections (0.009) don't cause it.
   - A jerk penalty in the return barely changed the labels (7.2% flipped), and round 3 with it was worse.
-  - Smoothing the rollouts' action targets (#665) cut the policy's jerk by about 1/3 at equal success.
+  - Smoothing the rollouts' action targets cut the policy's jerk by about 1/3 at equal success.
 - **Second loops didn't add:**
   - Round 3 (new rollouts + 289 corrections, from 19.5k) fell to 31 stalls and 58 seeds.
   - Continuing round 2 on round 3's data without the jerk penalty collapsed seeds (22/50 at step 9,000).
   - The smoothed-rollouts round 3 (new rollouts, no new corrections, from round 2 smoothed rollouts) stayed level:
     51 / 87.
-- **Didn't help, left out of the stack:**
+- **Didn't help:**
   - CFG on the advantage tag (β = 2: 51 vs 45 stalls, p = 0.42; seeds 81 vs 86).
   - The jerk penalty.
   - Inference-time chunk smoothing (never evaluated).
-  - The arm low-pass in sim: 47 vs 45, p = 0.86, but it cuts executed joint jerk by 36%. Not in the stack for now,
-    but every "filtered" eval above uses it.
+  - The arm low-pass in sim: 47 vs 45, p = 0.86, but it cuts executed joint jerk by 36%. Every
+    "filtered" eval above uses it.
 
 ## Caveats and next steps
 
