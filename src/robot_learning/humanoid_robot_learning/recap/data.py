@@ -142,19 +142,37 @@ def load_frames(root: str | Path, scene: str, fps: int, max_s: float, fail_s: fl
                   returns=np.concatenate(returns), inputs=np.concatenate(inputs), episodes=episodes)
 
 
+def stall_start(rows, stall_s: float) -> float | None:
+    """For one episode's frames: the time `stall_s` after a failed rollout's last task-step progress; None for any
+    other episode (successes, demos, corrections)."""
+    success, source = np.asarray(rows[features.EPISODE].iloc[0])[:2]
+    if success != 0.0 or features.SOURCES[int(source)] != "rollout":
+        return None
+    times = rows["timestamp"].to_numpy()
+    progress = (np.array([np.asarray(v).ravel()[0] for v in rows["subtask_index"]]) if "subtask_index" in rows
+                else np.zeros(len(rows)))
+    rises = np.flatnonzero(np.diff(progress) > 0)
+    return float(times[rises[-1] + 1 if len(rises) else 0] + stall_s)
+
+
+def stalled_mask(root: str | Path, stall_s: float) -> np.ndarray:
+    """Per frame, in read_dataset_frames (= load_frames) order: a failed rollout's frame `stall_s` or more past its
+    last progress."""
+    data = read_dataset_frames(Path(root))
+    start = {e: stall_start(rows, stall_s) for e, rows in data.groupby("episode_index", sort=True)}
+    onset = data["episode_index"].map(lambda e: np.inf if start[e] is None else start[e]).to_numpy(np.float64)
+    return data["timestamp"].to_numpy() >= onset
+
+
 def stalled_frames(root: str | Path, stall_s: float, every_s: float) -> list[tuple[int, float, np.ndarray]]:
     """(episode, time, state) every `every_s` from `stall_s` after a failed rollout's last progress to its end:
     where corrections start."""
     out = []
     for episode, rows in read_dataset_frames(Path(root)).groupby("episode_index", sort=True):
-        success, source = np.asarray(rows[features.EPISODE].iloc[0])[:2]
-        if success != 0.0 or features.SOURCES[int(source)] != "rollout":
+        t = stall_start(rows, stall_s)
+        if t is None:
             continue
         times = rows["timestamp"].to_numpy()
-        progress = (np.array([np.asarray(v).ravel()[0] for v in rows["subtask_index"]]) if "subtask_index" in rows
-                    else np.zeros(len(rows)))
-        rises = np.flatnonzero(np.diff(progress) > 0)
-        t = times[rises[-1] + 1 if len(rises) else 0] + stall_s
         while t <= times[-1]:
             i = int(max(0, np.searchsorted(times, t, side="right") - 1))
             out.append((int(episode), float(times[i]), np.asarray(rows[features.STATE].iloc[i], np.float64)))

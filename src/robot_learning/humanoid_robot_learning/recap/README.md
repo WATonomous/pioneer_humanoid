@@ -37,6 +37,7 @@ demo, no sim state.
 | Value | 201-bin distribution over the return, cross-entropy on Monte Carlo targets, best held-out step kept |
 | Advantage | `A_t = r_t + … + r_{t+N−1} + V(s_{t+N}) − V(s_t)`, N = `--horizon` 50 steps (2 s) |
 | Positive | `A_t > ε`, ε = 30th percentile of A over successful episodes (`--positive_frac 0.7`). Corrections and frames with no sim state are always positive |
+| Stalls (`--stall_negative S`, not in π\*0.6) | A failed rollout's frames S s or more after its last task-step progress are always negative: there A ≈ 0 whatever the arm does, so they would land either side of ε by noise. drawer_stow pi0.5: S = 14 |
 | Tag dropout | 30% of frames get no tag (`--dropout`), so the plain prompt still works |
 
 ## Run one round
