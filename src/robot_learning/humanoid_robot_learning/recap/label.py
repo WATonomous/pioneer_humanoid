@@ -10,6 +10,7 @@ can't judge are forced positive.
 
 Writes <dataset>/recap_labels_r<round>.parquet. --training_copy OUT: a copy whose task text gets " Advantage:
 positive/negative", left off on --dropout of frames (static, 30%) so the plain prompt is learned too.
+--smooth_rollouts FRAMES also smooths the copy's rollout arm commands (recap/smoothing.py; labels come from the raw ones).
 """
 from __future__ import annotations
 
@@ -134,11 +135,16 @@ def parse_args(argv=None):
     p.add_argument("--force_positive", nargs="*", default=["correction"], choices=SOURCES,
                    help="sources whose frames are always positive")
     p.add_argument("--training_copy", default=None, metavar="OUT", help="also write the token-conditioned training copy here")
+    p.add_argument("--smooth_rollouts", type=int, default=0, metavar="FRAMES",
+                   help="in the training copy, zero-lag Savitzky-Golay smoothing of rollout arm commands over FRAMES (odd; 0 = off)")
     p.add_argument("--dropout", type=float, default=0.3, help="fraction of frames trained without the token")
     p.add_argument("--seed", type=int, default=0, help="seed of the token dropout")
     p.add_argument("--values", default=None, metavar="NPY",
                    help="per-frame values (dataset index order) from recap.value_image --values, used instead of --value's")
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    if args.smooth_rollouts and not args.training_copy:
+        p.error("--smooth_rollouts smooths the training copy: give --training_copy")
+    return args
 
 
 def main(argv=None) -> None:
@@ -159,6 +165,11 @@ def main(argv=None) -> None:
     print(f"[LABEL] wrote {path}", flush=True)
     if args.training_copy:
         training_copy(args.dataset, labels, Path(args.training_copy), args.dropout, args.seed)
+        if args.smooth_rollouts:
+            from humanoid_robot_learning.recap.smoothing import smooth_rollouts
+
+            n, before, after = smooth_rollouts(Path(args.training_copy), args.smooth_rollouts)
+            print(f"[LABEL] smoothed {n} rollout episodes' arm commands: median jerk {before:.4f} -> {after:.4f} rad/frame^3", flush=True)
 
 
 if __name__ == "__main__":
