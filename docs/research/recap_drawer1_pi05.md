@@ -23,7 +23,7 @@ Every fine-tune, all rounds and the control:
 
 | | |
 |---|---|
-| Base policy | pi0.5 SFT on 200 scripted demos (`pi05q_vlm8_b32_6604`), checkpoint 019500, before its LR decay. 24.5k is the decayed end of that run |
+| Base policy | pi0.5 SFT on 200 scripted demos, checkpoint 019500, before its LR decay. 24.5k is the decayed end of that run |
 | Init | 19.5k with a fresh optimizer (the r3-no-jerk and smoothed-rollouts round 3 runs start from a round 2 checkpoint) |
 | Trained | Gemma 2B and the action expert; SigLIP frozen (`--policy.train_expert_only=false --policy.freeze_vision_encoder=true`) |
 | Actions | relative to the chunk's start state (`--policy.use_relative_actions=true`), normalised with the 200 demos' stats |
@@ -39,27 +39,48 @@ earlier collapse when re-warming came from Pioneer-1 at 1e-4, not from this reci
 
 ## Training optimizations
 
-One RTX Pro 6000 per job, under math_gpu's limits: 30 GB host memory and 12 h. Peak GPU memory was 20.6 GB at
-batch 32, and steady state was 1.95 s/step (16 samples/s).
+Per run: peak GPU memory 20.6 GB at batch 32, steady state 1.95 s/step (16 samples/s), single GPU.
 
-|  | What and why |
-|---|---|
-| **bf16 AdamW with stochastic rounding** | `--policy.dtype=bfloat16 --bf16_stochastic_round=true`, using torchao's `_AdamW` (`humanoid_robot_learning/optimizers.py`, not in a PR yet). Weights and optimizer state are bf16 with no fp32 master copy, which halves that memory. Round-to-nearest drops any update smaller than half the bf16 gap (2⁻⁸ of the weight): at lr 2.5e-5 a typical Gemma weight (\|w\| ≈ 0.02, gap 1.2e-4) never moves. Stochastic rounding rounds up or down with probability proportional to the distance, so updates add up correctly on average at no extra memory (Zamirai et al. 2020, [arXiv 2010.06192](https://arxiv.org/abs/2010.06192)) |
-| Gradient checkpointing | `--policy.gradient_checkpointing=true` |
-| `torch.compile` | `--policy.compile_model=true`. Compiling costs about 20 s/step for the first 10 steps (3–4 min), and again after every resume. A 30-step compiled smoke test runs first, with an eager fallback. The eager speed was never measured, so the speedup is unknown |
-| Data on local disk | the dataset is copied to the node's `/tmp`, because decoding video from the NAS is slow. 6 workers, prefetch 4, pyav |
-| Time budget and resume | training stops (SIGINT) at 650 min. A dependent job resumes from `last` with the same schedule, and a smoke test checks the schedule survives a resume |
-| Checkpoint pruning | each checkpoint is 18 GB with optimizer state. Kept: the newest 2, the step where decay starts, and weights only at multiples of `KEEP_EVERY` |
+- **Pure-bf16 weights and AdamW state** (`--policy.dtype=bfloat16`).
+  *Why:* about 3.2B parameters train (Gemma 2.5B + action expert 0.7B). fp32 master weights plus fp32 Adam state
+  take 12 bytes per trained parameter (~38 GB) before gradients and activations; bf16 weights and state take 6
+  (~19 GB). That halving is what lets the full model train on one GPU, and keeps a resume's optimizer state (13 GB)
+  small enough to load.
+- **Stochastic rounding in AdamW** (`--bf16_stochastic_round=true`, torchao's `_AdamW`;
+  `humanoid_robot_learning/optimizers.py`, not in a PR yet).
+  *Why:* with bf16 weights, round-to-nearest drops any update smaller than half the gap to the next bf16 value (2⁻⁸
+  of the weight). At lr 2.5e-5 a typical Gemma weight (|w| ≈ 0.02, gap 1.2e-4) never moves. Stochastic rounding
+  rounds up or down with probability proportional to the distance, so small updates add up correctly on average, at
+  no extra memory (Zamirai et al. 2020, [arXiv 2010.06192](https://arxiv.org/abs/2010.06192)). Measured below.
+- **Gradient checkpointing** (`--policy.gradient_checkpointing=true`).
+  *Why:* with Gemma trained, the activations stored for the backward pass at batch 32 compete with the weights and
+  optimizer state for GPU memory. Checkpointing recomputes them in the backward pass instead, trading about one extra
+  forward pass for that memory.
+- **`torch.compile`** (`--policy.compile_model=true`; a 30-step compiled smoke test first, eager fallback).
+  *Why:* fuses kernels and removes Python overhead per step. It costs about 3–4 min of compiling at the start and
+  after each resume. The eager speed was never measured, so the speedup is unknown.
+- **Dataset copied to local disk; 6 loader workers, prefetch 4, pyav decoding.**
+  *Why:* decoding the camera videos from network storage was the bottleneck. With a local copy, loading takes
+  0.002 s of the 1.95 s step, so the GPU never waits for data.
+- **Time budget and resume** (stop with SIGINT at 650 min; a follow-up run resumes from `last`).
+  *Why:* each run has a 12 h wall-clock limit, and longer runs need more (the base SFT's 24,500 steps take ~13 h).
+  Stopping cleanly saves a checkpoint instead of losing the work, and resuming with the same schedule keeps the decay
+  at the planned step (a smoke test checks the schedule survives a resume).
+- **Checkpoint pruning:** keep the newest 2, the step where decay starts, and weights only (no optimizer state) at
+  multiples of `KEEP_EVERY`.
+  *Why:* a checkpoint with optimizer state is 18 GB, so keeping every save (every 1,500 steps) would take hundreds
+  of GB. The newest two are enough to resume, the pre-decay checkpoint is where later rounds branch from, and weights
+  alone are enough to evaluate.
 
 **Weight updates, round-to-nearest vs stochastic rounding** (`weight_change.py`: share of weights that changed between
 two checkpoints):
 
-| Run (job)             | Rounding   | Steps (LR)                       | Gemma changed | Expert changed |
+| Run                   | Rounding   | Steps (LR)                       | Gemma changed | Expert changed |
 |-----------------------|------------|----------------------------------|---------------|----------------|
-| Probe SFT (6598)      | nearest    | 2k → 6k (2.1e-5 → 2.8e-6)        | **6.8%**      | 20.7%          |
-| Base SFT (6604)       | stochastic | 6k → 18k (2.5e-5)                | **82.3%**     | 60.7%          |
-| Round 2 (6630)        | stochastic | 12k → 12.6k (final decay ≤ 4e-6) | **60.0%**     | —              |
-| Round 3 smooth (6684) | stochastic | 12k → 16.3k (decay)              | **74.1%**     | —              |
+| Probe SFT             | nearest    | 2k → 6k (2.1e-5 → 2.8e-6)        | **6.8%**      | 20.7%          |
+| Base SFT              | stochastic | 6k → 18k (2.5e-5)                | **82.3%**     | 60.7%          |
+| Round 2               | stochastic | 12k → 12.6k (final decay ≤ 4e-6) | **60.0%**     | —              |
+| Round 3 smoothed      | stochastic | 12k → 16.3k (decay)              | **74.1%**     | —              |
 
 The intervals differ, so these are not a controlled comparison. But with nearest rounding, 93% of Gemma's weights
 stayed exactly unchanged over 4,000 steps. With stochastic rounding, 60% changed in 600 steps even at the end of the
@@ -105,7 +126,7 @@ round 3's rollout arm commands are smoothed.
   - Advantage: N = 50 steps.
   - ε: the 30th percentile over successful episodes.
   - `--stall_negative 14` (#664): a failed rollout's frames 14 s after its last task-step progress are negative.
-  - Each round's data job checks label quality: TP ≥ 70% (frames of successful episodes positive) and TN ≥ 70%
+  - Each round's data step checks label quality: TP ≥ 70% (frames of successful episodes positive) and TN ≥ 70%
     (failed rollouts' frames negative). Round 2: TP 83.7% / TN 82.0%. Round 3: 89.5% / 78.5%. Smoothed-rollouts
     round 3: 80.4% / 79.2%.
 - **Correction trimming:** corrections are cut 8 frames after their step completes. With the original plan, 125 of 608
