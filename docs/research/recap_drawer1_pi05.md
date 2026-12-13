@@ -52,25 +52,6 @@ Per run: peak GPU memory 20.6 GB at batch 32, steady state 1.95 s/step (16 sampl
   of the weight). At lr 2.5e-5 a typical Gemma weight (|w| ≈ 0.02, gap 1.2e-4) never moves. Stochastic rounding
   rounds up or down with probability proportional to the distance, so small updates add up correctly on average, at
   no extra memory (Zamirai et al. 2020, [arXiv 2010.06192](https://arxiv.org/abs/2010.06192)). Measured below.
-- **Gradient checkpointing** (`--policy.gradient_checkpointing=true`).
-  *Why:* with Gemma trained, the activations stored for the backward pass at batch 32 compete with the weights and
-  optimizer state for GPU memory. Checkpointing recomputes them in the backward pass instead, trading about one extra
-  forward pass for that memory.
-- **`torch.compile`** (`--policy.compile_model=true`; a 30-step compiled smoke test first, eager fallback).
-  *Why:* fuses kernels and removes Python overhead per step. It costs about 3–4 min of compiling at the start and
-  after each resume. The eager speed was never measured, so the speedup is unknown.
-- **Dataset copied to local disk; 6 loader workers, prefetch 4, pyav decoding.**
-  *Why:* decoding the camera videos from network storage was the bottleneck. With a local copy, loading takes
-  0.002 s of the 1.95 s step, so the GPU never waits for data.
-- **Time budget and resume** (stop with SIGINT at 650 min; a follow-up run resumes from `last`).
-  *Why:* each run has a 12 h wall-clock limit, and longer runs need more (the base SFT's 24,500 steps take ~13 h).
-  Stopping cleanly saves a checkpoint instead of losing the work, and resuming with the same schedule keeps the decay
-  at the planned step (a smoke test checks the schedule survives a resume).
-- **Checkpoint pruning:** keep the newest 2, the step where decay starts, and weights only (no optimizer state) at
-  multiples of `KEEP_EVERY`.
-  *Why:* a checkpoint with optimizer state is 18 GB, so keeping every save (every 1,500 steps) would take hundreds
-  of GB. The newest two are enough to resume, the pre-decay checkpoint is where later rounds branch from, and weights
-  alone are enough to evaluate.
 
 **Weight updates, round-to-nearest vs stochastic rounding** (`weight_change.py`: share of weights that changed between
 two checkpoints):
