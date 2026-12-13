@@ -1,12 +1,11 @@
-"""Build assets/pioneer_bimanual_arm_8dof (URDF + meshes) from the owner's 1107 Arm Draft STEP.
+"""Build assets/pioneer_bimanual_arm_8dof (URDF + meshes) from the owner's 1208 Arm Export STEP.
 
-    python tools/bimanual_arm_8dof/build_bimanual_arm_8dof.py ARM_DRAFT.step [assets/pioneer_bimanual_arm_8dof]
+    python tools/bimanual_arm_8dof/build_bimanual_arm_8dof.py 1208ArmExport.step [assets/pioneer_bimanual_arm_8dof]
 
-The STEP (wilsonchenghy/Prometheus, Backend/cad_bench/projects/arm_shell/source/arm_draft_1107.step.xz,
-unpack with `xz -dk`) has geometry only. Joints, links and limits come from:
-  - joint axes / pivots: the arm-shell session's arm_shell.py JOINTS (found from bearing and motor geometry);
-  - link of every solid: its arm_draft.py LINK assignment (right arm keeps the STEP tree, left solids take their
-    mirror twin's link, the middle wrist frame is its own link);
+The STEP (Fusion export of 2026-12-08, same frame as the earlier 1107 Arm Draft) has geometry only. Joints, links
+and limits come from:
+  - joint axes / pivots: the bore axes of each joint's motor and bearings in the STEP, see JOINTS;
+  - link of every solid: its right-arm sub-assembly (GROUP_LINK, PART_LINK); the left arm is the right mirrored;
   - limits: the owner's joint chart (photo, Nov 2026), see LIMITS_DEG below.
 
 Robot: the bimanual rig with its arms replaced: pioneer_bimanual_arm's base_link AS IS (aluminium stand, steel
@@ -52,14 +51,16 @@ from OCP.XCAFDoc import XCAFDoc_ColorGen, XCAFDoc_ColorSurf, XCAFDoc_ColorTool, 
 
 # ------------------------------------------------------------------ the robot definition (left arm, draft frame, mm)
 # joint: (point on axis, axis, first link it turns, child link name)
+# 1208 STEP: axes are the bore axes (cylindrical faces) of each joint's motor and bearings, right arm mirrored.
 JOINTS = [
-    ("shoulder_pitch", (-163.325, 575.0, 679.0), (1, 0, 0), "link1"),  # AK10; = old joint1L origin
-    ("shoulder_roll", (-279.0, 575.0, 679.0), (0, 1, 0), "link2"),   # AK10
-    ("shoulder_yaw", (-279.0, 568.0, 563.0), (0, 0, 1), "link3"),    # AK80, upper-arm rotation
-    ("elbow", (-279.0, 568.0, 378.0), (1, 0, 0), "link4"),           # AK80
-    ("forearm_roll", (-279.0, 675.0, 379.0), (0, 1, 0), "link5"),    # AK80
-    ("wrist_pitch", (-279.0, 729.0, 378.0), (1, 0, 0), "wrist1"),    # AK45-10
-    ("wrist_yaw", (-279.0, 789.0, 378.0), (0, 0, 1), "gripper"),     # AK45-10
+    ("shoulder_pitch", (-163.325, 575.0, 679.0), (1, 0, 0), "link1"),  # AK10; = old joint1L origin (STEP: z 679.2)
+    ("shoulder_roll", (-279.3, 575.0, 679.2), (0, 1, 0), "link2"),   # AK10
+    ("shoulder_yaw", (-279.3, 575.0, 566.7), (0, 0, 1), "link3"),    # AK80, upper-arm rotation
+    # AK80; z = the bicep plates' and the bearing's bore. The STEP's elbow motor sits 5 mm higher (z 362.9).
+    ("elbow", (-279.3, 575.0, 357.9), (1, 0, 0), "link4"),
+    ("forearm_roll", (-279.3, 680.0, 357.9), (0, 1, 0), "link5"),    # AK80
+    ("wrist_pitch", (-279.3, 736.5, 357.9), (1, 0, 0), "wrist1"),    # AK45-10
+    ("wrist_yaw", (-279.3, 796.5, 357.9), (0, 0, 1), "gripper"),     # AK45-10
 ]
 # Owner's joint chart (photo): degrees, same for both arms.
 LIMITS_DEG = {"shoulder_pitch": (-90, 180), "shoulder_roll": (-20, 160), "shoulder_yaw": (-120, 120),
@@ -74,8 +75,16 @@ LINK_NAMES = {"link1": "link1", "link2": "link2", "link3": "link3", "link4": "li
 MASS = {"base_link": 3.0, "link1": 1.15, "link2": 0.75, "link3": 0.85, "link4": 0.75, "link5": 0.45,
         "link6": 0.40, "link7": 0.40, "finger_a": 0.04, "finger_b": 0.04}
 GRIPPER_STROKE = 0.041         # m per finger; CAD pose = open (inner faces 83 mm apart)
-JAW_CENTRE_X = -279.0          # draft x of the jaw centre (left arm)
-FINGER_PARTS = ("finger_carriage", "component188", "component189", "0_1_1_272_", "0_1_1_275_")
+JAW_CENTRE_X = -279.3          # draft x of the jaw centre (left arm)
+FINGER_PARTS = ("finger_carriage", "component188", "component189", "0_1_1_14_", "0_1_1_17_")
+# 1208 STEP: only the right arm (x > 0) is grouped, by sub-assembly; a solid's link is its group's (top-level name
+# prefix), unless PART_LINK names it (solid-name prefix). Forearm parts past the wrist pitch axis are wrist1, and past
+# the wrist yaw axis the gripper's (see assign_links).
+GROUP_LINK = {"Torso": "baseLink", "AK10": "link1", "Shoulder Assembly": "link2", "Bicep": "link3",
+              "AK80 motor": "link4", "Forearm Wrist Assembly": "link5", "Gripper V3": "gripper"}
+PART_LINK = {"shoulderroll_base": "link1", "shoulderroll_ubolt": "link1", "finalhum_arm_shoulder_backcap": "link1",
+             "elbow_small_attachment": "link4", "elbow_attachment_cover": "link4", "spacer": "link4",
+             "bearing_pin": "link4"}
 OLD_URDF = Path(__file__).resolve().parents[2] / "assets/pioneer_bimanual_arm/urdf/pioneer_bimanual_arm.urdf"
 VISUAL_FACES = {}
 NO_DECIMATION = ("link1", "link2", "link3", "link4", "link5", "link6", "link7", "finger_a", "finger_b")   # all: decimation left spikes
@@ -91,7 +100,7 @@ def finger_colour(link, rgb):
     r, g, b = rgb
     is_blue = b > r + 0.15 and b > g + 0.1
     is_metal_or_motor = max(rgb) - min(rgb) < 0.08 and max(rgb) < 0.7
-    if is_blue or (link in ("finger_a", "finger_b") and not is_metal_or_motor):
+    if link in ("finger_a", "finger_b") and (is_blue or not is_metal_or_motor):   # 1208: other parts are light blue
         return FINGER_ORANGE
     return rgb
 
@@ -192,34 +201,27 @@ def read_solids(src):
     return solids
 
 
-def assign_links(solids):
-    LEFT_OWN = {"0_1_1_277_17": "link1", "0_1_1_277_29": "link1", "0_1_1_277_32": "link1", "0_1_1_277_18": "link2",
-                "0_1_1_277_19": "link3", "0_1_1_277_20": "link3", "0_1_1_277_21": "link3", "0_1_1_277_26": "link3",
-                "0_1_1_277_22": "link4", "0_1_1_277_28": "link5", "0_1_1_277_30": "link5", "0_1_1_277_31": "link5",
-                "0_1_1_277_23": "link5", "0_1_1_277_27": "link5", "0_1_1_277_24": "link5", "0_1_1_277_25": "link5",
-                "0710_wrist_dual_support_6001_shouldered_none_mirror_1_2": "gripper"}
-    WRIST1 = ("0_1_1_277_23", "0_1_1_277_24", "0_1_1_277_25", "0_1_1_277_27")
-    spare = {n for n, s in solids.items() if len(s["v"]) and s["v"][:, 2].max() < 250}
-    c = {n: (s["v"].min(0) + s["v"].max(0)) / 2 if len(s["v"]) else np.zeros(3) for n, s in solids.items()}
+def left_arm(solids):
+    """The right arm's solids (x > 0) mirrored to the left (x -> -x): the STEP's left arm is an ungrouped copy."""
+    left = {}
+    for n, s in solids.items():
+        if len(s["v"]) and s["v"][:, 0].min() + s["v"][:, 0].max() > 0:
+            left[n] = dict(s, v=s["v"] * (-1, 1, 1), f=s["f"][:, ::-1] if len(s["f"]) else s["f"])
+    return left
 
-    def short(lk):
-        m = re.match(r"(baseLink|link\d|Gripper V3)", lk)
-        return m.group(1) if m else ""
-    right = [n for n in solids if short(solids[n]["link"]) and c[n][0] > 0 and n not in spare]
-    rc = np.array([c[n] * (-1, 1, 1) for n in right])
+
+def assign_links(solids):
+    c = {n: (s["v"].min(0) + s["v"].max(0)) / 2 if len(s["v"]) else np.zeros(3) for n, s in solids.items()}
+    y_pitch, y_yaw = JOINTS[5][1][1], JOINTS[6][1][1]
     link = {}
-    for n in solids:
-        if n in spare:
-            continue
-        if short(solids[n]["link"]):
-            link[n] = short(solids[n]["link"])
-        elif n in LEFT_OWN:
-            link[n] = LEFT_OWN[n]
-        elif c[n][0] < 0:
-            link[n] = short(solids[right[int(np.argmin(np.linalg.norm(rc - c[n], axis=1)))]]["link"])
-    link = {n: ("gripper" if v == "Gripper V3" else v) for n, v in link.items()}
-    for n in WRIST1:
-        link[n] = "wrist1"
+    for n, s in solids.items():
+        group = next((lk for g, lk in GROUP_LINK.items() if s["link"].startswith(g)), None)
+        if group is None:
+            raise SystemExit(f"solid {n} is in an unknown group {s['link']!r}: add it to GROUP_LINK")
+        lk = next((lk for p, lk in PART_LINK.items() if n.startswith(p)), group)
+        if lk == "link5" and c[n][1] > y_pitch:
+            lk = "wrist1" if c[n][1] < y_yaw else "gripper"
+        link[n] = lk
     return link, c
 
 
@@ -229,7 +231,7 @@ def main(step, out):
     (out / "meshes").mkdir(parents=True, exist_ok=True)
     (out / "urdf").mkdir(parents=True, exist_ok=True)
     print("reading STEP ...", flush=True)
-    solids = read_solids(step)
+    solids = left_arm(read_solids(step))
     link, centre = assign_links(solids)
 
     # left-arm geometry (draft frame, mm) per link; fingers split from the gripper; duplicates dropped
@@ -356,7 +358,7 @@ def main(step, out):
                 f'</geometry></collision>\n  </link>')
 
     xml = ['<?xml version="1.0"?>',
-           '<!-- GENERATED by tools/bimanual_arm_8dof/build_bimanual_arm_8dof.py from the 1107 Arm Draft STEP; do not edit by hand. -->',
+           '<!-- GENERATED by tools/bimanual_arm_8dof/build_bimanual_arm_8dof.py from the 1208 Arm Export STEP; do not edit by hand. -->',
            '<!-- Two 7-DoF arms + 1-DoF grippers. Limits: owner\'s joint chart. Masses: ESTIMATES. -->',
            '<robot name="pioneer_bimanual_arm_8dof">', old_base_link()]
     joints_meta = {}
@@ -388,7 +390,8 @@ def main(step, out):
     xml.append("</robot>")
     (out / "urdf" / "pioneer_bimanual_arm_8dof.urdf").write_text("\n".join(xml) + "\n")
     # camera mounts (link7 frame): between the fingers at the palm, looking along the gripper
-    jaw = unbend(to_urdf((JAW_CENTRE_X, 905.0, 395.0))) - origin["link7"]
+    # the 1107 point (y 905, z 395) moved with the wrist yaw axis (+7.5 mm y, -20.1 mm z); not re-measured
+    jaw = unbend(to_urdf((JAW_CENTRE_X, 912.5, 374.9))) - origin["link7"]
     meta = {"joints": joints_meta, "wrist_camera_left_link7": jaw.tolist(),
             "gripper_forward_link7": (Rz @ axis_to_urdf((0, 1, 0))).tolist()}
     (out / "build_info.json").write_text(json.dumps(meta, indent=1))
