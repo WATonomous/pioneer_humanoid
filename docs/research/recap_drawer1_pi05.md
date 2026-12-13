@@ -110,9 +110,6 @@ round 3's rollout arm commands are smoothed.
   - Each round's data step checks label quality: TP ≥ 70% (frames of successful episodes positive) and TN ≥ 70%
     (failed rollouts' frames negative). Round 2: TP 83.7% / TN 82.0%. Round 3: 89.5% / 78.5%. Smoothed-rollouts
     round 3: 80.4% / 79.2%.
-- **Correction trimming:** corrections are cut 8 frames after their step completes. With the original plan, 125 of 608
-  takes ran on after their step. A plan fix (check `in_drawer` before grasping again) cut "gave up" takes from 11.8%
-  to 4.8% but not to zero, and 20% of takes still run more than 1 s past their step. So the trim is still needed.
 - **Smoothed rollouts** (`label.py --smooth_rollouts 15`): zero-lag Savitzky–Golay smoothing, centred, 15 frames,
   cubic. It applies to the rollouts' 7 arm commands in the training copy, after labelling. Rollout command jerk drops
   from 0.078 to 0.0066 rad/frame³ (demos 0.0076).
