@@ -47,5 +47,7 @@ assets/pioneer_bimanual_arm_8dof/usd/
 src/teleop/pioneer_leader_arm_teleop/right_step_sim/*.log
 src/teleop/pioneer_leader_arm_teleop/right_step_sim/joint_sweep.csv
 src/teleop/pioneer_leader_arm_teleop/right_step_sim/*.npz
+src/teleop/pioneer_leader_arm_teleop/right_step_sim/*.local.json
+src/teleop/pioneer_leader_arm_teleop/right_step_sim/*.local.tmp
 src/teleop/pioneer_leader_arm_teleop/right_step_sim/stl/
 src/teleop/pioneer_leader_arm_teleop/right_step_sim/stl_8/
