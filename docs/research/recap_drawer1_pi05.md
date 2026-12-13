@@ -130,21 +130,22 @@ round 3's rollout arm commands are smoothed.
 For reference, the demos' command jerk is 0.0076. The 24.5k decayed SFT scores 87 on seeds (352/400 on 8000–8099 +
 9000–9299).
 
-Paired McNemar against 19.5k and against the demos-only control. Each cell is gained / lost (outcomes this policy passed
-and the reference failed / the reverse), then the exact two-sided p.
+Paired McNemar against 19.5k and against the demos-only control. Each cell is +gained / −lost, then p (exact,
+two-sided): +38 / −3 means 38 episodes this policy passed and the reference failed, and 3 the other way round.
 
-| Policy                         | Stalls vs 19.5k  | Seeds vs 19.5k    | Stalls vs control | Seeds vs control |
-|--------------------------------|------------------|-------------------|-------------------|------------------|
-| Control                        | 6 / 12, 0.24     | 20 / 8, 0.036     | —                 | —                |
-| Round 1                        | 3 / 12, 0.035    | 15 / 22, 0.32     | 2 / 5, 0.45       | 4 / 23, 0.0003   |
-| Round 2                        | 38 / 11, 0.00014 | 18 / 10, 0.18     | 40 / 7, 1e-6      | 8 / 12, 0.50     |
-| Round 2, CFG β = 2             | 40 / 7, 1e-6     | 16 / 13, 0.71     | 42 / 3, 9e-10     | 8 / 17, 0.11     |
-| Round 2, filtered              | 36 / 7, 9e-6     | 21 / 8, 0.024     | 40 / 5, 8e-8      | 10 / 9, 1.0      |
-| **Round 2, smoothed rollouts** | **38 / 3, 1e-8** | **18 / 6, 0.023** | 46 / 5, 2e-9      | 8 / 8, 1.0       |
-| Round 3, smoothed rollouts     | 39 / 6, 5e-7     | 16 / 7, 0.093     | 40 / 1, 4e-11     | 8 / 11, 0.65     |
+| Policy                         | Stalls vs 19.5k    | Seeds vs 19.5k      | Stalls vs control | Seeds vs control |
+|--------------------------------|--------------------|---------------------|-------------------|------------------|
+| Control                        | +6 / −12, 0.24     | +20 / −8, 0.036     | —                 | —                |
+| Round 1                        | +3 / −12, 0.035    | +15 / −22, 0.32     | +2 / −5, 0.45     | +4 / −23, 0.0003 |
+| Round 2                        | +38 / −11, 0.00014 | +18 / −10, 0.18     | +40 / −7, 1e-6    | +8 / −12, 0.50   |
+| Round 2, CFG β = 2             | +40 / −7, 1e-6     | +16 / −13, 0.71     | +42 / −3, 9e-10   | +8 / −17, 0.11   |
+| Round 2, filtered              | +36 / −7, 9e-6     | +21 / −8, 0.024     | +40 / −5, 8e-8    | +10 / −9, 1.0    |
+| **Round 2, smoothed rollouts** | **+38 / −3, 1e-8** | **+18 / −6, 0.023** | +46 / −5, 2e-9    | +8 / −8, 1.0     |
+| Round 3, smoothed rollouts     | +39 / −6, 5e-7     | +16 / −7, 0.093     | +40 / −1, 4e-11   | +8 / −11, 0.65   |
 
-Between RECAP variants nothing is significant: round 2 smoothed rollouts vs round 2 filtered 18 / 12 stalls (p = 0.36),
-CFG β = 2 vs round 2 22 / 16 (p = 0.42), round 3 smoothed rollouts vs round 2 smoothed rollouts 16 / 18 (p = 0.86).
+Between RECAP variants nothing is significant: round 2 smoothed rollouts vs round 2 filtered +18 / −12 stalls
+(p = 0.36), CFG β = 2 vs round 2 +22 / −16 (p = 0.42), round 3 smoothed rollouts vs round 2 smoothed rollouts +16 / −18
+(p = 0.86).
 
 ## What we learned
 
