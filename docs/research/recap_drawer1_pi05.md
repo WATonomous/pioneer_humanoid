@@ -21,17 +21,17 @@ one-block `drawer_stow` policy out of its block-grasp stalls. Start from the pre
 
 Every fine-tune, all rounds and the control:
 
-|             |                                                                                                                                                                        |
-|-------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Base policy | pi0.5 SFT on 200 scripted demos (`pi05q_vlm8_b32_6604`), checkpoint 019500, before its LR decay. 24.5k is the decayed end of that run                                  |
-| Init        | 19.5k with a fresh optimizer (the r3-no-jerk and smoothed-rollouts round 3 runs start from a round 2 checkpoint)                                                       |
-| Trained     | Gemma 2B and the action expert; SigLIP frozen (`--policy.train_expert_only=false --policy.freeze_vision_encoder=true`)                                                 |
-| Actions     | relative to the chunk's start state (`--policy.use_relative_actions=true`), normalised with the 200 demos' stats                                                       |
-| Precision   | pure bf16 weights and optimizer state, AdamW with stochastic rounding (see Training optimizations)                                                                     |
-| Batch / LR  | batch 32, peak 2.5e-5, 200 warmup steps                                                                                                                                |
-| Schedule    | WSD: constant after warmup, then decay over the last ~20% to 2.5e-6 (`--wsd_decay_start`). The checkpoint where decay starts is kept so a later run can branch from it |
-| Steps       | 1.08 passes over the round's data: control and round 1 7,500, round 2 12,600, round 3 18,800, smoothed-rollouts round 3 16,300                                         |
-| Prompt      | advantage tag `" Advantage: positive/negative"`, dropped on 30% of frames; evals use `--advantage positive`                                                            |
+| | |
+|---|---|
+| Base policy | pi0.5 SFT on 200 scripted demos (`pi05q_vlm8_b32_6604`), checkpoint 019500, before its LR decay. 24.5k is the decayed end of that run |
+| Init | 19.5k with a fresh optimizer (the r3-no-jerk and smoothed-rollouts round 3 runs start from a round 2 checkpoint) |
+| Trained | Gemma 2B and the action expert; SigLIP frozen (`--policy.train_expert_only=false --policy.freeze_vision_encoder=true`) |
+| Actions | relative to the chunk's start state (`--policy.use_relative_actions=true`), normalised with the 200 demos' stats |
+| Precision | pure bf16 weights and optimizer state, AdamW with stochastic rounding (see Training optimizations) |
+| Batch / LR | batch 32, peak 2.5e-5, 200 warmup steps |
+| Schedule | WSD: constant after warmup, then decay over the last ~20% to 2.5e-6 (`--wsd_decay_start`). The checkpoint where decay starts is kept so a later run can branch from it |
+| Steps | 1.08 passes over the round's data: control and round 1 7,500, round 2 12,600, round 3 18,800, smoothed-rollouts round 3 16,300 |
+| Prompt | advantage tag `" Advantage: positive/negative"`, dropped on 30% of frames; evals use `--advantage positive` |
 
 Re-warming a decayed pi0.5 to 2.5e-5 matches openpi's own fine-tunes of the decayed base. Ibrahim et al. 2024
 ([arXiv 2403.08763](https://arxiv.org/abs/2403.08763)) find that re-warm, re-decay and replay match retraining. An
@@ -42,24 +42,24 @@ earlier collapse when re-warming came from Pioneer-1 at 1e-4, not from this reci
 One RTX Pro 6000 per job, under math_gpu's limits: 30 GB host memory and 12 h. Peak GPU memory was 20.6 GB at
 batch 32, and steady state was 1.95 s/step (16 samples/s).
 
-|                                         | What and why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-|-----------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **bf16 AdamW with stochastic rounding** | `--policy.dtype=bfloat16 --bf16_stochastic_round=true`, using torchao's `_AdamW` (`humanoid_robot_learning/optimizers.py`, see "Where everything is"). Weights and optimizer state are bf16 with no fp32 master copy, which halves that memory. Round-to-nearest drops any update smaller than half the bf16 gap (2⁻⁸ of the weight): at lr 2.5e-5 a typical Gemma weight (\|w\| ≈ 0.02, gap 1.2e-4) never moves. Stochastic rounding rounds up or down with probability proportional to the distance, so updates add up correctly on average at no extra memory (Zamirai et al. 2020, [arXiv 2010.06192](https://arxiv.org/abs/2010.06192)) |
-| Gradient checkpointing                  | `--policy.gradient_checkpointing=true`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `torch.compile`                         | `--policy.compile_model=true`. Compiling costs about 20 s/step for the first 10 steps (3–4 min), and again after every resume. A 30-step compiled smoke test runs first, with an eager fallback. The eager speed was never measured, so the speedup is unknown                                                                                                                                                                                                                                                                                                                                                                               |
-| Data on local disk                      | the dataset is copied to the node's `/tmp`, because decoding video from the NAS is slow. 6 workers, prefetch 4, pyav                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Time budget and resume                  | training stops (SIGINT) at 650 min. A dependent job resumes from `last` with the same schedule, and a smoke test checks the schedule survives a resume                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Checkpoint pruning                      | each checkpoint is 18 GB with optimizer state. Kept: the newest 2, the step where decay starts, and weights only at multiples of `KEEP_EVERY`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+|  | What and why |
+|---|---|
+| **bf16 AdamW with stochastic rounding** | `--policy.dtype=bfloat16 --bf16_stochastic_round=true`, using torchao's `_AdamW` (`humanoid_robot_learning/optimizers.py`, not in a PR yet). Weights and optimizer state are bf16 with no fp32 master copy, which halves that memory. Round-to-nearest drops any update smaller than half the bf16 gap (2⁻⁸ of the weight): at lr 2.5e-5 a typical Gemma weight (\|w\| ≈ 0.02, gap 1.2e-4) never moves. Stochastic rounding rounds up or down with probability proportional to the distance, so updates add up correctly on average at no extra memory (Zamirai et al. 2020, [arXiv 2010.06192](https://arxiv.org/abs/2010.06192)) |
+| Gradient checkpointing | `--policy.gradient_checkpointing=true` |
+| `torch.compile` | `--policy.compile_model=true`. Compiling costs about 20 s/step for the first 10 steps (3–4 min), and again after every resume. A 30-step compiled smoke test runs first, with an eager fallback. The eager speed was never measured, so the speedup is unknown |
+| Data on local disk | the dataset is copied to the node's `/tmp`, because decoding video from the NAS is slow. 6 workers, prefetch 4, pyav |
+| Time budget and resume | training stops (SIGINT) at 650 min. A dependent job resumes from `last` with the same schedule, and a smoke test checks the schedule survives a resume |
+| Checkpoint pruning | each checkpoint is 18 GB with optimizer state. Kept: the newest 2, the step where decay starts, and weights only at multiples of `KEEP_EVERY` |
 
 **Weight updates, round-to-nearest vs stochastic rounding** (`weight_change.py`: share of weights that changed between
 two checkpoints):
 
-| Run                                                | Rounding   | Interval (LR)                               | Gemma changed                   | Action expert changed |
-|----------------------------------------------------|------------|---------------------------------------------|---------------------------------|-----------------------|
-| `pi05q_vlm_b32_6598` (probe SFT)                   | nearest    | steps 2,000 → 6,000 (2.1e-5 → 2.8e-6)       | **6.8%** (relative norm 1.0e-3) | 20.7%                 |
-| `pi05q_vlm8_b32_6604` (base SFT)                   | stochastic | steps 6,000 → 18,000 (2.5e-5)               | **82.3%** (3.3e-2)              | 60.7%                 |
-| `pi05q_rc2_train_6630` (round 2)                   | stochastic | steps 12,000 → 12,600 (final decay, ≤ 4e-6) | **60.0%** (2.9e-3)              | —                     |
-| `pi05q_r3s_train_6684` (smoothed-rollouts round 3) | stochastic | steps 12,000 → 16,300 (decay)               | **74.1%** (1.4e-2)              | —                     |
+| Run (job)             | Rounding   | Steps (LR)                       | Gemma changed | Expert changed |
+|-----------------------|------------|----------------------------------|---------------|----------------|
+| Probe SFT (6598)      | nearest    | 2k → 6k (2.1e-5 → 2.8e-6)        | **6.8%**      | 20.7%          |
+| Base SFT (6604)       | stochastic | 6k → 18k (2.5e-5)                | **82.3%**     | 60.7%          |
+| Round 2 (6630)        | stochastic | 12k → 12.6k (final decay ≤ 4e-6) | **60.0%**     | —              |
+| Round 3 smooth (6684) | stochastic | 12k → 16.3k (decay)              | **74.1%**     | —              |
 
 The intervals differ, so these are not a controlled comparison. But with nearest rounding, 93% of Gemma's weights
 stayed exactly unchanged over 4,000 steps. With stochastic rounding, 60% changed in 600 steps even at the end of the
@@ -70,26 +70,30 @@ Cheaper recipes tried first, then dropped: training only the action expert, with
 
 ## Evaluation
 
-|                       |                                                                                                                                                                                                                          |
-|-----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Held-out stall eval   | 50 stall states (`drawer1_stalls50_24k5.npz`: 24.5k failures 12 s into the block pick, layouts from 8000–8099 / 9000–9299), 2 restarts each = 100 episodes: `--seed 7000 --episodes 100 --max_s 25 --start_states <npz>` |
-| Normal eval           | seeds 8000–8099, `--max_s 40`                                                                                                                                                                                            |
-| Pairing               | restart i uses stall state i mod 50 and seed 7000 + i, so every branch sees the same 100 (state, seed) pairs. McNemar tests are paired, exact two-sided                                                                  |
-| Noise                 | eval is not deterministic: rerunning 19.5k on 8000–8099 flipped 21/87 outcomes. Pre-registered bar: RECAP helps only if it beats both 19.5k and the control by ≥ 10/100 stall restarts                                   |
-| "Filtered"            | the policy's commands pass through the real arm's `joint_command` low-pass (α = 0.4 at 50 Hz) in sim. That option is not in the PR stack                                                                                 |
-| Data never trained on | the held-out stalls and seeds 8000–8099 / 9000–9330. Training rollouts use fresh seeds 10000+                                                                                                                            |
+| | |
+|---|---|
+| Held-out stall eval | 50 stall states (`drawer1_stalls50_24k5.npz`: 24.5k failures 12 s into the block pick, layouts from 8000–8099 / 9000–9299), 2 restarts each = 100 episodes: `--seed 7000 --episodes 100 --max_s 25 --start_states <npz>` |
+| Normal eval | seeds 8000–8099, `--max_s 40` |
+| Pairing | restart i uses stall state i mod 50 and seed 7000 + i, so every branch sees the same 100 (state, seed) pairs. McNemar tests are paired, exact two-sided |
+| Noise | eval is not deterministic: rerunning 19.5k on 8000–8099 flipped 21/87 outcomes. Pre-registered bar: RECAP helps only if it beats both 19.5k and the control by ≥ 10/100 stall restarts |
+| "Filtered" | the policy's commands pass through the real arm's `joint_command` low-pass (α = 0.4 at 50 Hz) in sim. That option is not in the PR stack |
+| Data never trained on | the held-out stalls and seeds 8000–8099 / 9000–9330. Training rollouts use fresh seeds 10000+ |
 
 ## RL rollout and correction schedule
 
-| Round                | Rollouts: policy, seeds                                  | Rollout success | Corrections                          | Training data (frames)                          | Trained from                   |
-|----------------------|----------------------------------------------------------|-----------------|--------------------------------------|-------------------------------------------------|--------------------------------|
-| Control              | —                                                        | —               | —                                    | 200 demos                                       | 19.5k                          |
-| 1                    | 19.5k, 10000–10199 (no filter)                           | 153/200         | —                                    | demos + 200 rollouts                            | 19.5k                          |
-| 2                    | same 200 rollouts as round 1                             | 153/200         | **608**, from the 47 failed rollouts | 371,527                                         | 19.5k                          |
-| 2, smoothed rollouts | same as round 2, rollout arm commands smoothed           | 153/200         | same 608                             | 371,527                                         | 19.5k                          |
-| 3                    | round 2 policy, 10200–10399 (filtered)                   | 174/200         | **289**, from its 26 failures        | 557,320 (round 2 data + new)                    | 19.5k                          |
-| 3, no jerk penalty   | same data as round 3, relabelled                         | —               | —                                    | 557,320                                         | round 2 ckpt                   |
-| 3, smoothed rollouts | round 2 smoothed-rollouts policy, 10400–10599 (filtered) | 190/200         | none new                             | 484,185 (round 2 data + new, rollouts smoothed) | round 2 smoothed-rollouts ckpt |
+| Round                | Rollout policy (seeds)         | Rollout success | New corrections | Frames  | Trained from     |
+|----------------------|--------------------------------|-----------------|-----------------|---------|------------------|
+| Control              | —                              | —               | —               | demos   | 19.5k            |
+| 1                    | 19.5k (10000–10199)            | 153/200         | —               | —       | 19.5k            |
+| 2                    | round 1's rollouts             | 153/200         | **608**         | 371,527 | 19.5k            |
+| 2, smoothed rollouts | round 1's rollouts             | 153/200         | (round 2's)     | 371,527 | 19.5k            |
+| 3                    | round 2 (10200–10399)          | 174/200         | **289**         | 557,320 | 19.5k            |
+| 3, no jerk penalty   | round 3's data, relabelled     | —               | —               | 557,320 | round 2          |
+| 3, smoothed rollouts | round 2 smoothed (10400–10599) | 190/200         | —               | 484,185 | round 2 smoothed |
+
+Round 2's corrections come from round 1's 47 failed rollouts, round 3's from the round 2 policy's 26 failures. Round 3
+and later rollouts ran with the arm low-pass ("filtered"); round 3's frames include round 2's data, and the smoothed
+round 3's rollout arm commands are smoothed.
 
 - **Corrections:**
   - `synthetic_teleop.py --resume_from <rollouts> --resume_stall 10 --resume_every 2`: the scripted expert takes over
@@ -186,19 +190,3 @@ For reference, the demos' command jerk is 0.0076. The 24.5k decayed SFT scores 8
 - `--stall_negative` and stochastic rounding have mechanism-level evidence only (label quality, weight updates), not a
   success-rate ablation.
 - Not yet run on the real arm.
-
-## Where everything is (math_gpu, `/work/l27zou/humanoid`)
-
-|                                                              |                                                                                                                                                                                                                                 |
-|--------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Rollouts, round 1                                            | `runs/pi05q_rc_a_6612/r1/shard_100{00,50}`, `shard_10{100,150}`                                                                                                                                                                 |
-| Corrections (untrimmed takes + `meta/synthetic_takes.jsonl`) | round 2 `datasets/drawer1/corr_r1_19k5`, round 3 `datasets/drawer1/corr_r2pol`                                                                                                                                                  |
-| Round 1 data / checkpoint                                    | `datasets/drawer1/recap_pi05_r1/train_sn14`, `runs/pi05q_rc_recap_sn14_6621/train/checkpoints/007500`                                                                                                                           |
-| Control checkpoint                                           | `runs/pi05q_rc_ctrl_6624/train/checkpoints/007500`                                                                                                                                                                              |
-| Round 2 data / checkpoint                                    | `datasets/drawer1/recap_pi05_r2/train_sn14_trim`, `runs/pi05q_rc2_train_6630/train/checkpoints/012600`                                                                                                                          |
-| Round 2 smoothed rollouts data / checkpoint                  | `datasets/drawer1/recap_pi05_r2/train_sn14_trim_smooth`, `runs/pi05q_r2s_train_6659/train/checkpoints/012600`                                                                                                                   |
-| Round 3 data / checkpoint                                    | `datasets/drawer1/recap_pi05_r3`, `runs/pi05q_rc3_train_6637`                                                                                                                                                                   |
-| Round 3 smoothed rollouts data / checkpoint                  | `datasets/drawer1/recap_pi05_r3s/train_smooth`, `runs/pi05q_r3s_train_6684/train/checkpoints/016300`                                                                                                                            |
-| Evals                                                        | `runs/pi05q_rc_a_6612` (19.5k), `pi05q_rc_e_ctrl_6625`, `pi05q_rc_e_recap_6623`, `pi05q_rc2_e_6631`, `pi05q_rc2_lp_6634` (round 2 filtered), `pi05q_r2s_e_6661`, `pi05q_rc3_e_6639`, `pi05q_rc3nj_mid_6653`, `pi05q_r3s_e_6686` |
-| Job scripts, code snapshot                                   | `jobs/pi05q/` (`train_cmds.sh`, `pi05q.sbatch`, `par_eval.sbatch`), `artifacts/code_pi05q_sn4.tgz`                                                                                                                              |
-| Stochastic-rounding optimizer                                | `humanoid_robot_learning/optimizers.py`, in the code snapshot. Not in a PR yet                                                                                                                                                  |
