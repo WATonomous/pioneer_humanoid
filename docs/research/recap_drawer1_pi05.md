@@ -23,7 +23,7 @@ Tooling: `src/robot_learning/humanoid_robot_learning/recap/README.md`.
 ## Method
 
 ```
-200 demos ─► SFT (19.5k) ─► 200 rollouts ─► scripted corrections from each stall ─► value + advantage labels ─► fine-tune ─► eval
+200 demos ─► SFT (19.5k) ─► 200 rollouts ─► corrections from each stall ─► value + advantage labels ─► fine-tune ─► eval
 ```
 
 - **Rollouts:** the policy on fresh layouts (seeds 10000+), recorded with the full sim state.
