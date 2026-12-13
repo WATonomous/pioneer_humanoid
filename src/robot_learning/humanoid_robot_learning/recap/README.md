@@ -38,6 +38,7 @@ demo, no sim state.
 | Advantage | `A_t = r_t + … + r_{t+N−1} + V(s_{t+N}) − V(s_t)`, N = `--horizon` 50 steps (2 s) |
 | Positive | `A_t > ε`, ε = 30th percentile of A over successful episodes (`--positive_frac 0.7`). Corrections and frames with no sim state are always positive |
 | Tag dropout | 30% of frames get no tag (`--dropout`), so the plain prompt still works |
+| Smoothed rollouts (`--smooth_rollouts 15`, not in π\*0.6) | The training copy's rollout arm commands get zero-lag Savitzky–Golay smoothing (15 frames, cubic; `recap/smoothing.py`), so the policy stops copying its own jitter. Labels come from the raw rollouts. drawer_stow pi0.5: rollout jerk 0.078 → 0.0066 rad/frame³; the policy's commands 0.15 → 0.10 at equal success |
 
 ## Run one round
 
