@@ -23,10 +23,10 @@ from servo_leader import (ARM_SERVOS, GRIPPER_SERVO, LAYOUT, SERVO_IDS, LeaderLa
                           calibration_zeros, parse_signs)
 
 # Per-servo direction of each board, A..G then H (the gripper): what calibrate_leader.py writes without --signs.
-# From the models, not the hardware (the old 6-DoF arm's measured signs times each 8dof joint's direction
-# relative to that arm's; G, wrist yaw, starts at +1): check each joint by moving it alone, then calibrate
-# with --signs.
-SIDE_SIGNS = {"left": "1,1,1,1,-1,1,1,1", "right": "-1,-1,-1,1,1,1,1,1"}
+# Right: the verified encoder map (right_step_sim/README.md on harry/leaderarm-right-sim-linux); its gripper +
+# (count rises to close) is -1 here, since gripper_fraction closes on a falling sign x angle.
+# Left: from the models, not the hardware: check each joint by moving it alone, then calibrate with --signs.
+SIDE_SIGNS = {"left": "1,1,1,1,-1,1,1,1", "right": "-1,1,-1,1,1,-1,1,-1"}
 # The leader unit's two boards (one per arm): port, USB serial, signs and zeros, written by
 # calibrate_leader.py and committed: the numbers belong to the unit, which is found by USB serial.
 DEFAULT_LEADER_ARM = Path(__file__).resolve().parent / "leader_arm_8dof.json"

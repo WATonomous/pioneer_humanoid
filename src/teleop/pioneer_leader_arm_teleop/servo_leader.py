@@ -17,12 +17,12 @@ import time
 
 # Servo label -> bus ID. A..G map onto the arm's seven joints (pioneer_bimanual_arm_8dof) in joint
 # order; H is the gripper. Iteration order matters: read_radians() returns a tuple in this order
-# and callers index it positionally. (G, wrist yaw, was added on the next free bus ID; H is the
-# 7-servo leader's old gripper servo.)
+# and callers index it positionally. Bus IDs from the right leader's verified encoder map
+# (right_step_sim/README.md on harry/leaderarm-right-sim-linux), after its servos were swapped around.
 SERVO_IDS: dict[str, int] = {
-    "A": 2,  # shoulder_pitch
-    "B": 3,  # shoulder_roll
-    "C": 1,  # shoulder_yaw
+    "A": 100,  # shoulder_pitch
+    "B": 101,  # shoulder_roll
+    "C": 3,  # shoulder_yaw
     "D": 5,  # elbow
     "E": 8,  # forearm_roll
     "F": 7,  # wrist_pitch

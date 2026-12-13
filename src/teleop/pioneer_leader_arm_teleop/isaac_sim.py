@@ -1,9 +1,9 @@
 """Isaac Sim backend of pioneer_leader_arm_teleop.py: the 8-servo leader drives the pioneer_bimanual_arm_8dof arms (no IK),
 one leader board per arm (--arms right (default), left or bimanual; leader_arm_8dof.json).
 
-    A (servo ID 2) -> {side}_shoulder_pitch      E (servo ID 4) -> {side}_forearm_roll
-    B (servo ID 3) -> {side}_shoulder_roll       F (servo ID 7) -> {side}_wrist_pitch
-    C (servo ID 1) -> {side}_shoulder_yaw        G (servo ID 8) -> {side}_wrist_yaw
+    A (servo ID 100) -> {side}_shoulder_pitch    E (servo ID 8) -> {side}_forearm_roll
+    B (servo ID 101) -> {side}_shoulder_roll     F (servo ID 7) -> {side}_wrist_pitch
+    C (servo ID 3) -> {side}_shoulder_yaw        G (servo ID 4) -> {side}_wrist_yaw
     D (servo ID 5) -> {side}_elbow               H (servo ID 6) -> {side}_gripper (finger B follows by its mimic joint)
 
 Same mapping as the MuJoCo backend (leader_mapping.py): leader angles map 1:1 from its calibrated hanging pose,

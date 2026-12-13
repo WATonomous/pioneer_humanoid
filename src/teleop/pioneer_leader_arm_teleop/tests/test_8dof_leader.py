@@ -34,10 +34,8 @@ class Layout8dofTests(unittest.TestCase):
         self.assertEqual(EIGHT.gripper_servo, "H")
         ids = list(EIGHT.servo_ids.values())
         self.assertEqual(len(ids), len(set(ids)))
-        # A..F and the gripper keep the 7-servo leader's bus IDs; wrist yaw is the servo added on ID 8.
-        self.assertEqual({k: EIGHT.servo_ids[k] for k in "ABCDEF"}, {"A": 2, "B": 3, "C": 1, "D": 5, "E": 4, "F": 7})
-        self.assertEqual(EIGHT.servo_ids["H"], 6)
-        self.assertEqual(EIGHT.servo_ids["G"], 8)
+        # The right leader's verified encoder map, after its servos were swapped around.
+        self.assertEqual(dict(EIGHT.servo_ids), {"A": 100, "B": 101, "C": 3, "D": 5, "E": 8, "F": 7, "G": 4, "H": 6})
 
     def test_default_signs_parse_for_each_side(self):
         for side in lm.SIDES:

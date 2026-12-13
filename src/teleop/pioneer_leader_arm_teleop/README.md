@@ -9,23 +9,24 @@ Optional recording (`--record`) in `pioneer_8dof_dataset_schema.yaml`.
 Angles map **one-to-one** from a shared zero: arm hanging straight down under gravity, elbow straight, gripper open.
 That is the URDF zero, the real arm's calibrated zero, and the leader's (`calibrate_leader.py`).
 
-Labels follow joint order: A..G are the arm joints (**G = wrist yaw, on bus ID 8**), **H = the gripper**.
+Labels follow joint order: A..G are the arm joints (G = wrist yaw), **H = the gripper**.
 
 | Servo | Bus ID | 8dof joint (left) | Default sign left / right |
 |-------|--------|-------------------|---------------------------|
-| A | 2 | `left_shoulder_pitch` | +1 / −1 |
-| B | 3 | `left_shoulder_roll` | +1 / −1 |
-| C | 1 | `left_shoulder_yaw` | +1 / −1 |
+| A | 100 | `left_shoulder_pitch` | +1 / −1 |
+| B | 101 | `left_shoulder_roll` | +1 / +1 |
+| C | 3 | `left_shoulder_yaw` | +1 / −1 |
 | D | 5 | `left_elbow` (0 = straight) | +1 / +1 |
-| E | 4 | `left_forearm_roll` | −1 / +1 |
-| F | 7 | `left_wrist_pitch` | +1 / +1 |
-| **G** | **8** | `left_wrist_yaw` (**new servo**) | +1 / +1 |
-| H | 6 | gripper | +1 / +1 |
+| E | 8 | `left_forearm_roll` | −1 / +1 |
+| F | 7 | `left_wrist_pitch` | +1 / −1 |
+| G | 4 | `left_wrist_yaw` | +1 / +1 |
+| H | 6 | gripper | +1 / −1 |
 
-- **Default signs** (`SIDE_SIGNS` in `leader_mapping.py`): from the models, not checked on the leader. Move each
-  joint alone and compare with the sim, then calibrate with `--signs`.
+- **Bus IDs and right signs** come from the right leader's verified encoder map (`right_step_sim/README.md` on
+  `harry/leaderarm-right-sim-linux`). **Left signs** (`SIDE_SIGNS` in `leader_mapping.py`) are from the models, not
+  checked on the leader: move each joint alone and compare with the sim, then calibrate with `--signs`.
 - **Calibration:** `leader_arm_8dof.json` (not committed yet: the unit has to be calibrated with its 8 servos).
-  Check servo G on ID 8 first with `encoder_test.py`.
+  Check every bus ID answers first with `encoder_test.py`.
 - **Recording:** `pioneer_8dof_dataset_schema.yaml`, 8 values per arm (7 joints + gripper), dataset `datasets/pioneer_8dof_*`.
 - **`--lock-wrist`** freezes both wrist joints (F and G).
 
