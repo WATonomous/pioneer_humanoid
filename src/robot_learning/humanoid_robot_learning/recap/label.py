@@ -6,7 +6,9 @@
 pi*0.6: A_t = r_t + ... + r_{t+N-1} + V(o_{t+N}) - V(o_t) in normalised return units; within N steps of the end,
 A_t = G_t - V(o_t). Positive when A_t > eps, the (1 - --positive_frac) quantile over successful episodes' frames
 (an all-frames quantile lands among stuck failure frames and labels them positive). Corrections and frames the value
-can't judge are forced positive.
+can't judge are forced positive. --stall_negative S (not in pi*0.6) forces a failed rollout's frames from S s after its
+last task-step progress negative: once the value knows the episode is doomed, A_t is ~0 whatever the arm does, so
+stuck frames would otherwise land on either side of eps by noise (drawer_stow pi0.5 round 1: 59% of them positive).
 
 Writes <dataset>/recap_labels_r<round>.parquet. --training_copy OUT: a copy whose task text gets " Advantage:
 positive/negative", left off on --dropout of frames (static, 30%) so the plain prompt is learned too.
@@ -51,8 +53,8 @@ def binarise(adv: np.ndarray, source: np.ndarray, reference: np.ndarray, positiv
     return forced | (adv > eps), eps
 
 
-def label_frames(frames: Frames, values: np.ndarray, args):
-    """The labels table (module docstring) and eps."""
+def label_frames(frames: Frames, values: np.ndarray, args, stalled: np.ndarray | None = None):
+    """The labels table (module docstring) and eps; `stalled` frames (--stall_negative) are negative."""
     import pandas as pd
 
     max_steps, fail_steps = return_steps(args.fps, args.max_s, args.fail_s)
@@ -62,6 +64,8 @@ def label_frames(frames: Frames, values: np.ndarray, args):
         ok = dict(zip(frames.episodes["episode_index"].astype(int), frames.episodes["success"].astype(bool)))
         reference = np.array([ok[int(e)] for e in frames.episode])
     positive, eps = binarise(adv, frames.source, reference, args.positive_frac, args.force_positive, frames.valued)
+    if stalled is not None:
+        positive &= ~stalled
     table = pd.DataFrame({"index": frames.index, "episode_index": frames.episode, "frame_index": frames.frame,
                           "source": frames.source.astype(str), "value": values.astype(np.float32),
                           "advantage": adv.astype(np.float32), "positive": positive})
@@ -133,6 +137,8 @@ def parse_args(argv=None):
                    help="frames whose advantage quantile sets eps: the successful episodes' (default) or all")
     p.add_argument("--force_positive", nargs="*", default=["correction"], choices=SOURCES,
                    help="sources whose frames are always positive")
+    p.add_argument("--stall_negative", type=float, default=None, metavar="S",
+                   help="failed rollouts' frames S s or more after their last task-step progress are always negative")
     p.add_argument("--training_copy", default=None, metavar="OUT", help="also write the token-conditioned training copy here")
     p.add_argument("--dropout", type=float, default=0.3, help="fraction of frames trained without the token")
     p.add_argument("--seed", type=int, default=0, help="seed of the token dropout")
@@ -150,7 +156,13 @@ def main(argv=None) -> None:
     args.fps, args.max_s, args.fail_s = cfg.fps, cfg.max_s, cfg.fail_s
     frames = load_frames(args.dataset, cfg.scene, cfg.fps, cfg.max_s, cfg.fail_s)
     values = model.value(frames.inputs) if args.values is None else np.load(args.values)[frames.index]
-    labels, eps = label_frames(frames, values, args)
+    stalled = None
+    if args.stall_negative is not None:
+        from humanoid_robot_learning.recap.data import stalled_mask
+
+        stalled = stalled_mask(args.dataset, args.stall_negative)
+        print(f"[LABEL] {int(stalled.sum())} frames of failed rollouts >= {args.stall_negative} s past their last progress: negative")
+    labels, eps = label_frames(frames, values, args, stalled)
     path = Path(args.dataset) / f"recap_labels_r{args.round}.parquet"
     labels.to_parquet(path, index=False)
     by_source = labels.groupby("source")["positive"].agg(["mean", "size"]).round(3).to_dict("index")
