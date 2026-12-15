@@ -5,7 +5,8 @@
 
 The same robot as Isaac Lab trains (pioneer_humanoid/leg_only.py, whole_body.py): the URDF re-rooted at the hips with +X
 forward, the same PD gains and torque limits, no self-collision, a policy step every 20 ms. The observation is
-flat_env_cfg.py's; target = default + 0.25 * action. With --whole_body, the arms swing as in arm_swing.py and the hands
+flat_env_cfg.py's (47 inputs; a checkpoint with 50 was trained when the policy also saw base linear velocity, which is
+then put first); target = default + 0.25 * action. With --whole_body, the arms swing as in arm_swing.py and the hands
 are fists. Takes an rsl_rl checkpoint (model_<n>.pt) directly.
 """
 import argparse
@@ -95,6 +96,9 @@ def main() -> None:
     model = build(args.whole_body)
     data = mujoco.MjData(model)
     policy = load_actor(args.checkpoint)
+    inputs = policy[0].in_features
+    if inputs not in (47, 50):
+        raise SystemExit(f"{args.checkpoint}: the actor takes {inputs} inputs, not a flat walking policy's 47 (or 50 with base linear velocity)")
     qadr = np.array([model.joint(j).qposadr[0] for j in JOINTS])
     vadr = np.array([model.joint(j).dofadr[0] for j in JOINTS])
     act = np.array([model.actuator(j).id for j in JOINTS])
@@ -119,8 +123,10 @@ def main() -> None:
         forward += lin[0] * 0.02
         lateral += lin[1] * 0.02
         phase = step * 0.02 % PERIOD / PERIOD  # the left leg's
-        obs = np.concatenate([lin, ang, rot.T @ np.array([0, 0, -1.0]), command, data.qpos[qadr] - default, data.qvel[vadr], action,
+        obs = np.concatenate([ang, rot.T @ np.array([0, 0, -1.0]), command, data.qpos[qadr] - default, data.qvel[vadr], action,
                               [math.sin(2 * math.pi * phase), math.cos(2 * math.pi * phase)]])
+        if inputs == 50:
+            obs = np.concatenate([lin, obs])
         with torch.no_grad():
             action = policy(torch.from_numpy(obs.astype(np.float32))[None]).numpy()[0].astype(float)
         data.ctrl[act] = default + 0.25 * action
