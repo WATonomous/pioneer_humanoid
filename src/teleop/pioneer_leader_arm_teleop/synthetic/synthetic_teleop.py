@@ -15,8 +15,8 @@ episode is indistinguishable in format from a real one. Headless; no leader hard
 Each episode is seeded (``--seed`` + index): the scene layout and the operator (speed, aim, tremor, ...)
 are drawn from it. Episodes are first run without cameras on ``--workers`` processes; only ones that
 finish the task are re-run (deterministically) with cameras and saved, like a person discarding a
-botched take. Task plans: synthetic_tasks.py. Rendering is headless: MUJOCO_GL=egl (default; GPU) or
-MUJOCO_GL=osmesa (CPU only, slower).
+botched take. Task plans: synthetic_tasks.py. Rendering is headless: MUJOCO_GL=egl (default on Linux; GPU),
+MUJOCO_GL=osmesa (CPU only, slower) or MUJOCO_GL=cgl (default on macOS).
 """
 from __future__ import annotations
 
@@ -214,9 +214,13 @@ def make_operator(sim: TeleopSim, rng, style=None):
                          fingers=FINGERS, hand=HAND, grasp_pitch=math.radians(pitch), limit_avoid=avoid)
 
 
+# egl is Linux-only; macOS renders headless through cgl.
+_DEFAULT_GL = "cgl" if sys.platform == "darwin" else "egl"
+
+
 def _probe(job):
     scene, seed, pace = job
-    os.environ.setdefault("MUJOCO_GL", "egl")
+    os.environ.setdefault("MUJOCO_GL", _DEFAULT_GL)
     t0 = time.time()
     ok, sim_t, notes, _ = run_episode(scene, seed, pace=pace)
     return seed, ok, sim_t, time.time() - t0, notes
@@ -263,7 +267,7 @@ def main() -> None:
     if args.self_test:
         return self_test()
     record = load_record_schema(parser, args, arms=["left"])
-    os.environ.setdefault("MUJOCO_GL", "egl")
+    os.environ.setdefault("MUJOCO_GL", _DEFAULT_GL)
 
     from synthetic_tasks import TASKS
     if args.scene is None or args.scene not in TASKS:
@@ -376,6 +380,20 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     result.put((ok, sim_t, notes))
 
 
+def _ffmpeg_exe() -> str:
+    """ffmpeg on PATH, else the binary bundled with imageio-ffmpeg (installed with lerobot)."""
+    import shutil
+
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except (ImportError, RuntimeError):
+        raise SystemExit("--preview needs ffmpeg: install it (e.g. brew install ffmpeg) or pip install imageio-ffmpeg")
+
+
 class _Preview:
     """Scene-camera video of the takes (25 fps), with the current instruction burnt in."""
 
@@ -387,7 +405,7 @@ class _Preview:
 
         self.size, self.cam_cfg, self.renderer, self.r_model = size, scene_camera(scene) or {}, None, None
         h, w = size
-        self.proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
+        self.proc = subprocess.Popen([_ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
                                       "-r", "25", "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "23", path],
                                      stdin=subprocess.PIPE)
         self.mujoco = mujoco
