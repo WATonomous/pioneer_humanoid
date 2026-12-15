@@ -2,7 +2,7 @@
 """Score the live elevation map against the bag acceptance checks.
 
 Run next to bag_pipeline.launch.py. When the bag's /clock stops, it prints a JSON report and
-writes a top-down PNG plus the raw height grid (.npy) of the last map.
+writes a top-down PNG plus the raw height grid (.npy and .npz) of the last map.
 
 Checks:
   map       floor: the largest near-level plane at least 0.5 m under the camera, with its tilt
@@ -16,7 +16,9 @@ import argparse
 import json
 import math
 import os
+import sys
 import time
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -28,6 +30,14 @@ from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Imu
 from tf2_ros import Buffer, TransformListener
+
+for _tc in (
+    Path(__file__).resolve().parents[2] / 'terrain_core',
+    Path(os.environ.get('AMENT_WS', '/home/bolty/ament_ws')) / 'src' / 'terrain_mapping' / 'terrain_core',
+):
+    if _tc.is_dir() and str(_tc) not in sys.path:
+        sys.path.insert(0, str(_tc))
+from terrain_tools.synthetic_maps import save_map_npz  # noqa: E402
 
 FLOOR_INLIER_M = 0.05
 FLOOR_FLAT_M = 0.02
@@ -223,29 +233,49 @@ def main() -> None:
     parser.add_argument('--idle', type=float, default=5.0, help='wall seconds of stalled /clock that end the run')
     parser.add_argument('--timeout', type=float, default=180.0, help='wall seconds before giving up')
     parser.add_argument('--out', default='/tmp/terrain_map_check')
+    parser.add_argument('--snapshot-after', type=float, default=None, help='bag seconds after which to take a mid-run snapshot')
     args, ros_args = parser.parse_known_args()
 
     rclpy.init(args=ros_args)
     node = MapChecker(args.topic, args.imu)
     deadline = time.monotonic() + args.timeout
-    sim_now, sim_changed = None, time.monotonic()
+    sim_start, sim_now, sim_changed = None, None, time.monotonic()
     while rclpy.ok() and time.monotonic() < deadline:
         rclpy.spin_once(node, timeout_sec=0.1)
         now = node.get_clock().now().nanoseconds
         if now != sim_now:
+            if sim_start is None and now > 0:
+                sim_start = now
             sim_now, sim_changed = now, time.monotonic()
+        if (
+            args.snapshot_after is not None
+            and sim_start is not None
+            and node.map_msg is not None
+            and (now - sim_start) * 1e-9 >= args.snapshot_after
+        ):
+            break
         if node.map_msg is not None and time.monotonic() - sim_changed > args.idle:
             break
 
     if node.map_msg is None:
         raise SystemExit(f'no map received on {args.topic} within {args.timeout:.0f} s')
     heights = grid_layer(node.map_msg, args.layer)
+    camera_z_start = node.poses[0][2] if node.poses else 0.0
     camera_z = node.poses[-1][2] if node.poses else 0.0
     camera_z_max = max(p[2] for p in node.poses) if node.poses else 0.0
     os.makedirs(args.out, exist_ok=True)
     png = os.path.join(args.out, f'{args.layer}_top_down.png')
     top_down_png(heights, png)
     np.save(os.path.join(args.out, f'{args.layer}.npy'), heights)
+    info = node.map_msg.info
+    save_map_npz(
+        os.path.join(args.out, f'{args.layer}.npz'),
+        heights,
+        info.resolution,
+        [info.pose.position.x, info.pose.position.y],
+        node.map_msg.header.frame_id,
+        camera_z_start,
+    )
     report = {
         'map': analyze(heights, node.map_msg.info.resolution, camera_z, camera_z_max),
         'odometry': node.odometry_report(),
