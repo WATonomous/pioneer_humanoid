@@ -235,6 +235,11 @@ class SimLeRobotRecorder:
                 )
         return False
 
+    def fill_extra(self, name: str, value: np.ndarray | torch.Tensor) -> None:
+        """Set extra feature `name` on every buffered frame: an episode-level value known only at its end."""
+        n = self.num_buffered_frames
+        self._extra_bufs[name][:n] = self._as_tensor(value, torch.float32, self.device)
+
     @property
     def num_buffered_frames(self) -> int:
         """Frames in the current (unsaved) episode."""
