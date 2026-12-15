@@ -169,9 +169,17 @@ class _Recording:
 
     def drain(self, block: bool = False) -> None:
         while self.pending and (block or self.pending[0][4].done()):
-            action, state, task, extras, fut = self.pending.pop(0)
-            self.recorder.push_frame_to_buffer(action, state, fut.result(), extras=extras, task=task)
+            self._push()
             block = block and len(self.pending) > 32
+
+    def flush(self) -> None:
+        """Push every pending frame (drain(block=True) stops waiting with 32 left: a take's last ~1.3 s)."""
+        while self.pending:
+            self._push()
+
+    def _push(self) -> None:
+        action, state, task, extras, fut = self.pending.pop(0)
+        self.recorder.push_frame_to_buffer(action, state, fut.result(), extras=extras, task=task)
 
 
 def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, on_frame=None, pace: float = 1.0):
@@ -360,7 +368,7 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     try:
         rec = _Recording(recorder, pool, args.scene, seed, cameras)
         ok, sim_t, notes, style = run_episode(args.scene, seed, rec, record_every, pace=args.pace)
-        rec.drain(block=True)
+        rec.flush()
     finally:
         pool.shutdown(cancel_futures=True)
     if ok:
