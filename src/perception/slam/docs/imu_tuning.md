@@ -93,7 +93,8 @@ The four recordings of the "IMU Testing" doc (walks that start and end at the sa
 like the doc: start-to-end gap of the per-frame trajectory, position (m) and rotation (deg). Same
 keyframes, loops and IMU files as the doc's runs; the old backend (PoseGraphBackend on `backend`)
 reproduces the doc's numbers exactly. The new backend uses its defaults, chosen on EuRoC, with
-nothing adjusted for these recordings.
+nothing adjusted for these recordings. Reproduce the table with `slam_tools/backend/d455_compare.py`
+(its docstring says how to check out the old backend).
 
 | bag | VO only | loops, no IMU | loops + IMU: old → new | no loops + IMU: old → new |
 |---|---|---|---|---|
