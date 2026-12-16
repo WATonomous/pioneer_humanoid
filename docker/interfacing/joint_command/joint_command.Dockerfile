@@ -34,6 +34,11 @@ RUN . /opt/ros/$ROS_DISTRO/setup.sh && \
     --install-base ${WATONOMOUS_INSTALL}
 
 RUN rm -rf src build log
+# can/scripts/policy_deploy.py (run from /opt/humanoid_scripts) runs policy.onnx. The base image
+# has no pip; numpy<2 because onnxruntime would otherwise pull numpy 2 over ROS's numpy 1.
+RUN apt-get update && apt-get install -y --no-install-recommends python3-pip && \
+    rm -rf /var/lib/apt/lists/* && \
+    pip3 install --no-cache-dir onnxruntime "numpy<2"
 
 COPY docker/wato_ros_entrypoint.sh ${AMENT_WS}/wato_ros_entrypoint.sh
 ENTRYPOINT ["./wato_ros_entrypoint.sh"]

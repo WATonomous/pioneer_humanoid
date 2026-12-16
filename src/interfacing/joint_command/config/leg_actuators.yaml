@@ -21,7 +21,7 @@ safety:
     velocity_max: 30.0
     delta_max: 0.6
     low_pass_alpha: 0.85
-    control_type: -1   # -1 = joint_command.yaml's control_type; set per joint below
+    control_type: 0   
     mit_kp: 0.0
     mit_kd: 0.0
     mit_max_torque: 10        # N.m, fault above
@@ -32,83 +32,66 @@ safety:
     mit_fault_kd: 2.0
     gravity_ff_scale: 0.0      # no gravity model for the legs
     gravity_ff_max_torque: 0.0
+    mit_fault_action: damp
 
   # active: false leaves that motor alone for the run. Every leg joint starts false.
   left:
     hip:
       pitch:   # AKH70-48, id 40 (planned)
         active: false
-        control_type: 0
-        mit_family: ak
       roll:   # AK80-64, id 41 (planned)
         active: false
-        control_type: 0
-        mit_family: ak
       yaw:   # AK60-39, id 42 (planned)
         active: false
-        control_type: 0
-        mit_family: ak
     knee:
       pitch:   # AKH70-48, id 44
         active: false   # BENCH: first knee roundtrip; was false
-        control_type: 0
-        mit_family: ak
         mit_kp: 110.0
         mit_kd: 1.65
         mit_max_torque: 30.0
         mit_max_track_err: 15.0
-        mit_fault_action: damp   # a hanging shank sinks instead of swinging free
         mit_kp: 10.0
         mit_kd: 3.4
         mit_max_torque: 30.0
         mit_max_track_err: 15.0
-        mit_fault_action: damp   # a hanging shank sinks instead of swinging free
     ankle:
       pitch:   # AK60-39, id 45
         active: false
-        control_type: 0
-        mit_family: ak
       roll:   # AK60-39, id 46
         active: false
-        control_type: 0
-        mit_family: ak
   right:
     hip:
       pitch:   # AKH70-48, id 56 (planned)
         active: false
-        control_type: 0
-        mit_family: ak
       roll:   # AK80-64, id 57 (planned)
         active: false
-        control_type: 0
-        mit_family: ak
+        mit_max_track_err: 15.0
+        mit_kp: 70.0
+        mit_kd: 4.4
+        mit_max_torque: 60.0
       yaw:   # AK60-39, id 58 (planned)
         active: false
         control_type: 0
-        mit_family: ak
+        mit_kp: 70.0
+        mit_kd: 4.4
+        mit_max_torque: 60.0
     knee:
       pitch:   # AKH70-48, id 59 (planned)
         active: true   # BENCH: first knee roundtrip; was false
-        mit_family: ak
         mit_max_track_err: 15.0
         mit_kp: 40.0
         mit_kd: 3.4
         mit_max_torque: 30.0
-        mit_fault_action: damp   # a hanging shank sinks instead of swinging free
     ankle:
       pitch:   # AK60-39, id 60 (planned) --> change to id 55
-        active: true   # BENCH: first knee roundtrip; was false
-        mit_family: ak
+        active: false   # BENCH: first knee roundtrip; was false
         mit_max_track_err: 15.0
         mit_kp: 40.0
         mit_kd: 3.4
         mit_max_torque: 30.0
-        mit_fault_action: damp   # a hanging shank sinks instead of swinging free
       roll:   # AK60-39, id 61 (planned)
         active: true   # BENCH: first knee roundtrip; was false
-        mit_family: ak
         mit_max_track_err: 15.0
-        mit_kp: 40.0
-        mit_kd: 3.4
-        mit_max_torque: 30.0
-        mit_fault_action: damp   # a hanging shank sinks instead of swinging free
+        mit_kp: 60.0
+        mit_kd: 4.4
+        mit_max_torque: 60.0
