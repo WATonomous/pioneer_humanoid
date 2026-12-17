@@ -77,7 +77,7 @@ class RecordSession:
         self.session_dir = session_dir
         self._make_sinks = make_sinks
         self.flags = EpisodeFlags()
-        self._keyboard = EpisodeKeyboard(self.flags, discard=None, delete_last="d")
+        self._keyboard = EpisodeKeyboard(self.flags, discard=None, delete_last="d", terminal=True)
         self._keyboard_started = False
         self._saved: list[Path] = []  # this session's saved takes, oldest first
         self._take_dir: Path | None = None

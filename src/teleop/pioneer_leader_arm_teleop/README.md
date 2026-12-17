@@ -16,7 +16,7 @@ Labels follow joint order: A..G are the arm joints (G = wrist yaw), **H = the gr
 | A | 100 | `left_shoulder_pitch` | +1 / −1 |
 | B | 101 | `left_shoulder_roll` | +1 / +1 |
 | C | 3 | `left_shoulder_yaw` | +1 / −1 |
-| D | 5 | `left_elbow` (0 = straight) | +1 / +1 |
+| D | 5 | `left_elbow` (0 = straight) | +1 / −1 |
 | E | 8 | `left_forearm_roll` | −1 / +1 |
 | F | 7 | `left_wrist_pitch` | +1 / −1 |
 | G | 4 | `left_wrist_yaw` | +1 / +1 |
@@ -219,7 +219,7 @@ python3 pioneer_leader_arm_teleop.py --target real --self-test           # angle
      `arm_calibration.yaml` limits (re-run `calibrate_actuators.py` sweeping past home); it then carries on as `n`.
    - `n`: no homing; start from wherever the arm is.
 1. Shows the dry run until the gate passes: on every joint `active` in `arm_actuators.yaml`, the real arm is
-   inside its `arm_calibration.yaml` limits and the leader is within 15° of the real arm (and within 15° of
+   inside its `arm_calibration.yaml` limits and the leader is within 25° of the real arm (and within 25° of
    home after `y`); the gripper (if active) is inside its limits and within 0.1. The screen lists what fails.
    With `bimanual` both arms must pass.
 2. Asks you to press Enter (anything else quits), re-checks the gate, then publishes `ArmPose` on
@@ -245,7 +245,7 @@ python3 real_arm_teleop.py --self-test                      # logic only, no ROS
    (`n`) once every `active` joint has feedback and is inside its `arm_calibration.yaml` limits.
    - **HOME** (`y` only): every `active` joint ramps from its measured angle to home at `--home-rate` deg/s
      (default 5) and holds; put the leader at home by hand. Enter starts SLOW once the ramp is done and every
-     active leader joint is within 15° of home. Refused at the question if an active joint's home is outside
+     active leader joint is within 25° of home. Refused at the question if an active joint's home is outside
      its calibrated limits (it then runs as `n`).
 2. **SLOW**: starts from the real arm's measured pose and moves each joint toward the leader at most
    `--slow-rate` deg/s (default 15, at most each joint's `velocity_max`), then keeps following at that

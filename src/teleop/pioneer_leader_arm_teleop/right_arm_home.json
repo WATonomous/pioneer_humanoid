@@ -1,0 +1,14 @@
+{
+  "note": "right arm home = calibrated zero; encoder angles in the motor frame, deg",
+  "time": "2026-12-14 00:19:55",
+  "motor_deg": {
+    "12": 34.8,
+    "22": 217.4,
+    "30": 144.7,
+    "32": 50.6,
+    "33": -170.8,
+    "35": -118.5,
+    "36": -78.4,
+    "104": 148.0
+  }
+}

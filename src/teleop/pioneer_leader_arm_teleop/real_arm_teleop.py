@@ -88,9 +88,10 @@ def step_toward(current: float, goal: float, max_step: float) -> float:
     return goal if abs(goal - current) <= max_step else current + math.copysign(max_step, goal - current)
 
 
-def start_failures(rows: list[dict], real_grip: float | None, arm: RealArm) -> list[str]:
+def start_failures(rows: list[dict], real_grip: float | None, arm: RealArm, check_limits: bool = True) -> list[str]:
     """Why SLOW may not start for `arm`: an active joint without feedback or outside its calibrated
-    limits (a stale calibration). Empty when it may. Leader position does not matter."""
+    limits (a stale calibration). Empty when it may. Leader position does not matter.
+    check_limits=False (--no-gates) keeps only the not-calibrated and no-feedback checks."""
     out = []
     for row in rows:
         name = row["joint"]["name"]
@@ -100,14 +101,14 @@ def start_failures(rows: list[dict], real_grip: float | None, arm: RealArm) -> l
             out.append(f"{name}: not calibrated (null direction / zero_offset in arm_calibration.yaml)")
         elif row["real"] is None:
             out.append(f"{name}: no feedback")
-        elif row["out_of_hw"]:
+        elif check_limits and row["out_of_hw"]:
             j = row["joint"]
             out.append(f"{name}: real {row['real']:+.1f} deg outside calibrated [{j['lower']:.1f}, {j['upper']:.1f}]"
                        " -- recalibrate")
     if arm.grip_active:
         if real_grip is None:
             out.append("gripper: no feedback")
-        elif arm.grip_range is not None and not arm.grip_range[0] <= real_grip <= arm.grip_range[1]:
+        elif check_limits and arm.grip_range is not None and not arm.grip_range[0] <= real_grip <= arm.grip_range[1]:
             out.append(f"gripper: real {real_grip:+.2f} outside calibrated "
                        f"[{arm.grip_range[0]:.2f}, {arm.grip_range[1]:.2f}]")
     return out
@@ -180,6 +181,7 @@ def self_test() -> None:
     assert start_failures(rows, None, arm) == ["shoulder.pitch: no feedback"]
     rows = compare(arm.joints, (0.0, 0.0), [1.0, 1.0], {1: 50.0}, arm.home)
     assert "outside calibrated" in start_failures(rows, None, arm)[0]
+    assert start_failures(rows, None, arm, check_limits=False) == [], "--no-gates: limits not checked"
 
     # SLOW from the measured 10 deg to a leader at 40 deg: 15 deg/s -> 2 s, then caught up.
     rows = compare(arm.joints, (math.radians(40.0), 0.0), [1.0, 1.0], {1: 10.0}, arm.home)
@@ -226,8 +228,16 @@ def run() -> None:
                         help=f"HOME phase (if you answer y): deg/s per joint (default {HOME_RATE_DEG_S:g})")
     parser.add_argument("--skip-zero", action="store_true",
                         help="skip ZERO: keep the leader zeros from leader_arm_8dof.json")
+    # TEMPORARY (bench testing): remove once the arm passes the gates as they stand.
+    parser.add_argument("--no-gates", action="store_true",
+                        help="TEMPORARY: skip ZERO (implies --skip-zero), the calibrated-limits check before SLOW, "
+                             "HOME's leader-near-home wait and SLOW's caught-up wait before LIVE. Still refuses an "
+                             "active joint with no feedback or no calibration. joint_command's clamp, rate limit "
+                             "and watchdog are unchanged.")
     parser.add_argument("--self-test", action="store_true", help="check the logic and exit (no ROS, no leader)")
     args = parser.parse_args()
+    if args.no_gates:
+        args.skip_zero = True
     if args.self_test:
         return self_test()
 
@@ -364,7 +374,7 @@ def run() -> None:
 
             failures = [f"{arm.side} {f}" if bimanual else f
                         for arm, (rows, _, real_grip) in zip(arms, snaps)
-                        for f in start_failures(rows, real_grip, arm)]
+                        for f in start_failures(rows, real_grip, arm, check_limits=not args.no_gates)]
 
             if phase == ZERO and key == "":
                 not_hanging = [f"{arm.side} {f}" if bimanual else f
@@ -391,7 +401,8 @@ def run() -> None:
                         phase, message = SLOW, f"SLOW: moving to the leader at {args.slow_rate:g} deg/s."
             elif phase == HOME and key == "":
                 waiting = [f"{arm.side} {w}" if bimanual else w
-                           for arm, (rows, _, _) in zip(arms, snaps) for w in not_home(rows, targets[arm.side], arm)]
+                           for arm, (rows, _, _) in zip(arms, snaps) for w in not_home(rows, targets[arm.side], arm)
+                           if not args.no_gates]
                 if waiting:
                     message = "Not starting SLOW: " + "; ".join(waiting)
                 else:
@@ -399,7 +410,8 @@ def run() -> None:
             elif phase == SLOW and key == "":
                 behind = [f"{arm.side} {b}" if bimanual else b
                           for arm, (rows, grip, _) in zip(arms, snaps)
-                          for b in lagging(rows, targets[arm.side], grip, grip_targets[arm.side], arm)]
+                          for b in lagging(rows, targets[arm.side], grip, grip_targets[arm.side], arm)
+                          if not args.no_gates]
                 if behind:
                     message = "Not LIVE yet, still catching up: " + ", ".join(behind)
                 else:

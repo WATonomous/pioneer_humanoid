@@ -88,6 +88,9 @@ RUN python3 -m pip install --no-cache-dir pip==26.2.1 && \
 
 RUN pip3 install --no-cache-dir docker==7.1.0
 
+# Quest controller teleop's real-arm backend (src/teleop/quest_controller_teleop/requirements.txt).
+RUN pip3 install --no-cache-dir "aiohttp>=3.9,<4" "mink>=1.0" "daqp>=0.6"
+
 # ── ROS Networking & Entrypoint ──────────────────────────────────────────────
 ENV ROS_DOMAIN_ID=0
 ENV FASTDDS_BUILTIN_TRANSPORTS=UDPv4

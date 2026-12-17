@@ -244,11 +244,43 @@ class ServoLeader:
             flush=True,
         )
 
+    def _sync_read_positions(self) -> dict[int, int] | None:
+        """Every servo's position in one bus transaction (one USB round trip instead of one per servo).
+
+        None when the SDK or a servo cannot do it: the caller falls back to one read per servo, for good.
+        """
+        if getattr(self, "_sync", False) is None:
+            return None
+        try:
+            if not getattr(self, "_sync", None):
+                from scservo_sdk import GroupSyncRead
+
+                handler = getattr(self._servo, "_handler", None)
+                if handler is None:  # the STServo build: no PacketHandler to give GroupSyncRead
+                    raise RuntimeError("no PacketHandler")
+                self._sync = GroupSyncRead(self._port, handler, PRESENT_POSITION_ADDRESS, 2)
+                for servo_id in self.servo_ids.values():
+                    self._sync.addParam(servo_id)
+            if self._sync.txRxPacket() != 0:
+                raise RuntimeError("sync read failed")
+            out = {}
+            for servo_id in self.servo_ids.values():
+                data = self._sync.data_dict.get(servo_id) or []
+                if len(data) < 2:
+                    raise RuntimeError(f"sync read: no data from ID {servo_id}")
+                out[servo_id] = data[0] | (data[1] << 8)  # STS: little-endian
+            return out
+        except Exception as exc:
+            print(f"[INFO] leader sync read unavailable ({exc}); reading servos one by one", flush=True)
+            self._sync = None
+            return None
+
     def read_radians(self) -> tuple[float, ...]:
         """Startup-relative angle per servo, in SERVO_IDS order."""
         angles = []
+        synced = self._sync_read_positions()
         for label, servo_id in self.servo_ids.items():
-            position = self._read_position(label, servo_id)
+            position = synced[servo_id] if synced is not None else self._read_position(label, servo_id)
             # Unwrap incrementally instead of choosing the shortest path back
             # to the startup reading. This preserves direction through the
             # encoder's 4095 -> 0 boundary and across multiple revolutions.

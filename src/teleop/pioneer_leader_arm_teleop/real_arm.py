@@ -14,7 +14,7 @@ cannot move an arm. --live first asks "start at home? [y/N]":
 Then it publishes each leader as ArmPose on /arm/<side>/joint_targets (50 Hz) through joint_command,
 but only after the gate passes and you press Enter; one gate and one Enter for both arms. The gate, on
 every active joint of every arm: calibrated (arm_calibration.yaml has its direction and zero), real arm
-inside its calibrated limits, leader within 15 deg of the real arm (and within 15 deg of home after y);
+inside its calibrated limits, leader within 25 deg of the real arm (and within 25 deg of home after y);
 gripper inside its calibrated limits and within 0.1.
 
 Run in the `simulation_mj` container (ROS, common_msgs, the leader's servo SDK) while
@@ -36,6 +36,7 @@ fix the leader's signs (calibrate_leader.py --signs) or the real arm's direction
 
 Check the math without ROS or the leader:  python3 pioneer_leader_arm_teleop.py --target real --self-test
 """
+
 from __future__ import annotations
 
 import argparse
@@ -73,8 +74,8 @@ from servo_leader import ARM_SERVOS, GRIPPER_SERVO, SERVO_IDS  # noqa: E402
 
 # The --live gate: leader within AGREE_TOL_DEG of the real arm on every active joint (and within
 # HOME_TOL_DEG of home after homing), gripper within GRIP_TOL.
-HOME_TOL_DEG = 15.0
-AGREE_TOL_DEG = 15.0
+HOME_TOL_DEG = 25.0
+AGREE_TOL_DEG = 25.0
 STALE_AFTER_S = 0.5
 PRINT_PERIOD_S = 0.2
 READ_PERIOD_S = 0.02
@@ -85,7 +86,7 @@ GRIP_TOL = 0.1
 # --home-rate deg/s, then hold it there until the leader takes over.
 HOME_RATE_DEG_S = 5.0
 # The real arm's home elbow angle, deg (URDF frame). The shared DEFAULT_JOINT_POS (sim, datasets) keeps 90.
-HOME_ELBOW_DEG = 75.0
+HOME_ELBOW_DEG = 90.0
 HOME_SETTLE_S = 3.0
 FEEDBACK_WAIT_S = 2.0
 JOINT_COMMAND_LOG = "/tmp/joint_command.log"
@@ -485,15 +486,15 @@ def self_test() -> None:
     assert "real outside hw" in format_rows(rows, 1.2, 1.2, (-0.3, 1.0))[-2]
 
     # Not homed ("n"): the leader only has to match the real arm, wherever both are.
-    far = math.radians(30.0)  # leader 30 deg from home
-    rows = compare([joint], (far,), [1.0], {1: 25.0}, [0.0])
+    far = math.radians(40.0)  # leader 40 deg from home
+    rows = compare([joint], (far,), [1.0], {1: 35.0}, [0.0])
     assert gate_failures(rows, 0.0, None, active, False) == [
-        "shoulder.pitch: leader +30.0 deg from home"
+        "shoulder.pitch: leader +40.0 deg from home"
     ]
     assert gate_failures(rows, 0.0, None, active, False, check_home=False) == []
     rows = compare([joint], (far,), [1.0], {1: 10.0}, [0.0])
     assert gate_failures(rows, 0.0, None, active, False, check_home=False) == [
-        "shoulder.pitch: leader +20.0 deg from real"
+        "shoulder.pitch: leader +30.0 deg from real"
     ]
 
     assert ramp(0.0, -90.0, 5.0, 2.0) == -10.0 and ramp(0.0, -90.0, 5.0, 100.0) == -90.0

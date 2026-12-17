@@ -8,11 +8,15 @@ from __future__ import annotations
 
 import math
 
-# Gripper servo (G) range, in degrees. The claw starts OPEN at GRIPPER_OPEN_DEG
-# (its maximum) and closes toward GRIPPER_CLOSED_DEG (its minimum). The leader
-# zeroes wherever it starts, so the startup pose is taken to be 41.5 deg -- zero
-# the leader with the claw fully open. See gripper_fraction().
-GRIPPER_OPEN_DEG = 41.5
+# Gripper servo (H) range, in degrees. The claw starts OPEN at GRIPPER_OPEN_DEG
+# (its maximum) and closes toward GRIPPER_CLOSED_DEG (its minimum). The leader's
+# gripper zero is its fully open count, so its full travel is 41 deg: the right
+# leader's verified encoder map (right_step_sim/README.md on
+# harry/leaderarm-right-sim-linux) reads -7 deg fully open and +34 deg fully closed
+# from its reference count 2007, i.e. counts 1927 (open) .. 2394 (closed).
+# Re-measured 2026-12-13 on this leader: 1805 fully open .. 2283 fully closed (42.0 deg).
+# See gripper_fraction().
+GRIPPER_OPEN_DEG = 42.0
 GRIPPER_CLOSED_DEG = 0.0
 
 

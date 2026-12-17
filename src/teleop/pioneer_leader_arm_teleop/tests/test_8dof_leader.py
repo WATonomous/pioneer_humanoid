@@ -13,6 +13,7 @@ sys.path[:0] = [str(HERE), str(SRC / "pioneer_humanoid"), str(SRC / "simulation"
                 str(SRC / "robot_learning")]
 
 import leader_mapping as lm  # noqa: E402
+from arm_limits import GRIPPER_OPEN_DEG  # noqa: E402
 from servo_leader import LAYOUT, calibration_entry, parse_signs  # noqa: E402
 
 EIGHT = LAYOUT
@@ -23,7 +24,7 @@ LIMITS = [(-1.57, 3.14), (-0.35, 2.79), (-2.09, 2.09), (-0.087, 2.27), (-1.92, 1
 def leader_at(joints, grip=0.0, signs=(1.0,) * 8):
     """Leader readings (A..H) that map to `joints` and gripper closure `grip` (0 = open)."""
     arm = [q / s for q, s in zip(joints, signs)]
-    return (*arm, -math.radians(grip * 41.5) / signs[-1])
+    return (*arm, -math.radians(grip * GRIPPER_OPEN_DEG) / signs[-1])
 
 
 class Layout8dofTests(unittest.TestCase):

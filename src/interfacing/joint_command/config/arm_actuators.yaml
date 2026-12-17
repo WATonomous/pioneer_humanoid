@@ -19,7 +19,8 @@ safety:
     enable_low_pass: true
     velocity_max: 90.0 # deg/s; was 60 (teleop lagged). Keep < 114 (2 rad/s, test bound). Not bench-tested
     delta_max: 2.4
-    low_pass_alpha: 0.4   # weight on the PREVIOUS target (0 = off); 0.85 lagged ~110 ms, 0.2 ~5 ms, 0.4 ~13 ms. Not bench-tested
+    low_pass_alpha: 0.2   # weight on the PREVIOUS target (0 = off); 0.85 lagged ~110 ms, 0.2 ~5 ms, 0.4 ~13 ms. Not bench-tested
+    # Was 0.4; 0.2 on 2026-12-13 to cut leader-teleop lag. velocity_max / delta_max still bound every step.
     control_type: -1   # -1 = joint_command.yaml's control_type; set per joint below
     mit_kp: 0.0   # 0 = MIT_CONTROL is a safe no-op until set per-joint below
     mit_kd: 0.0
@@ -202,7 +203,7 @@ safety:
         active: true
         control_type: 0
         mit_family: ak
-        mit_kp: 30.0
+        mit_kp: 40.0
         mit_kd: 0.18
         mit_max_torque: 7   # rated; gravity up to 0.8 N.m (model, estimated masses)
         mit_fault_kd: 0.5
@@ -212,7 +213,7 @@ safety:
         active: true     
         control_type: 0
         mit_family: ak
-        mit_kp: 30.0
+        mit_kp: 40.0
         mit_kd: 0.18
         mit_max_torque: 7   # rated; gravity up to 0.4 N.m (model, estimated masses)
         mit_fault_kd: 0.5
@@ -224,7 +225,7 @@ safety:
         active: true
         control_type: 0
         mit_family: ak
-        mit_kp: 12.0
+        mit_kp: 30.0
         mit_kd: 0.18
         mit_max_torque: 7      # N.m: torque fault; startup needs kp x mit_max_track_err below it
         mit_fault_kd: 0.5

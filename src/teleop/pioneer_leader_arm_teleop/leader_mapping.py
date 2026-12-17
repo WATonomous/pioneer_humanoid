@@ -24,9 +24,13 @@ from servo_leader import (ARM_SERVOS, GRIPPER_SERVO, LAYOUT, SERVO_IDS, LeaderLa
 
 # Per-servo direction of each board, A..G then H (the gripper): what calibrate_leader.py writes without --signs.
 # Right: the verified encoder map (right_step_sim/README.md on harry/leaderarm-right-sim-linux); its gripper +
-# (count rises to close) is -1 here, since gripper_fraction closes on a falling sign x angle.
+# (count rises to close) is -1 here, since gripper_fraction closes on a falling sign x angle. The elbow (D) is -1,
+# not that map's +: checked on this leader, bending it forward read negative. Shoulder roll (B), wrist pitch (F)
+# flipped too: they drove the real arm the wrong way on the 2026-12-13 bench run. Upper-arm yaw (C) and forearm
+# roll (E) flipped later that run, once the real arm's zero was reset and C was no longer clamped. Wrist roll (G)
+# was flipped and then flipped back that day: it stays +1.
 # Left: from the models, not the hardware: check each joint by moving it alone, then calibrate with --signs.
-SIDE_SIGNS = {"left": "1,1,1,1,-1,1,1,1", "right": "-1,1,-1,1,1,-1,1,-1"}
+SIDE_SIGNS = {"left": "1,1,1,1,-1,1,1,1", "right": "-1,-1,1,-1,1,1,1,-1"}
 # The leader unit's two boards (one per arm): port, USB serial, signs and zeros, written by
 # calibrate_leader.py and committed: the numbers belong to the unit, which is found by USB serial.
 DEFAULT_LEADER_ARM = Path(__file__).resolve().parent / "leader_arm_8dof.json"
