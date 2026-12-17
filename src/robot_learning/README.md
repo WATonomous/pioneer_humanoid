@@ -120,7 +120,7 @@ Not runnable yet. The plan is the same leader arm and the same schema, saved und
 - [#327](https://github.com/WATonomous/pioneer_humanoid/issues/327) — `pioneer_leader_arm_teleop.py --target real`: dry-run by default, `--live` to command the arm; adds the gripper command path.
 - [#328](https://github.com/WATonomous/pioneer_humanoid/issues/328) — real demo recording (cameras, state from motor feedback). Still open there: a separate `humanoid-record` process, or `--target real --record`.
 
-`humanoid-record` (ROS 2, `humanoid_robot_learning/recording/record.py`) records from `/arm/left/joint_targets`, the gripper motor feedback and the camera topics in the schema (`--cameras wrist_left` for now: `ego` has no real topic yet). Its write path can be tested with no robot:
+`humanoid-record` (ROS 2, `humanoid_robot_learning/recording/record.py`) records one arm (`--arms left`, the default, or `right`) from `/arm/<side>/joint_targets`, that arm's gripper motor feedback (or the commanded closure with `--gripper_state action`) and its wrist camera (`--cameras` for others; `ego` has no real topic yet), into `datasets/pioneer_8dof_<side>_arm/real/`. Its write path can be tested with no robot:
 
 ```bash
 pip install -e "src/robot_learning[record]"

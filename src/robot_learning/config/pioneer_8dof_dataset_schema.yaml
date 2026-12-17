@@ -42,14 +42,14 @@ images:
     width: 640
     enabled: true
     topic: /wrist_cam/image_rect  # wrist_camera node: already the sim's 640x480 pinhole
-  wrist_right:  # not on the real arm yet
+  wrist_right:
     height: 480
     width: 640
     enabled: false
-    topic: null
+    topic: /wrist_cam/image_rect  # the same node: there is one real wrist camera, on whichever arm it's mounted
 
 ros:  # real only
-  action_topic: /arm/left/joint_targets
+  action_topic: /arm/{side}/joint_targets  # {side}: the arm humanoid-record records (--arms)
   state_topic: null  # null: state mirrors action (no motor feedback yet)
   arm_pose_unit: deg
 

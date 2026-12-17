@@ -4,6 +4,7 @@ Dry run by default: subscribes to /interfacing/motorFeedback and serves the head
 publisher, so it cannot move the arm. It shows the IK's targets next to the measured angles.
 
 --live launches joint_command in its container (refused if anything else is commanding the motors), then:
+(--man: you start and stop joint_command yourself; --live waits for it and never touches it.)
 
   CHECK  nothing is published. Enter starts SLOW once the gate passes: every active joint calibrated, with fresh
          feedback and inside the IK's range (calibrated limits and URDF limits, elbow >= 10 deg bent: the IK would
@@ -288,6 +289,8 @@ def run() -> None:
     parser.add_argument("--arm", choices=("left", "right"), required=True, help="the real arm to drive")
     parser.add_argument("--live", action="store_true",
                         help="launch joint_command and publish /arm/<side>/joint_targets after the gate and Enter")
+    parser.add_argument("--man", action="store_true",
+                        help="with --live: don't launch or stop joint_command; use the one you started yourself")
     parser.add_argument("--arm-calibration", default=None,
                         help="the real arm's arm_calibration.yaml (default: auto, as joint_command)")
     parser.add_argument("--slow-rate", type=float, default=SLOW_RATE_DEG_S,
@@ -298,6 +301,8 @@ def run() -> None:
     parser.set_defaults(controller_frame="base")   # no view camera here: the upright robot base frame
     args = parser.parse_args()
     check_controller_args(parser, args)
+    if args.man and not args.live:
+        parser.error("--man needs --live")
     if args.controller_frame != "base":
         parser.error("--controller-frame camera aligns with a sim camera; the real arm uses base")
 
@@ -383,16 +388,23 @@ def run() -> None:
     try:
         driver.start_thread()   # this (main) thread owns the driver from here: update, solve and close
         if args.live:
-            container = joint_command_container()
+            if not args.man:
+                container = joint_command_container()
             time.sleep(1.0)   # ROS discovery, so the check below sees everyone
             others = conflicting_nodes(node)
+            if args.man:
+                others.discard("joint_command_node")   # the one you started (it publishes motorCMD too)
             if others:
                 raise SystemExit(f"[ERROR] already running: {', '.join(sorted(others))}. Stop it first.")
-            started = True   # before launching, so a half-failed launch is still stopped
-            launch_joint_command(container)
+            if not args.man:
+                started = True   # before launching, so a half-failed launch is still stopped
+                launch_joint_command(container)
             deadline = time.monotonic() + JOINT_COMMAND_WAIT_S
             while not joint_command_listening(node, side):
                 if time.monotonic() > deadline:
+                    if args.man:
+                        raise SystemExit(f"[ERROR] --man: no joint_command is listening on "
+                                         f"{arm_pose_topic(side)}. Start it first.")
                     log = container.exec_run(["tail", "-n", "15", JOINT_COMMAND_LOG]).output.decode()
                     raise SystemExit(f"[ERROR] joint_command isn't listening on {arm_pose_topic(side)}. Its log:\n{log}")
                 time.sleep(0.1)
@@ -575,6 +587,10 @@ def run() -> None:
         rclpy.try_shutdown()
         if not published:
             print("\n[INFO] Stopped. Nothing was published.", flush=True)
+        elif args.man:
+            print("\n[INFO] Stopped. Your joint_command is still running: it holds the last target for its "
+                  "command_timeout_sec (10 s), then sets the MIT joints to kp=0 (limp or damped). Support the arm.",
+                  flush=True)
         else:
             print("\n[INFO] Stopped. joint_command damps the motors for 2 s, then the arm goes limp: support it.",
                   flush=True)

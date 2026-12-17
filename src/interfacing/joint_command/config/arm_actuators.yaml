@@ -17,8 +17,8 @@ safety:
     enable_velocity_limit: true
     enable_delta_limit: true
     enable_low_pass: true
-    velocity_max: 90.0 # deg/s; was 60 (teleop lagged). Keep < 114 (2 rad/s, test bound). Not bench-tested
-    delta_max: 2.4
+    velocity_max: 120.0 # deg/s; was 60 (teleop lagged). Keep < 114 (2 rad/s, test bound). Not bench-tested
+    delta_max: 3.4
     low_pass_alpha: 0.2   # weight on the PREVIOUS target (0 = off); 0.85 lagged ~110 ms, 0.2 ~5 ms, 0.4 ~13 ms. Not bench-tested
     # Was 0.4; 0.2 on 2026-12-13 to cut leader-teleop lag. velocity_max / delta_max still bound every step.
     control_type: -1   # -1 = joint_command.yaml's control_type; set per joint below

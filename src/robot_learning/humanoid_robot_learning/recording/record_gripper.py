@@ -1,11 +1,11 @@
-"""Add the left gripper to real-arm recordings, as the sim recorders do.
+"""Add the recorded arm's gripper to real-arm recordings, as the sim recorders do.
 
-The schema's 8th value per arm is `left_gripper`, a closure fraction (0 = open, 1 = closed):
+The schema's 8th value per arm is `<side>_gripper`, a closure fraction (0 = open, 1 = closed):
 
-    action[7]  ArmPose.gripper_position on /arm/left/joint_targets -- the leader's gripper. The
+    action[7]  ArmPose.gripper_position on /arm/<side>/joint_targets -- the leader's gripper. The
                leader teleop fills it on every live message, whether or not include_gripper is set.
     state[7]   the real gripper's measured closure: its motor's feedback (the can_id of
-               left.gripper.open_close in arm_calibration.yaml) on
+               <side>.gripper.open_close in arm_calibration.yaml) on
                /interfacing/motorFeedback, converted with arm_calibration.yaml the same way
                joint_command and real_arm.py do. The sim uses the mean of its two finger joints;
                the real gripper is one motor, so its position is the equivalent.
@@ -29,7 +29,6 @@ from humanoid_robot_learning.recording.snapshot import ObservationSnapshot
 
 logger = logging.getLogger(__name__)
 
-GRIPPER_JOINT_NAME = "left_gripper"
 FEEDBACK_TOPIC = "/interfacing/motorFeedback"
 # arm_actuators.yaml gripper mit_feedback_timeout: older than this, the reading is treated as missing.
 FEEDBACK_MAX_AGE_S = 0.2
@@ -98,6 +97,7 @@ class GripperRecordBuffer(RosRecordBuffer):
         *,
         gripper_state: str = "feedback",
         calibration: str | None = None,
+        arm_side: str = "left",
     ) -> None:
         if gripper_state not in ("feedback", "action"):
             raise ValueError(f"gripper_state must be 'feedback' or 'action', got {gripper_state!r}")
@@ -111,8 +111,8 @@ class GripperRecordBuffer(RosRecordBuffer):
         self._calib: dict[str, float] | None = None
         if gripper_state == "feedback":
             path = find_calibration(calibration)
-            self._calib = load_gripper_calibration(path)
-            logger.info("Gripper calibration: %s", path)
+            self._calib = load_gripper_calibration(path, arm_side)
+            logger.info("Gripper calibration: %s (%s arm)", path, arm_side)
         super().__init__(node, cfg)
         if gripper_state == "feedback":
             self._subscribe_feedback(node)

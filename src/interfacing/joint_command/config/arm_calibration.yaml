@@ -63,22 +63,22 @@ right:
   shoulder:
     pitch:
       can_id: 30
-      direction: 1
-      zero_offset: -142.5
+      direction: -1
+      zero_offset: 135.0
       lower_limit: -88.30000305175781
       upper_limit: 88.19999694824219
       limit_range: true
     roll:
       can_id: 12
-      direction: -1
-      zero_offset: 31.899999618530273
+      direction: 1
+      zero_offset: -36.20000076293945
       lower_limit: -30.0
       upper_limit: 58.599998474121094
       limit_range: true
     yaw:
       can_id: 32
       direction: -1
-      zero_offset: 75.19999694824219
+      zero_offset: 150.39999389648438
       lower_limit: -41.80000066757202
       upper_limit: 45.00000047683716
       limit_range: true
@@ -86,29 +86,29 @@ right:
     pitch:
       can_id: 33
       direction: 1
-      zero_offset: 164.1999969482422
+      zero_offset: 82.30000305175781
       lower_limit: -93.19999694824219
       upper_limit: 96.69999694824219
       limit_range: true
     yaw:
       can_id: 104
       direction: 1
-      zero_offset: -163.3000030517578
+      zero_offset: 120.80000305175781
       lower_limit: -43.19999885559082
       upper_limit: 39.20000457763672
       limit_range: true
   wrist:
     pitch:
       can_id: 35
-      direction: 1
-      zero_offset: 120.4000015258789
+      direction: -1
+      zero_offset: -123.0
       lower_limit: -60.5
       upper_limit: 64.69999694824219
       limit_range: true
     yaw:
       can_id: 36
       direction: -1
-      zero_offset: -85.9000015258789
+      zero_offset: -78.80000305175781
       lower_limit: -40.29999542236328
       upper_limit: 47.900001525878906
       limit_range: true
@@ -116,7 +116,7 @@ right:
     open_close:
       can_id: 22
       direction: -1
-      zero_offset: 2.0999999046325684
+      zero_offset: 15.199999809265137
       lower_limit: 0.0
       upper_limit: 65.40000295639038
       limit_range: true

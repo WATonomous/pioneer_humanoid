@@ -14,16 +14,21 @@ if TYPE_CHECKING:
 JOINT_ORDER_DOC = (
     "shoulder pitch, roll, yaw; elbow pitch, forearm roll (ArmPose elbow[1]); wrist pitch, yaw"
 )
-# Schema joint names ArmPose can supply, in arm_pose_to_vector order.
-ARM_POSE_JOINT_NAMES = (
-    "left_shoulder_pitch",
-    "left_shoulder_roll",
-    "left_shoulder_yaw",
-    "left_elbow",
-    "left_forearm_roll",
-    "left_wrist_pitch",
-    "left_wrist_yaw",
+# Schema joint names ArmPose can supply, in arm_pose_to_vector order, after the arm's side ("left_", "right_").
+ARM_POSE_JOINT_SUFFIXES = (
+    "shoulder_pitch",
+    "shoulder_roll",
+    "shoulder_yaw",
+    "elbow",
+    "forearm_roll",
+    "wrist_pitch",
+    "wrist_yaw",
 )
+
+
+def arm_pose_joint_names(side: str) -> list[str]:
+    """The schema names of one arm's seven ArmPose joints, e.g. right_shoulder_pitch."""
+    return [f"{side}_{suffix}" for suffix in ARM_POSE_JOINT_SUFFIXES]
 
 
 def deg_to_rad(values: np.ndarray) -> np.ndarray:

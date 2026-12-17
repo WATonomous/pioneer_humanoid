@@ -12,8 +12,7 @@ from typing import Any
 from humanoid_robot_learning.recording.record_loop import run_record_loop
 from humanoid_robot_learning.recording.recorder import RecordSettings
 from humanoid_robot_learning.recording.record_utils import resolve_config_path, resolve_dataset_root
-from humanoid_robot_learning.recording.arm_pose_io import ARM_POSE_JOINT_NAMES
-from humanoid_robot_learning.recording.record_gripper import GRIPPER_JOINT_NAME
+from humanoid_robot_learning.recording.arm_pose_io import arm_pose_joint_names
 from humanoid_robot_learning.recording.schema import enabled_images, load_yaml, select_arms, select_cameras
 from humanoid_robot_learning.recording.sinks import parse_sink_names
 from humanoid_robot_learning.recording.snapshot import ObservationSnapshot
@@ -37,17 +36,23 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="dataset_schema YAML (default: config/pioneer_8dof_dataset_schema.yaml)",
     )
     parser.add_argument(
+        "--arms",
+        choices=("left", "right"),
+        default="left",
+        help="the arm to record: its ArmPose topic, joint names, gripper and dataset name (default: left)",
+    )
+    parser.add_argument(
         "--cameras",
         type=str,
         default=None,
-        help="cameras to record, e.g. 'wrist_left' or 'none' (default: schema's enabled images)",
+        help="cameras to record, e.g. 'wrist_right' or 'none' (default: the recorded arm's wrist camera)",
     )
     parser.add_argument(
         "--dataset_root",
         type=str,
         default=None,
         help="Output directory; each run adds a session folder NNN/ of take_NNN/ datasets "
-        "(default: <repo>/<schema record.root>/real)",
+        "(default: <repo>/<schema record.root>_<arm>_arm/real)",
     )
     parser.add_argument(
         "--sink",
@@ -85,7 +90,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--gripper_state",
         choices=("feedback", "action"),
         default="feedback",
-        help="left_gripper state: the gripper motor's measured closure (default; frames without a "
+        help="gripper state: the gripper motor's measured closure (default; frames without a "
         "fresh reading are skipped), or a copy of the commanded closure (gripper unpowered)",
     )
     parser.add_argument(
@@ -98,11 +103,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _check_real_support(cfg: dict[str, Any]) -> None:
+def _check_real_support(cfg: dict[str, Any], side: str) -> None:
     """Fail fast on schema fields the real arm cannot supply yet."""
     problems = []
     names = list(cfg["joint_names"])
-    supplied = [*ARM_POSE_JOINT_NAMES, GRIPPER_JOINT_NAME]  # GripperRecordBuffer's 8 values
+    supplied = [*arm_pose_joint_names(side), f"{side}_gripper"]  # GripperRecordBuffer's 8 values
     if names != supplied:
         missing = [n for n in names if n not in supplied]
         problems.append(f"joint_names {missing or names} have no ROS source (the recorder supplies {supplied})")
@@ -134,7 +139,8 @@ class _DryRunSource(_SnapshotSource):
 
 
 class _RosSource(_SnapshotSource):
-    def __init__(self, cfg: dict[str, Any], *, gripper_state: str, gripper_calibration: str | None) -> None:
+    def __init__(self, cfg: dict[str, Any], *, gripper_state: str, gripper_calibration: str | None,
+                 arm_side: str) -> None:
         import rclpy
         from rclpy.node import Node
 
@@ -144,7 +150,7 @@ class _RosSource(_SnapshotSource):
         rclpy.init()
         self._node = Node("humanoid_record")
         self._buffer = GripperRecordBuffer(
-            self._node, cfg, gripper_state=gripper_state, calibration=gripper_calibration
+            self._node, cfg, gripper_state=gripper_state, calibration=gripper_calibration, arm_side=arm_side
         )
 
     def maybe_spin(self) -> None:
@@ -168,13 +174,17 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     schema_path = resolve_config_path(args.schema, anchor=_PKG_ROOT)
+    side = args.arms
     try:
-        cfg = select_cameras(load_yaml(schema_path), args.cameras)
+        cfg = select_cameras(load_yaml(schema_path), args.cameras or f"wrist_{side}")
     except ValueError as exc:
         raise SystemExit(f"--cameras: {exc}") from exc
-    cfg = select_arms(cfg, ["left"])  # ArmPose carries the left arm only
+    cfg = select_arms(cfg, [side])  # one ArmPose topic carries one arm
+    ros_cfg = cfg.get("ros") or {}
+    if ros_cfg.get("action_topic"):
+        cfg["ros"] = {**ros_cfg, "action_topic": ros_cfg["action_topic"].format(side=side)}
     if not args.dry_run:
-        _check_real_support(cfg)
+        _check_real_support(cfg, side)
     image_shapes = {k: (int(v["height"]), int(v["width"])) for k, v in enabled_images(cfg).items()}
     dim = len(cfg["joint_names"])
 
@@ -192,7 +202,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         source: _SnapshotSource = _DryRunSource(image_shapes, dim)
     else:
-        source = _RosSource(cfg, gripper_state=args.gripper_state, gripper_calibration=args.gripper_calibration)
+        source = _RosSource(cfg, gripper_state=args.gripper_state, gripper_calibration=args.gripper_calibration,
+                            arm_side=side)
 
     output_dir = run_record_loop(
         cfg,
