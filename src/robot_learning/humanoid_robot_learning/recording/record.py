@@ -148,7 +148,9 @@ class _RosSource(_SnapshotSource):
         )
 
     def maybe_spin(self) -> None:
-        self._rclpy.spin_once(self._node, timeout_sec=0.0)
+        # spin_once handles one message: read every waiting one (at most 50), or images queue up and go stale.
+        for _ in range(50):
+            self._rclpy.spin_once(self._node, timeout_sec=0.0)
 
     def __call__(self) -> ObservationSnapshot:
         return self._buffer.snapshot()
