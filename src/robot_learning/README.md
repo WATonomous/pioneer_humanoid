@@ -84,7 +84,7 @@ Most failures never grasp (the arm stalls near its start) or take the other obje
 
 **pi0.5** trains through LeRobot's own pi0.5 (LeRobot 0.7, `pip install 'lerobot[pi,training]==0.7.0'`, Python ≥ 3.12)
 with the same entry point. Fine-tune from `lerobot/pi05_base`, training only the action expert (the VLM stays frozen).
-Works for any dataset in the schema's format (one arm or both); sim evaluation runs left-arm policies.
+Works for any dataset in the schema's format (one arm or both).
 
 Relative actions (optional, recommended; LeRobot's default is absolute) need relative action stats (first command); for absolute, skip it and drop `--policy.use_relative_actions=true`.
 `--steps`, `--batch_size` and `--save_freq` below are examples: pick them for your GPU.
@@ -99,12 +99,67 @@ python -m humanoid_robot_learning.train --dataset.repo_id=humanoid/<dataset> --d
   --steps=6000 --batch_size=8 --save_freq=2000 --output_dir=outputs/train/pi05_<task>
 ```
 
-Success rate of any checkpoint on a MuJoCo scene that defines `success` (or multi-step `progress`), left arm, as recorded by the leader-arm teleop. It prints a 95% interval: 40 episodes tell 35% from 65% (about ±15 points); comparing 60% with 70% needs about 400. Use layout seeds the training demos did not (`--seed`; the synthetic demos start at 0).
+Success rate of any checkpoint on a MuJoCo scene that defines `success` or multi-step `progress`. Select the checkpoint’s arm layout with `--arms left`, `right`, or `bimanual`. It prints a 95% interval: 40 episodes tell 35% from 65% (about ±15 points); comparing 60% with 70% needs about 400. Use layout seeds the training demos did not (`--seed`; the synthetic demos start at 0).
 
 ```bash
 python -m humanoid_robot_learning.sim.evaluate --scene peg_insert --policy <run>/checkpoints/last/pretrained_model \
   --episodes 40 --seed 1000 --video_dir eval_videos
 ```
+
+### Paired π0.5 motion benchmark
+
+Use a task-trained π0.5 checkpoint with the scene's arm layout, camera names and control rate. The benchmark trains a success-only PPO residual on the frozen π0.5 policy, then fine-tunes a copy with a wrist and joint travel penalty. By default it scales the penalty using successful development rollouts in that scene. It selects the reduced residual and its blend with the normal residual on 24 development starts.
+
+Use `--training-layout-count` to sample PPO episodes from a fixed pool of training layouts with seeds at or above 100000. This lets both training phases reuse the frozen π0.5 commands when one absolute-action chunk spans the episode. Development and held-out layouts use independent seed ranges below 100000.
+
+Use `--motion-dense-fraction` to charge some of the travel penalty on the steps where the arm moves. Use `--motion-reversal-damping` to attenuate alternating arm commands in the reduced policy while preserving its gripper command.
+To retune the reduced policy, use `--benchmark-normal-run <previous-output>` with the same frozen checkpoint and simulator settings. The trainer copies the trained normal checkpoint into the new output, scores it on development starts, and trains a new reduced checkpoint. Use `--motion-gains` to test smaller corrections and new held-out seeds when outcomes from earlier evaluations informed the retune.
+
+To tune blend or reversal damping with both sets of weights already trained, use `--benchmark-rescore-run <previous-output>` with a complete benchmark report. The trainer reuses the normal and reduced checkpoints and their original reward settings. Set `--eval-seed` and `--fresh-seed` to ranges that have not appeared in the run's earlier evaluations.
+
+```bash
+sbatch --time=08:00:00 src/robot_learning/scripts/train_watcloud_residual_ppo.slurm "$checkpoint" \
+  --scene peg_insert --arms left --benchmark-pair
+```
+
+For multiple scenes, make a JSON manifest keyed by scene with `checkpoint`, `arms`, `fps`, and `max_seconds` in each entry. The submit script checks the π0.5 checkpoint and arm layout, prints scenes missing from the manifest, and pins one simulator revision for the jobs. Omit `--submit` to review the commands first.
+
+```bash
+python src/robot_learning/scripts/submit_pi05_motion_benchmark.py pi05-scenes.json --submit
+```
+
+Both policies must reach at least 10% success on the 24 development starts and on each of the two held-out suites of 40 matched starts. That requires 3 development successes and 4 successes per held-out suite. Every normal-policy success must be preserved. On those successful starts, at least one mean travel metric must decrease and neither may increase. The result records both trained checkpoints, the blend, and the outcomes by seed, including when the trainer exits with a failed benchmark.
+
+Run the job for every scored scene, then pass all nine `benchmark.json` files to the suite checker. It recomputes the comparisons and exits with status 1 if any scene is missing or fails.
+
+```bash
+python src/robot_learning/scripts/check_pi05_motion_benchmark.py <reports>/*/benchmark.json
+```
+
+### Residual PPO in MuJoCo
+
+Run the trainer on any registered scene with a success or progress hook. Match the scene and arm layout to the frozen LeRobot checkpoint. The trainer learns a bounded correction to each command and uses scene progress when available. Use `--task` to override a language-conditioned checkpoint’s task instruction.
+
+```bash
+checkpoint=/path/to/pretrained_model
+sbatch src/robot_learning/scripts/train_watcloud_residual_ppo.slurm "$checkpoint" \
+  --scene peg_insert --arms left --optimize-motion=selection
+```
+
+Omit `--optimize-motion` to train and select by task success. Use the flag alone for travel-aware selection,
+`--optimize-motion=reward` for a travel deduction on success that is linear through 0.20 and smoothly approaches 0.25, or
+`--optimize-motion=both` for both. All motion modes keep every frozen-policy success on the development layouts.
+Travel-aware selection also requires lower average wrist or joint travel and no increase in the other measure on
+the layouts both policies solve. Success count ranks eligible checkpoints first.
+
+`results.json` records the development choice as `selected_residual` and the outcome of the two paired held-out
+checks as `recommended_residual`. In motion modes, both held-out suites must pass the success and travel checks
+for a residual recommendation. If a suite has zero frozen-policy successes, it requires a new success and
+reports travel as unavailable. A null residual means use the frozen policy. These checks apply to the tested
+layouts. For staged training, use `--resume-from` with a residual from the same task and arm layout. For
+bimanual policies, travel sums both wrists and all fourteen arm joints.
+
+Choose layout seeds outside the demonstrations with `--development-seed`, `--eval-seed`, and `--fresh-seed`. Use `--max-seconds` for tasks that need a different episode budget.
 
 Sim rollout for a flow-matching policy (pi0 / pi0.5 / SmolVLA) on the push-block scene, driven with Real-Time Chunking (`humanoid_robot_learning/deploy/rtc_driver.py`): [`scripts/pioneer_push_eval_rtc.py`](scripts/pioneer_push_eval_rtc.py). It drives the 8dof left arm and expects a checkpoint trained on `config/pioneer_8dof_dataset_schema.yaml` (8 values: 7 joints + gripper; an old 6-DoF arm checkpoint is refused); `--dry_run` runs it without one. **The VLA is not hooked up yet**: no real checkpoint has been run through it, and its schema, camera keys and action space (absolute vs delta) still need matching. See the `TODO(VLA)` block in the script.
 
