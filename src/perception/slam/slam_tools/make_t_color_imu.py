@@ -22,12 +22,15 @@ with _BagReader(bag) as r:
             tf[t.child_frame_id] = (t.header.frame_id, T)
 
 # 2. chain a frame up to the root: T_root_frame
+
+
 def to_root(frame):
     T = np.eye(4)
     while frame in tf:
         parent, T_pc = tf[frame]
         T, frame = T_pc @ T, parent
     return T
+
 
 print("frames:", sorted(tf))
 T_ir_color = np.linalg.inv(to_root("camera_infra1_optical_frame")) @ to_root("camera_color_optical_frame")

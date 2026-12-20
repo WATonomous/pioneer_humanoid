@@ -17,6 +17,7 @@ STREAMS = {  # image topic, camera_info topic, depth topic registered to that im
 
 _TS = get_typestore(Stores.ROS2_JAZZY)
 
+
 class _BagReader(Reader):
     """rosbag2 Reader that skips the bag's embedded msg defs (the RealSense
     Metadata def has \\r\\n endings that break AnyReader) and decodes with

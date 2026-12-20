@@ -18,6 +18,7 @@ def mat_to_quat(R):
     z = np.copysign(np.sqrt(max(0.0, 1 - R[0, 0] - R[1, 1] + R[2, 2])) / 2, R[1, 0] - R[0, 1])
     return x, y, z, w
 
+
 def pose_str(T):
     # 4x4 -> "tx ty qx qy qz qw"
     t, q = T[:3, 3], mat_to_quat(T[:3, :3])
