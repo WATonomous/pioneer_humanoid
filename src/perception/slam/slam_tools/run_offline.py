@@ -8,6 +8,7 @@ import os
 from slam_core.frontend.tracker import Tracker
 from slam_core.io.ros2bag import Ros2BagDataset
 from slam_core.io.tum import TUMDataset
+from slam_core.io.stereo_bag import Ros2StereoDataset
 
 
 def mat_to_quat(R):
@@ -33,9 +34,15 @@ def main():
     p.add_argument("--bag", action="store_true", help="sequence is a ROS 2 bag folder")  # 2. new flag
     p.add_argument("--kf-min-inliers", type=int, default=100, help="new keyframe when inliers drop below this")
     p.add_argument("--run-dir", help="also write keyframes.txt / kf_vo.txt / frames.txt here (backend input)")
+    p.add_argument("--stereo", action="store_true", help="sequence is a ROS 2 bag of a rectified stereo pair (no depth)")
     args = p.parse_args()
 
-    ds = Ros2BagDataset(args.sequence) if args.bag else TUMDataset(args.sequence)  # 3. pick loader
+    if args.stereo:
+        ds = Ros2StereoDataset(args.sequence)
+    elif args.bag:
+        ds = Ros2BagDataset(args.sequence)
+    else:
+        ds = TUMDataset(args.sequence)
     tr = Tracker(kf_min_inliers=args.kf_min_inliers)
     n = n_ok = n_kf = 0
     run = None
