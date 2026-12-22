@@ -1,0 +1,24 @@
+"""Box vaulting: get the whole-body Pioneer over a box of adjustable height (pure RL with reward shaping).
+
+Scene, rewards, terminations and PPO config. Not run yet.
+"""
+import gymnasium as gym
+
+gym.register(
+    id="Isaac-BoxVault-PioneerHumanoid-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.box_vault_env_cfg:BoxVaultEnvCfg",
+        "rsl_rl_cfg_entry_point": f"{__name__}.agents.rsl_rl_ppo_cfg:BoxVaultPPORunnerCfg",
+    },
+)
+gym.register(
+    id="Isaac-BoxVault-PioneerHumanoid-Play-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.box_vault_env_cfg:BoxVaultEnvCfg_PLAY",
+        "rsl_rl_cfg_entry_point": f"{__name__}.agents.rsl_rl_ppo_cfg:BoxVaultPPORunnerCfg",
+    },
+)

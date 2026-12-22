@@ -1,0 +1,170 @@
+"""Box vault env: flat ground, the whole-body Pioneer with its real motor limits, and a box in front of it.
+
+Box height: set per env by the curriculum (mdp/curriculum.py); BOX_HEIGHT_RANGE only applies without it.
+Rewards: mdp/rewards.py. Not written yet: domain randomization.
+"""
+import os
+
+import isaaclab.sim as sim_utils
+from isaaclab.assets import ArticulationCfg, AssetBaseCfg, RigidObjectCfg
+from isaaclab.envs import ManagerBasedRLEnvCfg
+from isaaclab.managers import CurriculumTermCfg as CurrTerm
+from isaaclab.managers import EventTermCfg as EventTerm
+from isaaclab.managers import ObservationGroupCfg as ObsGroup
+from isaaclab.managers import ObservationTermCfg as ObsTerm
+from isaaclab.managers import RewardTermCfg as RewTerm
+from isaaclab.managers import SceneEntityCfg
+from isaaclab.managers import TerminationTermCfg as DoneTerm
+from isaaclab.scene import InteractiveSceneCfg
+from isaaclab.sensors import ContactSensorCfg
+from isaaclab.terrains import TerrainImporterCfg
+from isaaclab.utils import configclass
+
+from pioneer_humanoid.getup import getup_cfg
+
+from ..locomotion.config.pioneer import gait
+from ..locomotion.config.pioneer.flat_env_cfg import LEG_ORDER
+from . import mdp
+
+# mid-waist: the base (hip) stands at about 0.84 m
+BOX_HEIGHT_RANGE = (0.8, 0.8)
+
+# every actuated joint that is not a leg joint (the walking policy drives only LEG_ORDER)
+UPPER_JOINTS = ["waist_yaw", "neck_.*", ".*_shoulder_.*", ".*_upper_arm_yaw", ".*_elbow", ".*_forearm_roll", ".*_wrist_.*"]
+
+
+@configclass
+class SceneCfg(InteractiveSceneCfg):
+    terrain = TerrainImporterCfg(
+        prim_path="/World/ground", terrain_type="plane", collision_group=-1,
+        physics_material=sim_utils.RigidBodyMaterialCfg(static_friction=1.0, dynamic_friction=1.0,
+                                                        friction_combine_mode="multiply", restitution_combine_mode="multiply"))
+    # getup_cfg: every joint but the fingers, the motors' torque-speed lines, 0-20 ms actuation delay
+    robot: ArticulationCfg = getup_cfg(delay_steps=(0, 4)).replace(prim_path="{ENV_REGEX_NS}/Robot")
+    box: RigidObjectCfg = mdp.box_cfg()
+    contact_forces = ContactSensorCfg(prim_path="{ENV_REGEX_NS}/Robot/.*", history_length=3, track_air_time=True)
+    light = AssetBaseCfg(prim_path="/World/light", spawn=sim_utils.DomeLightCfg(intensity=2500.0))
+
+
+def _joints(names, keep_order=False):
+    return {"asset_cfg": SceneEntityCfg("robot", joint_names=names, preserve_order=keep_order)}
+
+
+@configclass
+class ActionsCfg:
+    # legs first and in the walking policy's order
+    legs = mdp.JointPositionActionCfg(asset_name="robot", joint_names=LEG_ORDER, preserve_order=True, scale=0.25,
+                                      use_default_offset=True)
+    upper = mdp.JointPositionActionCfg(asset_name="robot", joint_names=UPPER_JOINTS, scale=0.25, use_default_offset=True)
+
+
+@configclass
+class ObservationsCfg:
+    @configclass
+    class PolicyCfg(ObsGroup):
+        # The first 50 numbers are the walking policy's inputs, in its order: tools/box_vault/warm_start.py relies on it
+        base_lin_vel = ObsTerm(func=mdp.base_lin_vel)     # sim only: the real robot can't measure this
+        base_ang_vel = ObsTerm(func=mdp.base_ang_vel)
+        projected_gravity = ObsTerm(func=mdp.projected_gravity)
+        velocity_commands = ObsTerm(func=mdp.walk_command)
+        leg_pos = ObsTerm(func=mdp.joint_pos_rel, params=_joints(LEG_ORDER, True))
+        leg_vel = ObsTerm(func=mdp.joint_vel_rel, params=_joints(LEG_ORDER, True))
+        leg_actions = ObsTerm(func=mdp.last_action, params={"action_name": "legs"})
+        gait_clock = ObsTerm(func=gait.gait_clock)
+        # new for the vault
+        base_height = ObsTerm(func=mdp.base_pos_z)        # sim only, like base_lin_vel
+        box = ObsTerm(func=mdp.box_state)
+        upper_pos = ObsTerm(func=mdp.joint_pos_rel, params=_joints(UPPER_JOINTS))
+        upper_vel = ObsTerm(func=mdp.joint_vel_rel, params=_joints(UPPER_JOINTS))
+        upper_actions = ObsTerm(func=mdp.last_action, params={"action_name": "upper"})
+
+        def __post_init__(self):
+            self.enable_corruption = False
+            self.concatenate_terms = True
+
+    policy: PolicyCfg = PolicyCfg()
+
+
+@configclass
+class RewardsCfg:
+    # task (Isaac Lab multiplies each weight by the 0.02 s step)
+    goal_progress = RewTerm(func=mdp.goal_progress, weight=5.0)
+    climb_height = RewTerm(func=mdp.ClimbHeight, weight=5.0)      # at most 5 per episode in total
+    recover_past_box = RewTerm(func=mdp.recover_past_box, weight=3.0)
+    stand_past_box = RewTerm(func=mdp.stand_past_box, weight=10.0)
+    termination = RewTerm(func=mdp.is_terminated, weight=-200.0)
+    # landing or leaning on the trunk (head and neck end the episode: TerminationsCfg)
+    trunk_contact = RewTerm(
+        func=mdp.undesired_contacts, weight=-1.0,
+        params={"sensor_cfg": SceneEntityCfg("contact_forces", body_names=["base", "torso"]), "threshold": 1.0})
+    # regularization
+    action_rate = RewTerm(func=mdp.action_rate_l2, weight=-0.01)
+    joint_torque = RewTerm(func=mdp.joint_torques_l2, weight=-1.0e-5)
+    torque_limits = RewTerm(func=mdp.applied_torque_limits, weight=-1.0e-3)
+    joint_pos_limits = RewTerm(func=mdp.joint_pos_limits, weight=-5.0)
+
+
+@configclass
+class TerminationsCfg:
+    time_out = DoneTerm(func=mdp.time_out, time_out=True)
+    head_hit = DoneTerm(
+        func=mdp.illegal_contact,
+        params={"sensor_cfg": SceneEntityCfg("contact_forces", body_names=["head", "neck_link"]), "threshold": 1.0})
+    # loose: a vault tilts the body a lot
+    fallen_over = DoneTerm(func=mdp.bad_orientation, params={"limit_angle": 2.0})
+    base_too_low = DoneTerm(func=mdp.root_height_below_minimum, params={"minimum_height": 0.4})
+    off_course = DoneTerm(func=mdp.off_course)
+
+
+@configclass
+class EventsCfg:
+    reset_base = EventTerm(
+        func=mdp.reset_root_state_uniform, mode="reset",
+        params={"pose_range": {"x": (-0.1, 0.1), "y": (-0.1, 0.1), "yaw": (-0.1, 0.1)}, "velocity_range": {}})
+    reset_joints = EventTerm(
+        func=mdp.reset_joints_by_offset, mode="reset",
+        params={"position_range": (-0.05, 0.05), "velocity_range": (0.0, 0.0)})
+    box_height = EventTerm(func=mdp.set_box_height, mode="reset", params={"height_range": BOX_HEIGHT_RANGE})
+
+
+@configclass
+class CurriculumCfg:
+    box_height = CurrTerm(func=mdp.box_height_levels, params={"min_height": 0.2, "max_height": 0.8, "step": 0.025})
+
+
+@configclass
+class BoxVaultEnvCfg(ManagerBasedRLEnvCfg):
+    scene: SceneCfg = SceneCfg(num_envs=2048, env_spacing=4.0)
+    observations: ObservationsCfg = ObservationsCfg()
+    actions: ActionsCfg = ActionsCfg()
+    rewards: RewardsCfg = RewardsCfg()
+    terminations: TerminationsCfg = TerminationsCfg()
+    events: EventsCfg = EventsCfg()
+    curriculum: CurriculumCfg = CurriculumCfg()
+
+    def __post_init__(self):
+        self.decimation = 4
+        self.sim.dt = 0.005
+        self.episode_length_s = 8.0
+        self.sim.render_interval = self.decimation
+        self.sim.physics_material = self.scene.terrain.physics_material
+        self.sim.physx.gpu_max_rigid_patch_count = 20 * 2**15
+        self.scene.contact_forces.update_period = self.sim.dt
+        self.scene.robot.init_state.pos = (0.0, 0.0, 0.85)     # standing, not getup_cfg's drop height
+
+
+@configclass
+class BoxVaultEnvCfg_PLAY(BoxVaultEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.scene.num_envs = 4
+        self.curriculum = None      # a fixed height for videos
+        # play.py takes no config overrides, so the box height comes from the environment
+        height = float(os.environ.get("BOX_HEIGHT", "0.2"))
+        self.events.box_height.params["height_range"] = (height, height)
+        # camera: from the side of one env, robot and box both in frame
+        self.viewer.origin_type = "env"
+        self.viewer.env_index = 0
+        self.viewer.eye = (1.0, -3.5, 1.6)
+        self.viewer.lookat = (1.0, 0.0, 0.7)
+        self.viewer.resolution = (1280, 720)
