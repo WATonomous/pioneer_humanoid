@@ -1,7 +1,7 @@
 """Box vault env: flat ground, the whole-body Pioneer with its real motor limits, and a box in front of it.
 
 Box height: set per env by the curriculum (mdp/curriculum.py); BOX_HEIGHT_RANGE only applies without it.
-Rewards: mdp/rewards.py. Not written yet: domain randomization.
+Rewards: mdp/rewards.py. Noise: sensor noise on the observations, randomized friction, mass, gains and armature.
 """
 import os
 
@@ -19,12 +19,14 @@ from isaaclab.scene import InteractiveSceneCfg
 from isaaclab.sensors import ContactSensorCfg
 from isaaclab.terrains import TerrainImporterCfg
 from isaaclab.utils import configclass
+from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
 
 from pioneer_humanoid.getup import getup_cfg
 
 from ..locomotion.config.pioneer import gait
 from ..locomotion.config.pioneer.flat_env_cfg import LEG_ORDER
 from . import mdp
+from .self_collision import with_self_collision
 
 # mid-waist: the base (hip) stands at about 0.84 m
 BOX_HEIGHT_RANGE = (0.8, 0.8)
@@ -40,7 +42,7 @@ class SceneCfg(InteractiveSceneCfg):
         physics_material=sim_utils.RigidBodyMaterialCfg(static_friction=1.0, dynamic_friction=1.0,
                                                         friction_combine_mode="multiply", restitution_combine_mode="multiply"))
     # getup_cfg: every joint but the fingers, the motors' torque-speed lines, 0-20 ms actuation delay
-    robot: ArticulationCfg = getup_cfg(delay_steps=(0, 4)).replace(prim_path="{ENV_REGEX_NS}/Robot")
+    robot: ArticulationCfg = with_self_collision(getup_cfg(delay_steps=(0, 4))).replace(prim_path="{ENV_REGEX_NS}/Robot")
     box: RigidObjectCfg = mdp.box_cfg()
     contact_forces = ContactSensorCfg(prim_path="{ENV_REGEX_NS}/Robot/.*", history_length=3, track_air_time=True)
     light = AssetBaseCfg(prim_path="/World/light", spawn=sim_utils.DomeLightCfg(intensity=2500.0))
@@ -63,23 +65,23 @@ class ObservationsCfg:
     @configclass
     class PolicyCfg(ObsGroup):
         # The first 50 numbers are the walking policy's inputs, in its order: tools/box_vault/warm_start.py relies on it
-        base_lin_vel = ObsTerm(func=mdp.base_lin_vel)     # sim only: the real robot can't measure this
-        base_ang_vel = ObsTerm(func=mdp.base_ang_vel)
-        projected_gravity = ObsTerm(func=mdp.projected_gravity)
+        base_lin_vel = ObsTerm(func=mdp.base_lin_vel, noise=Unoise(n_min=-0.1, n_max=0.1))     # sim only: the real robot can't measure this
+        base_ang_vel = ObsTerm(func=mdp.base_ang_vel, noise=Unoise(n_min=-0.2, n_max=0.2))
+        projected_gravity = ObsTerm(func=mdp.projected_gravity, noise=Unoise(n_min=-0.05, n_max=0.05))
         velocity_commands = ObsTerm(func=mdp.walk_command)
-        leg_pos = ObsTerm(func=mdp.joint_pos_rel, params=_joints(LEG_ORDER, True))
-        leg_vel = ObsTerm(func=mdp.joint_vel_rel, params=_joints(LEG_ORDER, True))
+        leg_pos = ObsTerm(func=mdp.joint_pos_rel, params=_joints(LEG_ORDER, True), noise=Unoise(n_min=-0.01, n_max=0.01))
+        leg_vel = ObsTerm(func=mdp.joint_vel_rel, params=_joints(LEG_ORDER, True), noise=Unoise(n_min=-1.5, n_max=1.5))
         leg_actions = ObsTerm(func=mdp.last_action, params={"action_name": "legs"})
         gait_clock = ObsTerm(func=gait.gait_clock)
         # new for the vault
-        base_height = ObsTerm(func=mdp.base_pos_z)        # sim only, like base_lin_vel
-        box = ObsTerm(func=mdp.box_state)
-        upper_pos = ObsTerm(func=mdp.joint_pos_rel, params=_joints(UPPER_JOINTS))
-        upper_vel = ObsTerm(func=mdp.joint_vel_rel, params=_joints(UPPER_JOINTS))
+        base_height = ObsTerm(func=mdp.base_pos_z, noise=Unoise(n_min=-0.02, n_max=0.02))        # sim only, like base_lin_vel
+        box = ObsTerm(func=mdp.box_state, noise=Unoise(n_min=-0.03, n_max=0.03))
+        upper_pos = ObsTerm(func=mdp.joint_pos_rel, params=_joints(UPPER_JOINTS), noise=Unoise(n_min=-0.01, n_max=0.01))
+        upper_vel = ObsTerm(func=mdp.joint_vel_rel, params=_joints(UPPER_JOINTS), noise=Unoise(n_min=-1.5, n_max=1.5))
         upper_actions = ObsTerm(func=mdp.last_action, params={"action_name": "upper"})
 
         def __post_init__(self):
-            self.enable_corruption = False
+            self.enable_corruption = True
             self.concatenate_terms = True
 
     policy: PolicyCfg = PolicyCfg()
@@ -122,6 +124,24 @@ class TerminationsCfg:
 
 @configclass
 class EventsCfg:
+    # each env draws its own robot and ground once, at the start
+    friction = EventTerm(
+        func=mdp.randomize_rigid_body_material, mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot", body_names=".*"), "static_friction_range": (0.6, 1.2),
+                "dynamic_friction_range": (0.5, 1.0), "restitution_range": (0.0, 0.0), "num_buckets": 64,
+                "make_consistent": True})
+    mass = EventTerm(
+        func=mdp.randomize_rigid_body_mass, mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot", body_names=".*"), "mass_distribution_params": (0.9, 1.1),
+                "operation": "scale"})
+    gains = EventTerm(
+        func=mdp.randomize_actuator_gains, mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "stiffness_distribution_params": (0.85, 1.15),
+                "damping_distribution_params": (0.85, 1.15), "operation": "scale"})
+    armature = EventTerm(
+        func=mdp.randomize_joint_parameters, mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "armature_distribution_params": (0.9, 1.1),
+                "operation": "scale"})
     reset_base = EventTerm(
         func=mdp.reset_root_state_uniform, mode="reset",
         params={"pose_range": {"x": (-0.1, 0.1), "y": (-0.1, 0.1), "yaw": (-0.1, 0.1)}, "velocity_range": {}})
@@ -165,6 +185,7 @@ class BoxVaultEnvCfg_PLAY(BoxVaultEnvCfg):
         super().__post_init__()
         self.scene.num_envs = 4
         self.curriculum = None      # a fixed height for videos
+        self.observations.policy.enable_corruption = False
         # play.py takes no config overrides, so the box height comes from the environment
         height = float(os.environ.get("BOX_HEIGHT", "0.2"))
         self.events.box_height.params["height_range"] = (height, height)
