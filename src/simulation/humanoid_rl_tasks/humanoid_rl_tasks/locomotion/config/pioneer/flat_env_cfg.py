@@ -132,7 +132,7 @@ class PioneerLegOnlyFlatEnvCfg(LocomotionVelocityRoughEnvCfg):
         self.events.joint_armature = EventTerm(
             func=mdp.randomize_joint_parameters,
             mode="startup",
-            params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "armature_distribution_params": (0.5, 2.0), "operation": "scale"},
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "armature_distribution_params": (0.8, 1.25), "operation": "scale"},
         )
 
 
@@ -198,6 +198,7 @@ class PioneerWholeBodyFlatEnvCfg(PioneerLegOnlyFlatEnvCfg):
     def __post_init__(self):
         super().__post_init__()
         self.scene.robot = WHOLE_BODY_ARM_SWING_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+        self.events.joint_armature.params["armature_distribution_params"] = (0.5, 2.0)  # its armature is still a guess (whole_body.py)
         legs = SceneEntityCfg("robot", joint_names=LEG_ORDER, preserve_order=True)
         self.actions.joint_pos.joint_names = LEG_ORDER
         self.actions.joint_pos.preserve_order = True
