@@ -97,6 +97,10 @@ class RewardsCfg:
     trunk_contact = RewTerm(
         func=mdp.undesired_contacts, weight=-1.0,
         params={"sensor_cfg": SceneEntityCfg("contact_forces", body_names=["base", "torso"]), "threshold": 1.0})
+    # waist, neck and arms back to rest, mostly once over; and no jerky joint motion
+    upper_posture = RewTerm(func=mdp.upper_posture, weight=-0.05,
+                            params={"asset_cfg": SceneEntityCfg("robot", joint_names=UPPER_JOINTS)})
+    joint_acc = RewTerm(func=mdp.joint_acc_l2, weight=-2.5e-7)
     # regularization
     action_rate = RewTerm(func=mdp.action_rate_l2, weight=-0.01)
     joint_torque = RewTerm(func=mdp.joint_torques_l2, weight=-1.0e-5)
@@ -129,7 +133,9 @@ class EventsCfg:
 
 @configclass
 class CurriculumCfg:
-    box_height = CurrTerm(func=mdp.box_height_levels, params={"min_height": 0.2, "max_height": 0.8, "step": 0.025})
+    box_height = CurrTerm(func=mdp.box_height_levels, params={
+        "min_height": 0.2, "warmup_max_height": 0.3, "max_height": 0.8, "step": 0.025,
+        "warmup_steps": 1000 * 24})      # 1000 iterations of num_steps_per_env
 
 
 @configclass

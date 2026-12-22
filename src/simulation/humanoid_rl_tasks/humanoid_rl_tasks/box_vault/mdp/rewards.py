@@ -18,7 +18,7 @@ STAND_HEIGHT = 0.84             # m: base height when standing
 
 __all__ = ["NEAR_FACE", "FAR_FACE", "GOAL_X", "PASSED_X", "STAND_HEIGHT",
            "base_position", "passed_box", "goal_progress", "ClimbHeight", "recover_past_box",
-           "stand_past_box"]
+           "stand_past_box", "upper_posture"]
 
 
 def base_position(env, asset_name: str = "robot") -> torch.Tensor:
@@ -79,3 +79,11 @@ def stand_past_box(env, asset_name: str = "robot") -> torch.Tensor:
     tilt = data.projected_gravity_b[:, :2].square().sum(dim=1)
     height = (base_position(env, asset_name)[:, 2] - STAND_HEIGHT).square()
     return passed_box(env, asset_name) * torch.exp(-speed / 0.25 - tilt / 0.1 - height / 0.02)
+
+
+def upper_posture(env, asset_cfg, past_scale: float = 3.0) -> torch.Tensor:
+    """How far the waist, neck and arms are from their resting pose (rad, summed), ``past_scale`` times as much once past
+    the box: balancing with the arms on the way over is fine, standing with them raised is not."""
+    data = env.scene[asset_cfg.name].data
+    error = (data.joint_pos[:, asset_cfg.joint_ids] - data.default_joint_pos[:, asset_cfg.joint_ids]).abs().sum(dim=1)
+    return error * torch.where(base_position(env, asset_cfg.name)[:, 0] > PASSED_X, past_scale, 1.0)
