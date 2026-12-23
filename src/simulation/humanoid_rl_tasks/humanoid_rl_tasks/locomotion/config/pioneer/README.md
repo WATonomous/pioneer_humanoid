@@ -62,7 +62,7 @@ The reward is the weighted sum of these terms, every 20 ms step (`flat_env_cfg.p
 | | `termination_penalty` | -200 | episode ends by a fall (base touches the ground) |
 
 Randomised for transfer: friction 0.3-1.2, base mass -1 to +3 kg, base centre of mass ±3 cm, motor stiffness and damping
-×0.7-1.3, joint armature ×0.5-2, pushes up to 0.8 m/s every 5-10 s, start pose ±0.1 rad.
+×0.7-1.3, joint armature ×0.8-1.25 (whole-body ×0.5-2), pushes up to 0.8 m/s every 5-10 s, start pose ±0.1 rad.
 PPO trains every batch also on its left-right mirror image (`symmetry.py`), for an even gait.
 
 ## Sim2sim in MuJoCo
@@ -83,13 +83,19 @@ It prints the distance and mean speed, or the time of a fall. Both trained polic
 
 | Command | leg-only | whole-body |
 |---|---|---|
-| 0.3 m/s | 0.30 | 0.29 |
-| 0.5 m/s | 0.48 | 0.47 |
-| 0.8 m/s | 0.74 | 0.76 |
+| 0.3 m/s | 0.29 | 0.29 |
+| 0.5 m/s | 0.45 | 0.47 |
+| 0.8 m/s | 0.71 | 0.76 |
 | 0.3 m/s + turn 0.6 rad/s | 0.30 | 0.29 |
-| sideways 0.3 m/s | 0.18 lateral | 0.20 lateral |
+| sideways 0.3 m/s | 0.09 lateral | 0.20 lateral |
 
 No falls, also with `--seed 0..4 --push 0.5` for 20 s at 0.5 m/s.
+
+The leg-only robot has its motors' real rotor inertia, friction and top speed (`pioneer_humanoid/leg_motors.py`, from the
+datasheets and the CAD's ankle pushrods), in Isaac Lab and here. Its policies in `models/` were trained before that, with
+armature 0.01 and no friction: they still walk on flat ground in MuJoCo (sideways at half the speed), but have not been re-run
+in Isaac Lab and should be retrained before the real robot. The whole-body robot keeps the old values until its policies are
+retrained. Not modelled: the pushrods' shorter ankle range (about 27 deg toes down; the URDF allows 50).
 
 ## Running (recipe, not a registered task)
 
@@ -118,7 +124,7 @@ and the swing height measured from the lower foot instead of z = 0:
 | `Isaac-Locomotion-RoughPerceptive-PioneerLegOnly-v0` | Isaac Lab's rough course: stairs up to 23 cm | + 1.6 x 1.0 m height scan (187 rays) | `models/pioneer_leg_only_rough_perceptive/model_3500.pt` |
 
 The blind policy needs no terrain sensor, so it runs on the robot as it is, and `sim2sim_mujoco.py` runs it unchanged
-(flat MuJoCo: 0.27 / 0.47 / 0.77 m/s at 0.3 / 0.5 / 0.8, no falls in 5 pushed 20 s runs).
+(flat MuJoCo: 0.23 / 0.47 / 0.76 m/s at 0.3 / 0.5 / 0.8, no falls in 5 pushed 20 s runs).
 
 Stairs, 1000 robots per policy, 0.5 m/s for 20 s, started in a stair pit (up) or on a pyramid (down); share past the
 last step:

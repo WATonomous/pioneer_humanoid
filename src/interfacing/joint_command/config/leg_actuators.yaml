@@ -44,7 +44,7 @@ safety:
         active: false
         control_type: 0
         mit_family: ak
-      yaw:   # AK60-39, id 42 (planned)
+      yaw:   # AK80-64, id 42 (planned)
         active: false
         control_type: 0
         mit_family: ak
@@ -82,7 +82,7 @@ safety:
         active: false
         control_type: 0
         mit_family: ak
-      yaw:   # AK60-39, id 58 (planned)
+      yaw:   # AK80-64, id 58 (planned)
         active: false
         control_type: 0
         mit_family: ak

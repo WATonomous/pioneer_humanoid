@@ -119,6 +119,7 @@ def _whole_body(cfg: PioneerLegOnlyFootholdEnvCfg):
     """The whole-body humanoid with its arms swung on the gait clock, as Flat-PioneerWholeBody: every joint input (policy,
     critic, foot predictor) stays the 12 leg joints in the leg-only order."""
     cfg.scene.robot = WHOLE_BODY_ARM_SWING_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+    cfg.events.joint_armature.params["armature_distribution_params"] = (0.5, 2.0)  # its armature is still a guess (whole_body.py)
     legs = SceneEntityCfg("robot", joint_names=LEG_ORDER, preserve_order=True)
     cfg.actions.joint_pos.joint_names = LEG_ORDER
     cfg.actions.joint_pos.preserve_order = True
