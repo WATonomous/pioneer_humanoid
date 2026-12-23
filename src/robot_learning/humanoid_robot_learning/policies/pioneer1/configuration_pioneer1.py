@@ -27,7 +27,9 @@ class Pioneer1Config(PreTrainedConfig):
 
     # cameras whose whole patch grid goes into the context; the others give only their class (and register) tokens
     full_token_cameras: tuple[str, ...] = ("observation.images.ego",)
-    # DINOv3 is gated on Hugging Face: request access on its model page first
+    # vision encoder: a Hugging Face model id (CLIP or DINO; DINOv3 is gated: request access on its model page first),
+    # or "pioneernet" for our frozen RGB-D PioneerNet v18 ("pioneernet:<local .pt or hf:<repo>/<file>>" for another
+    # checkpoint). PioneerNet ignores image_size / full_image_size (it takes 256x320) and vision_lr_scale (frozen).
     vision_name: str = "facebook/dinov3-vitb16-pretrain-lvd1689m"
     text_name: str = "openai/clip-vit-base-patch16"  # frozen; CLIP gives its sentence embedding, other encoders a mean
     # the instruction's word tokens also go into the context (projected, with a type embedding), and fusion_layers
