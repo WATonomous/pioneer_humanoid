@@ -18,7 +18,7 @@ from pioneer_humanoid.leg_only import LEG_ONLY_HUMANOID_CFG
 from pioneer_humanoid.whole_body import WHOLE_BODY_ARM_SWING_CFG
 
 from ... import mdp as loco_mdp
-from . import gait
+from . import gait, real_robot
 from .arm_swing import ArmSwingActionCfg
 
 FEET = ".*_foot"
@@ -46,6 +46,9 @@ class PioneerLegOnlyRewards(RewardsCfg):
 @configclass
 class PioneerLegOnlyFlatEnvCfg(LocomotionVelocityRoughEnvCfg):
     rewards: PioneerLegOnlyRewards = PioneerLegOnlyRewards()
+    real_robot: bool = True
+    """The policy sees only the IMU and encoders, with their errors, and drives delayed motors; the critic sees
+    the true values and the base's linear velocity (real_robot.py)."""
 
     def __post_init__(self):
         super().__post_init__()
@@ -135,6 +138,9 @@ class PioneerLegOnlyFlatEnvCfg(LocomotionVelocityRoughEnvCfg):
             params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "armature_distribution_params": (0.8, 1.25), "operation": "scale"},
         )
 
+        if self.real_robot:
+            real_robot.apply(self)
+
 
 def _play(cfg) -> None:
     """One robot's worth of play settings: no noise or pushes, walking straight ahead past a side camera."""
@@ -202,9 +208,14 @@ class PioneerWholeBodyFlatEnvCfg(PioneerLegOnlyFlatEnvCfg):
         legs = SceneEntityCfg("robot", joint_names=LEG_ORDER, preserve_order=True)
         self.actions.joint_pos.joint_names = LEG_ORDER
         self.actions.joint_pos.preserve_order = True
+        if self.real_robot:  # its physics has no joint friction yet (whole_body.py), unlike the leg-only robot's
+            self.actions.joint_pos.coulomb_friction = dict(real_robot.COULOMB_FRICTION)
         self.actions.arm_swing = ArmSwingActionCfg()
-        self.observations.policy.joint_pos.params["asset_cfg"] = legs
-        self.observations.policy.joint_vel.params["asset_cfg"] = legs
+        for group in (self.observations.policy, getattr(self.observations, "critic", None)):
+            if group is None:
+                continue
+            group.joint_pos.params["asset_cfg"] = legs
+            group.joint_vel.params["asset_cfg"] = legs
 
 
 @configclass
