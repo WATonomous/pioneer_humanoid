@@ -19,29 +19,17 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from arm_limits import gripper_fraction, limited_target
-from servo_leader import (ARM_SERVOS, GRIPPER_SERVO, LAYOUTS, SERVO_IDS, LeaderLayout, ServoLeader,  # noqa: F401 (re-exported)
+from servo_leader import (ARM_SERVOS, GRIPPER_SERVO, LAYOUT, SERVO_IDS, LeaderLayout, ServoLeader,  # noqa: F401 (re-exported)
                           calibration_zeros, parse_signs)
 
-# Per-servo direction of each board, A..F then G, found by moving one joint at a time: what calibrate_leader.py writes
-# without --signs.
-SIDE_SIGNS = {"left": "1,1,-1,-1,1,-1,1", "right": "1,1,-1,1,1,1,1"}
-DEFAULT_SIGNS = SIDE_SIGNS["left"]
-# The same boards driving the 8dof arms (servos A..H: G = wrist yaw, H = gripper): A..F are SIDE_SIGNS times the direction of each 8dof
-# joint relative to the old arm's (its joint axes at zero: left shoulder yaw, elbow, forearm roll and wrist pitch turn
-# the other way; on the right, shoulder pitch and roll). G (wrist yaw, the added servo) starts at +1; H (gripper) keeps
-# the old G's sign.
-# All from the models, not the hardware: check each joint by moving it alone, then calibrate with --signs.
-SIDE_SIGNS_8DOF = {"left": "1,1,1,1,-1,1,1,1", "right": "-1,-1,-1,1,1,1,1,1"}
-ROBOT_SIDE_SIGNS = {"armv2": SIDE_SIGNS, "8dof": SIDE_SIGNS_8DOF}
+# Per-servo direction of each board, A..G then H (the gripper): what calibrate_leader.py writes without --signs.
+# From the models, not the hardware (the old 6-DoF arm's measured signs times each 8dof joint's direction
+# relative to that arm's; G, wrist yaw, starts at +1): check each joint by moving it alone, then calibrate
+# with --signs.
+SIDE_SIGNS = {"left": "1,1,1,1,-1,1,1,1", "right": "-1,-1,-1,1,1,1,1,1"}
 # The leader unit's two boards (one per arm): port, USB serial, signs and zeros, written by
 # calibrate_leader.py and committed: the numbers belong to the unit, which is found by USB serial.
-DEFAULT_LEADER_ARM = Path(__file__).resolve().parent / "leader_arm.json"
-# The 8dof leader (one more servo, other signs) is calibrated into its own file, so the old arms' stays valid.
-DEFAULT_LEADER_ARMS = {"armv2": DEFAULT_LEADER_ARM, "8dof": DEFAULT_LEADER_ARM.with_name("leader_arm_8dof.json")}
-# The leader each --target reads: the sims have the 8dof arms; the real-arm stack is still the old 6-DoF arms' (7 servos).
-TARGET_LAYOUT = {"mujoco": LAYOUTS["8dof"], "isaac": LAYOUTS["8dof"], "real": LAYOUTS["armv2"]}
-# Before leader_arm.json: the left board's zeros alone (calibrate_leader.py --from converts it).
-OLD_CALIBRATION = Path(__file__).resolve().parent / "leader_calibration.json"
+DEFAULT_LEADER_ARM = Path(__file__).resolve().parent / "leader_arm_8dof.json"
 SIDES = ("left", "right")
 # Follow the leader only once every arm joint is this close to home ...
 ENGAGE_TOL_DEG = 15.0  # wide enough to reach by eye; the filter then ramps the arm onto the leader in ~0.1 s
@@ -56,8 +44,8 @@ def add_leader_args(parser: argparse.ArgumentParser, *, scene_help: str) -> None
         "--target",
         choices=("isaac", "mujoco", "real"),
         default="mujoco",
-        help="what the leader drives: mujoco (default) or isaac (the 8dof arms: 7-DoF + gripper, leader servos A..H, "
-             "G = wrist yaw, H = gripper), or real (the old 6-DoF arms, servos A..G; dry run, read-only)",
+        help="what the leader (servos A..H: G = wrist yaw, H = gripper) drives: mujoco (default), isaac, or real "
+             "(the real arm; a dry run, read-only, unless --live)",
     )
     parser.add_argument("--scene", type=str, default="bare", help=scene_help)
     parser.add_argument("--baud", type=int, default=1_000_000, help="leader serial baud rate")
@@ -65,8 +53,7 @@ def add_leader_args(parser: argparse.ArgumentParser, *, scene_help: str) -> None
         "--leader-arm",
         type=Path,
         default=None,
-        help="leader boards file from calibrate_leader.py (default: leader_arm_8dof.json here; leader_arm.json for "
-             "--target real)",
+        help="leader boards file from calibrate_leader.py (default: leader_arm_8dof.json here)",
     )
     parser.add_argument(
         "--filter-alpha",
@@ -80,11 +67,10 @@ def check_leader_args(parser: argparse.ArgumentParser, args: argparse.Namespace,
     """Validate the leader flags and load the boards that drive `sides`."""
     if not 0.0 < args.filter_alpha <= 1.0:
         parser.error("--filter-alpha must be in (0, 1]")
-    layout = TARGET_LAYOUT[args.target]
     if args.leader_arm is None:
-        args.leader_arm = DEFAULT_LEADER_ARMS[layout.robot]
+        args.leader_arm = DEFAULT_LEADER_ARM
     try:
-        return load_leader_boards(args.leader_arm, sides, layout)
+        return load_leader_boards(args.leader_arm, sides)
     except ValueError as exc:
         parser.error(str(exc))
 
@@ -99,7 +85,7 @@ class LeaderBoard:
     signs: tuple[float, ...]
     zeros: dict[int, int]  # raw zero count per servo ID
     lock_wrist: bool = False  # MuJoCo teleop: freeze this arm's wrist (layout.wrist_servos) at home instead of following
-    layout: LeaderLayout = LAYOUTS["armv2"]  # the servos this board has and the robot they drive
+    layout: LeaderLayout = LAYOUT  # the servos this board has and the joints they drive
 
 
 def usb_serial(port: str) -> str | None:
@@ -134,34 +120,30 @@ def connected_port() -> str:
     return ports[0]
 
 
-def calibrate_hint(side: str, robot: str = "armv2") -> str:
-    return f"python calibrate_leader.py --side {side}" + (f" --robot {robot}" if robot != "armv2" else "")
+def calibrate_hint(side: str) -> str:
+    return f"python calibrate_leader.py --side {side}"
 
 
-def load_leader_boards(path: Path, sides: list[str], layout: LeaderLayout = LAYOUTS["armv2"]) -> dict[str, LeaderBoard]:
-    """The boards driving `sides` from leader_arm.json, each found on its port by its USB serial. `layout`: the servos
-    the boards have (LAYOUTS: the old arms' A..G, or the 8dof arms' A..H).
+def load_leader_boards(path: Path, sides: list[str], layout: LeaderLayout = LAYOUT) -> dict[str, LeaderBoard]:
+    """The boards driving `sides` from leader_arm_8dof.json, each found on its port by its USB serial.
 
     Two boards must have different USB serials, so a swapped plug order can't swap the arms.
     """
     if not path.is_file():
-        if path == DEFAULT_LEADER_ARM and OLD_CALIBRATION.is_file():
-            raise ValueError(f"no {path.name}: convert {OLD_CALIBRATION.name} (no re-hanging needed) with\n"
-                             f"  {calibrate_hint('left')} --from {OLD_CALIBRATION.name}")
-        raise ValueError(f"no {path}: calibrate the leader first with\n  {calibrate_hint(sides[0], layout.robot)}")
+        raise ValueError(f"no {path}: calibrate the leader first with\n  {calibrate_hint(sides[0])}")
     data = json.loads(path.read_text())
     boards = {}
     for side in sides:
         entry = data.get(side) or {}
         if not entry.get("enabled"):
             raise ValueError(f"the {side} leader board is not enabled in {path}; calibrate it with\n"
-                             f"  {calibrate_hint(side, layout.robot)}")
+                             f"  {calibrate_hint(side)}")
         lock_wrist = entry.get("lock_wrist", False)
         if not isinstance(lock_wrist, bool):
             raise ValueError(f"the {side} board in {path}: lock_wrist must be true or false, got {lock_wrist!r}")
         if entry.get("usb_serial") is None:
             raise ValueError(f"the {side} board in {path} has no USB serial, so it can't be found; recalibrate it with\n"
-                             f"  {calibrate_hint(side, layout.robot)}")
+                             f"  {calibrate_hint(side)}")
         boards[side] = LeaderBoard(
             side=side,
             port=port_of(entry["usb_serial"]),
@@ -182,7 +164,7 @@ class LeaderMapping:
 
     def __init__(self, signs: tuple[float, ...], filter_alpha: float, home_rad: list[float],
                  limits_rad: list[tuple[float, float]], locked: tuple[str, ...] = (),
-                 layout: LeaderLayout = LAYOUTS["armv2"]):
+                 layout: LeaderLayout = LAYOUT):
         self.layout = layout
         arm_servos = layout.arm_servos
         if len(home_rad) != len(arm_servos):

@@ -9,7 +9,8 @@ These steps follow RealSense ROS driver 4.58.4, the version in the perception im
 - Mount the D455 rigidly at the humanoid's real camera height and angle, about 1.4 to 1.5 m above the floor. Use a pole, a tripod, or a helmet mount. Bags 001 and 002 were handheld and moved up and down by 0.2 to 0.5 m. The Nov 6 bags were handheld at about 1.65 m, above the robot's head.
 - Tilt the camera down about 30°. At 1.45 m, the floor is then in view from about 0.9 m out, and the image center meets the floor about 2.5 m ahead.
 - Measure the camera's height above the floor with a tape. The floor should map at minus that height.
-- Include an open stretch of floor, and place two or three boxes of measured height (for example 0.1 m and 0.2 m). A step, a curb, or a stair is better still.
+- For the next TR-8 recording, keep an open stretch of floor and the over-limit features from Nov 6 (14 cm step, 39 cm box, roughly 9° ramp). Add a smooth 5° ramp and a board about 5 cm thick lying flat on the floor. The gentle incline and the board edge are both within the configured limits of 7° slope and 8 cm step height.
+- Measure both ramps' rise and horizontal run and the floor-to-top height at each step or board edge. Note each feature's position in the course so reviewers can locate its cells during playback.
 - Avoid glass walls and whiteboards close to the path. They reflect the IR projector, and the reflections land in the map as phantom floor below the real one.
 
 ## Start the camera
@@ -58,7 +59,7 @@ ros2 bag record -o '003-D455(scene_name)' \
 ```
 
 1. Hold the camera still for 3 s. The launch file computes the starting tilt from the first 0.25 s of IMU data.
-2. Walk slowly (about 0.3 m/s) across the floor and past the boxes. Turn slowly, at under about 45° per second.
+2. Walk slowly (about 0.3 m/s) past each feature. Keep the ramp interiors, board edge, and neighboring floor in view. Turn slowly, at under about 45° per second.
 3. Stop at the starting point, facing the starting direction. The true end-to-start distance is then 0, so `check_map.py` measures the odometry drift directly.
 4. Stop recording after 30 to 90 s.
 

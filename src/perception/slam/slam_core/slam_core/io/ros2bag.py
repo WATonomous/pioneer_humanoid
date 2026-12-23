@@ -4,6 +4,8 @@ import numpy as np
 from rosbags.highlevel import AnyReader
 from rosbags.typesys import Stores, get_typestore
 from slam_core.types.frame import Frame
+from rosbags.rosbag2 import Reader
+from rosbags.typesys import Stores, get_typestore
 import cv2
 
 STREAMS = {  # image topic, camera_info topic, depth topic registered to that image
@@ -12,6 +14,17 @@ STREAMS = {  # image topic, camera_info topic, depth topic registered to that im
     "color": ("/camera/camera/color/image_raw", "/camera/camera/color/camera_info",
               "/camera/camera/aligned_depth_to_color/image_raw"),
 }
+
+_TS = get_typestore(Stores.ROS2_JAZZY)
+
+
+class _BagReader(Reader):
+    """rosbag2 Reader that skips the bag's embedded msg defs (the RealSense
+    Metadata def has \\r\\n endings that break AnyReader) and decodes with
+    the built-in Jazzy types instead."""
+
+    def deserialize(self, raw, msgtype):
+        return _TS.deserialize_cdr(raw, msgtype)
 
 
 class Ros2BagDataset:
@@ -30,7 +43,7 @@ class Ros2BagDataset:
         self.K, self.dist = self._read_info()
 
     def _reader(self):
-        return AnyReader([self.path], default_typestore=self.typestore)
+        return _BagReader(Path(self.path))
 
     def _read_info(self):
         with self._reader() as r:

@@ -4,9 +4,9 @@ Converts arm joint targets (`ArmPose`) into per-motor CAN commands (`MotorCmd`),
 
 ## Pipeline
 
-**Input:** `common_msgs/ArmPose` on `/arm/<side>/joint_targets`, one topic per arm in `arms` (6 angles: 3 shoulder, 2 elbow, 1 wrist; plus `gripper_position` when `include_gripper`). A pose whose `is_left` disagrees with its topic is ignored.
+**Input:** `common_msgs/ArmPose` on `/arm/<side>/joint_targets`, one topic per arm in `arms` (7 angles: 3 shoulder, 2 elbow = [elbow, forearm roll], 2 wrist = [pitch, yaw]; plus `gripper_position` when `include_gripper`). A pose whose `is_left` disagrees with its topic is ignored.
 
-**Output:** one `common_msgs/MotorCmd` per active joint (six, seven with the gripper) on `/interfacing/motorCMD`, with each joint's `control_type` (all MIT now).
+**Output:** one `common_msgs/MotorCmd` per active joint (seven, eight with the gripper) on `/interfacing/motorCMD`, with each joint's `control_type` (all MIT now).
 
 **Node behavior:**
 1. Each `ArmPose` is cached.
@@ -49,8 +49,8 @@ Store $q$ as $q^{\mathrm{prev}}$ for the next tick.
 
 ## MIT joints
 
-`control_type` is set per joint in `arm_actuators.yaml` (`-1` = node default). All six joints
-currently run `MIT_CONTROL` (0): the GL40 wrist (`mit_family: gl2`) and the AKs (`ak`). See "MIT
+`control_type` is set per joint in `arm_actuators.yaml` (`-1` = node default). All seven joints
+run `MIT_CONTROL` (0), all on AK drives (`mit_family: ak`; `gl2` is the GL II drive of the old arm's GL40s). See "MIT
 mode" in [can/README.md](../can/README.md).
 
 A MIT joint is a PD drive with no internal limit checking, so `joint_command` adds:
@@ -108,8 +108,9 @@ A wrong sign doubles the sag; the startup rule and the tracking watchdog bound i
 
 ## Gripper
 
-The GL40 gripper (id 21, `arm_calibration.yaml` `gripper.open_close`) is a 7th joint, present only
-when `arm_actuators.yaml` has a `gripper.open_close` block. Without one, the node is the 6-joint arm.
+The gripper (`arm_calibration.yaml` `gripper.open_close`) is an 8th joint, present only
+when `arm_actuators.yaml` has a `gripper.open_close` block. Without one (as shipped, until the gripper is
+calibrated), the node drives the 7 arm joints.
 Leave it out of a run with its `active: false` (see Launch).
 
 - **Command:** `ArmPose.gripper_position`, 0 = open .. 1 = closed, used while

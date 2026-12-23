@@ -65,13 +65,13 @@ The reward is the weighted sum of these terms, every 20 ms step (`flat_env_cfg.p
 | | `termination_penalty` | -200 | episode ends by a fall (base touches the ground) |
 
 Randomised for transfer: friction 0.3-1.2, base mass -1 to +3 kg, base centre of mass ±3 cm, motor stiffness and damping
-×0.7-1.3, joint armature ×0.5-2, pushes up to 0.8 m/s every 5-10 s, start pose ±0.1 rad.
+×0.7-1.3, joint armature ×0.8-1.25 (whole-body ×0.5-2), pushes up to 0.8 m/s every 5-10 s, start pose ±0.1 rad.
 PPO trains every batch also on its left-right mirror image (`symmetry.py`), for an even gait.
 
 ## Real-robot sensors and motors
 
 In the flat tasks the policy sees only what the real robot measures, with its errors, and drives motors that respond
-late and have friction (`real_robot.py`, as `pollen-robotics/microduck_rl`'s walking task does it). The critic, which only
+late (`real_robot.py`, as `pollen-robotics/microduck_rl`'s walking task does it). The critic, which only
 runs in training, sees the true values plus the base's linear velocity.
 
 | | Policy | Critic |
@@ -79,9 +79,9 @@ runs in training, sees the true values plus the base's linear velocity.
 | Base linear velocity | not seen (no sensor measures it) | true value |
 | IMU (angular velocity, gravity) | 0-1 policy steps (0-20 ms) late; IMU mounted up to 6° off the base frame, one rotation per robot | true values |
 | Joint positions | each joint's zero off by up to ±0.015 rad, per robot | true values |
-| Motors | each command reaches the joint 0-4 physics steps (0-20 ms) late, per robot and episode; Coulomb friction up to 2 N m (hip pitch, knee), 1.2 (hip roll), 0.6 (hip yaw, ankles) | (same physics) |
+| Motors | each command reaches the joint 0-4 physics steps (0-20 ms) late, per robot and episode; whole-body only: Coulomb friction up to 2 N m (hip pitch, knee), 1.2 (hip roll), 0.6 (hip yaw, ankles) | (same physics) |
 
-The sensor values are microduck's. The motor delay and friction are guesses, about 1 % of each joint's peak torque; replace
+The sensor values are microduck's. The motor delay is a guess, and so is the whole-body friction (about 1 % of each joint's peak torque); replace
 them with bench measurements of our motors (a step command for the delay, constant-speed runs for the friction). The
 uneven-ground tasks don't use any of this yet (`real_robot = False`). Sim2sim below feeds ideal sensors.
 
@@ -103,13 +103,19 @@ It prints the distance and mean speed, or the time of a fall. Both trained polic
 
 | Command | leg-only | whole-body |
 |---|---|---|
-| 0.3 m/s | 0.30 | 0.29 |
-| 0.5 m/s | 0.48 | 0.47 |
-| 0.8 m/s | 0.74 | 0.76 |
+| 0.3 m/s | 0.29 | 0.29 |
+| 0.5 m/s | 0.45 | 0.47 |
+| 0.8 m/s | 0.71 | 0.76 |
 | 0.3 m/s + turn 0.6 rad/s | 0.30 | 0.29 |
-| sideways 0.3 m/s | 0.18 lateral | 0.20 lateral |
+| sideways 0.3 m/s | 0.09 lateral | 0.20 lateral |
 
 No falls, also with `--seed 0..4 --push 0.5` for 20 s at 0.5 m/s.
+
+The leg-only robot has its motors' real rotor inertia, friction and top speed (`pioneer_humanoid/leg_motors.py`, from the
+datasheets and the CAD's ankle pushrods), in Isaac Lab and here. Its policies in `models/` were trained before that, with
+armature 0.01 and no friction: they still walk on flat ground in MuJoCo (sideways at half the speed), but have not been re-run
+in Isaac Lab and should be retrained before the real robot. The whole-body robot keeps the old values until its policies are
+retrained. Not modelled: the pushrods' shorter ankle range (about 27 deg toes down; the URDF allows 50).
 
 ## Running (recipe, not a registered task)
 
@@ -138,7 +144,7 @@ and the swing height measured from the lower foot instead of z = 0:
 | `Isaac-Locomotion-RoughPerceptive-PioneerLegOnly-v0` | Isaac Lab's rough course: stairs up to 23 cm | + 1.6 x 1.0 m height scan (187 rays) | `models/pioneer_leg_only_rough_perceptive/model_3500.pt` |
 
 The blind policy needs no terrain sensor, so it runs on the robot as it is, and `sim2sim_mujoco.py` runs it unchanged
-(flat MuJoCo: 0.27 / 0.47 / 0.77 m/s at 0.3 / 0.5 / 0.8, no falls in 5 pushed 20 s runs).
+(flat MuJoCo: 0.23 / 0.47 / 0.76 m/s at 0.3 / 0.5 / 0.8, no falls in 5 pushed 20 s runs).
 
 Stairs, 1000 robots per policy, 0.5 m/s for 20 s, started in a stair pit (up) or on a pyramid (down); share past the
 last step:

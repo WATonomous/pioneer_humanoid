@@ -646,7 +646,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="software=YAML zero_offset only; temporary/permanent=MotorCmd SET_ORIGIN",
     )
     p.add_argument("--include-hand", action="store_true", help="Also calibrate hand joints (if present in YAML)")
-    p.add_argument("--arm-only", action="store_true", help="Skip gripper; only 6 arm DOFs")
+    p.add_argument("--arm-only", action="store_true", help="Skip gripper; only the 7 arm DOFs")
     p.add_argument(
         "--skip-motors",
         default="",

@@ -3,15 +3,13 @@
 The pose is hanging straight down under gravity, gripper fully open. That is joint zero for the
 leader, the real arm (calibrated the same way) and the sim (URDF zero), so leader angles map
 one-to-one. Run once per board, or after a servo is re-mounted; it updates that side's entry in
-leader_arm.json (here; commit it: it describes the team's leader unit) and enables it:
+leader_arm_8dof.json (here; commit it: it describes the team's leader unit) and enables it:
 
     python calibrate_leader.py --side left                            # the one USB serial board plugged in
     python calibrate_leader.py --side right --port <your-port>        # several plugged in: say which
-    python calibrate_leader.py --side right --signs=<A..G>            # = because signs may start with -
-    python calibrate_leader.py --side left --from leader_calibration.json  # convert
-    python calibrate_leader.py --side right --robot 8dof              # the 8dof leader (A..H): leader_arm_8dof.json
+    python calibrate_leader.py --side right --signs=<A..H>            # = because signs may start with -
 
-Without --signs the servo directions (A..G; A..H for --robot 8dof) are the side's ROBOT_SIDE_SIGNS in
+Without --signs the servo directions (A..H: G = wrist yaw, H = gripper) are the side's SIDE_SIGNS in
 leader_mapping.py.
 
 The board's USB serial number is stored too: the teleop finds each board by it, so plugging the two
@@ -24,8 +22,8 @@ import json
 import sys
 from pathlib import Path
 
-from leader_mapping import DEFAULT_LEADER_ARMS, ROBOT_SIDE_SIGNS, SIDES, connected_port, usb_serial
-from servo_leader import LAYOUTS, ServoLeader, calibration_entry, load_calibration, parse_signs
+from leader_mapping import DEFAULT_LEADER_ARM, SIDE_SIGNS, SIDES, connected_port, usb_serial
+from servo_leader import SERVO_IDS, ServoLeader, calibration_entry, parse_signs
 
 
 def main() -> int:
@@ -33,22 +31,14 @@ def main() -> int:
     parser.add_argument("--side", choices=SIDES, required=True, help="which arm this board drives")
     parser.add_argument("--port", help="the board's serial port now (default: the one USB serial board plugged in); "
                                        "not stored: the teleop finds the board by its USB serial")
-    parser.add_argument("--robot", choices=tuple(LAYOUTS), default="8dof",
-                        help="which leader: 8dof (default; A..H: G = wrist yaw, H = gripper) or armv2 (servos A..G, the "
-                             "old 6-DoF arms)")
-    parser.add_argument("--signs", help="direction per servo, in reading order (A..G, or A..H for --robot 8dof; "
-                                        "default: the side's in leader_mapping.ROBOT_SIDE_SIGNS)")
-    parser.add_argument("--from", dest="old", type=Path,
-                        help="take the zeros from an old leader_calibration.json instead of reading the leader")
+    parser.add_argument("--signs", help="direction per servo, in reading order (A..H; default: the side's in "
+                                        "leader_mapping.SIDE_SIGNS)")
     parser.add_argument("--baud", type=int, default=1_000_000, help="serial baud rate")
-    parser.add_argument("--out", type=Path, default=None,
-                        help="default: leader_arm.json here, leader_arm_8dof.json for --robot 8dof")
+    parser.add_argument("--out", type=Path, default=DEFAULT_LEADER_ARM, help="default: leader_arm_8dof.json here")
     args = parser.parse_args()
-    servo_ids = LAYOUTS[args.robot].servo_ids
-    if args.out is None:
-        args.out = DEFAULT_LEADER_ARMS[args.robot]
+    servo_ids = SERVO_IDS
 
-    signs = args.signs or ROBOT_SIDE_SIGNS[args.robot][args.side]
+    signs = args.signs or SIDE_SIGNS[args.side]
     try:
         parse_signs(signs, servo_ids)
         port = args.port or connected_port()
@@ -63,26 +53,23 @@ def main() -> int:
         parser.error(f"this board's USB serial is {serial_number!r}; the {other} board in {args.out} has "
                      f"{data[other]['usb_serial']!r}. Two boards need different USB serials to be told apart.")
 
-    if args.old is not None:
-        positions = load_calibration(args.old, servo_ids)
-    else:
-        try:
-            leader = ServoLeader(port, args.baud, servo_ids=servo_ids)
-        except (RuntimeError, FileNotFoundError) as exc:
-            print(f"ERROR: {exc}")
-            return 1
-        try:
-            input(
-                "\nLet the leader hang straight down, gripper fully OPEN, rotation joints on their marks.\n"
-                "Press Enter to store this pose as zero (Ctrl+C to abort)... "
-            )
-            leader.read_radians()
-            positions = leader.last_positions()
-        except KeyboardInterrupt:
-            print("\nAborted; nothing written.")
-            return 1
-        finally:
-            leader.close()
+    try:
+        leader = ServoLeader(port, args.baud, servo_ids=servo_ids)
+    except (RuntimeError, FileNotFoundError) as exc:
+        print(f"ERROR: {exc}")
+        return 1
+    try:
+        input(
+            "\nLet the leader hang straight down, gripper fully OPEN, rotation joints on their marks.\n"
+            "Press Enter to store this pose as zero (Ctrl+C to abort)... "
+        )
+        leader.read_radians()
+        positions = leader.last_positions()
+    except KeyboardInterrupt:
+        print("\nAborted; nothing written.")
+        return 1
+    finally:
+        leader.close()
 
     lock_wrist = (data.get(args.side) or {}).get("lock_wrist", False)  # a setting, not calibration: keep it
     data[args.side] = {"enabled": True, "usb_serial": serial_number, "signs": signs, "lock_wrist": lock_wrist,

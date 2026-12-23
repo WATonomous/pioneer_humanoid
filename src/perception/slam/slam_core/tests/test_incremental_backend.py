@@ -80,3 +80,29 @@ def test_a_true_loop_after_real_drift_is_kept():
     rejected, drift, gap = close(settle_iters=3)
     assert drift > 0.5 and rejected == [] and gap < 0.1 * drift
     assert close(settle_iters=0)[0] == [1]          # without settling, this same true loop is wrongly thrown out
+
+
+def test_bad_keyframes_are_refused_and_change_nothing():
+    be, n = drifting_circle(n=10)
+
+    def kf(i, prev, stamp):
+        return Keyframe(id=i, prev_id=prev, stamp=stamp, T_prev_kf=np.eye(4), covariance=covariance_from_sigmas(0.01, 0.02),
+                        T_odom_kf=np.eye(4))
+    for bad in (kf(5, 4, 100.0),        # id already added (with a later stamp)
+                kf(20, 19, 100.0),      # previous keyframe never added
+                kf(11, 10, n)):         # stamp not after the newest
+        with pytest.raises(ValueError):
+            be.add_keyframe(bad)
+    assert be.keys() == list(range(n + 1))
+    with pytest.raises(ValueError):
+        IncrementalBackend(loop_kernel="tukey")
+
+
+def test_rejected_loop_leaves_the_vo_trajectory():
+    # A rejected loop is taken out and the graph settles back: the trajectory is the one without the loop, not left bent
+    # part of the way toward it
+    be, n = drifting_circle(n=60)
+    before = be.poses()
+    wild = LoopConstraint(1, 0, n, make_T(np.eye(3), [3.0, 0, 0]), covariance_from_sigmas(0.01, 0.03), 80, 0.9)
+    assert be.apply(LoopUpdate(added=[wild])) == [1]
+    assert max(np.abs(be.pose(i) - before[i]).max() for i in before) < 1e-3

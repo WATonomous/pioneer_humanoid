@@ -83,15 +83,14 @@ class CameraMount(NamedTuple):
 #              distortion-free pinhole; the real lens is barrel-distorted. 4:3.
 WRIST_DIAG_FOV_DEG = 110.0
 WRIST_FOCAL_MM = (20.955 * 5 / 4) / 2 / math.tan(math.radians(WRIST_DIAG_FOV_DEG) / 2)   # 4:3 diagonal = 5/4 x width
-EGO_CAMERA = CameraMount(
-    "base_link", "cam_ego",
-    (0.08421, -0.00008, 0.26038), (0.664463, 0.241845, -0.241845, -0.664463),
-    1.93, 3.896 * (800 * 4 / 3) / 1280, (0.01, 100.0), 4 / 3,
-)
 _WRIST_POS = (0.017, 0.0, -0.116)
 _WRIST_ROT = (0.707107, 0.0, 0.0, -0.707107)     # wxyz: camera -Z along the gripper, +Y toward the palm's top
 CAMERAS = {
-    "ego": EGO_CAMERA,
+    "ego": CameraMount(
+        "base_link", "cam_ego",
+        (0.08421, -0.00008, 0.26038), (0.664463, 0.241845, -0.241845, -0.664463),
+        1.93, 3.896 * (800 * 4 / 3) / 1280, (0.01, 100.0), 4 / 3,
+    ),
     "wrist_left": CameraMount("left_link7", "cam_wrist_left", _WRIST_POS, _WRIST_ROT, WRIST_FOCAL_MM, 20.955,
                               (0.05, 5.0), 4 / 3),
     "wrist_right": CameraMount("right_link7", "cam_wrist_right", _WRIST_POS, _WRIST_ROT, WRIST_FOCAL_MM, 20.955,
@@ -99,17 +98,14 @@ CAMERAS = {
 }
 
 
-def mount_vertical_aperture(cam: CameraMount, height: int, width: int) -> float:
-    """Vertical aperture (mm) of a mount at height x width: follows the image aspect, no stretch.
+def vertical_aperture(name: str, height: int, width: int) -> float:
+    """Vertical aperture (mm) at height x width: follows the image aspect, no stretch.
 
     A camera modelled on a real sensor must keep that sensor's aspect, so sim sees what the real one sees."""
+    cam = CAMERAS[name]
     if cam.aspect is not None and abs(width / height - cam.aspect) > 0.02 * cam.aspect:
-        raise ValueError(f"camera {cam.prim}: {width}x{height} must match its sensor aspect {cam.aspect:.3g} (w/h)")
+        raise ValueError(f"camera {name}: {width}x{height} must match its sensor aspect {cam.aspect:.3g} (w/h)")
     return cam.h_aperture * height / width
-
-
-def vertical_aperture(name: str, height: int, width: int) -> float:
-    return mount_vertical_aperture(CAMERAS[name], height, width)
 
 
 def vertical_fov_deg(name: str, height: int, width: int) -> float:

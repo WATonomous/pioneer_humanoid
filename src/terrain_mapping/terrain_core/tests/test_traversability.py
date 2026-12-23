@@ -296,3 +296,54 @@ def test_traversability_config_loads_committed_metres_and_limits():
     assert config.limits == RobotLimits(max_slope_deg=7.0, max_step_m=0.08, max_roughness_m=0.03)
     assert config.params.plane_window_m == pytest.approx(0.40)
     assert config.params.step_radius_m == pytest.approx(0.05)
+
+
+def test_missing_step_measurement_is_unknown_even_with_valid_plane_fit():
+    z = flat()
+    z[39:42, 39:42] = np.nan
+    z[40, 40] = 0.0
+    out = compute_traversability(z, RES)
+    assert np.isfinite(out["slope"][40, 40])
+    assert np.isnan(out["step"][40, 40])
+    assert np.isnan(out["traversability"][40, 40])
+    assert not out["traversable"][40, 40]
+
+
+@pytest.mark.parametrize("degrees,expected", [(5, True), (9, False)])
+def test_course_ramp_with_correlated_depth_error(degrees, expected):
+    res = 0.04
+    z = ramp(degrees, res)
+    # A shared height bias across adjacent rows, unlike independent pixel noise.
+    row_y = np.arange(z.shape[0]) * res
+    z += (0.004 * np.sin(2 * np.pi * row_y / 0.8))[:, None]
+    out = compute_traversability(z, res)
+    assert np.isfinite(inner(out["traversability"], res)).all()
+    assert (inner(out["traversable"], res) == expected).all()
+
+
+@pytest.mark.parametrize("height,expected", [(0.05, True), (0.14, False), (0.39, False)])
+def test_course_feature_checks_both_sides_of_edge(height, expected):
+    # Sample the approach and departure edges of a finite board, step or box.
+    z = np.zeros((60, 80))
+    z[15:45, 25:55] = height
+    out = compute_traversability(noisy(z, sigma=0.002, seed=8), 0.04)
+    edges = np.s_[22:38, [24, 25, 54, 55]]
+    assert np.isfinite(out["traversability"][edges]).all()
+    assert (out["traversable"][edges] == expected).all()
+    assert out["traversable"][30, 12]  # clear approach
+    assert out["traversable"][30, 40]  # level top
+
+
+def test_mixed_depth_returns_and_missing_cells_at_step():
+    z, edge = step_terrain(0.14, 0.04)
+    # An edge return between floor and tread displaces the apparent lip by a cell.
+    # Nearby missing returns model a gap in the map supplied to the classifier.
+    z[20:35, edge - 1] = 0.105
+    z[45:50, edge] = np.nan
+    out = compute_traversability(z, 0.04)
+    lip = np.s_[21:34, edge - 2:edge]
+    assert np.isfinite(out["traversability"][lip]).all()
+    assert not out["traversable"][lip].any()
+    assert np.isnan(out["traversability"][45:50, edge]).all()
+    assert not out["traversable"][45:50, edge].any()
+    assert out["traversable"][25, edge - 10]

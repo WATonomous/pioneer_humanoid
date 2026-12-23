@@ -45,7 +45,8 @@ JointCommandNode::JointCommandNode() : Node("joint_command_node") {
     limb.side = arms[k];
     limb.is_leg = false;
     if (!limb.core.loadFromYaml(arm_mapping, limb.side)) {
-      throw std::runtime_error("Failed to load 6-joint mapping for arm side '" + limb.side + "'");
+      throw std::runtime_error("Failed to load the 7-joint mapping for arm side '" + limb.side +
+                               "'");
     }
     if (!limb.core.loadSafetyFromYaml(arm_safety, control_rate_hz_)) {
       // Refusing to start is deliberate: an unsafe gain here reaches a real motor.
@@ -171,6 +172,15 @@ void JointCommandNode::armPoseCallback(size_t limb_index,
   // called publishMotorCommands() directly, so with ArmPose already arriving at ~50Hz from
   // task_space_real.py, motor commands were sent from two independent, phase-unrelated 50Hz
   // sources at once (up to ~100Hz combined, jittery), not the intended steady 50Hz.
+  // The old 6-joint pose (one wrist angle) is refused: it has no wrist yaw target.
+  if (msg->shoulder.position.size() < 3 || msg->elbow.position.size() < 2 ||
+      msg->wrist.position.size() < 2) {
+    RCLCPP_ERROR_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
+                          "[%s] ArmPose needs 3 shoulder, 2 elbow and 2 wrist (pitch, yaw) "
+                          "positions -- ignored, holding the last pose",
+                          limb.label().c_str());
+    return;
+  }
   for (const auto* joints : {&msg->shoulder, &msg->elbow, &msg->wrist}) {
     for (const double a : joints->position) {
       if (!std::isfinite(a)) {

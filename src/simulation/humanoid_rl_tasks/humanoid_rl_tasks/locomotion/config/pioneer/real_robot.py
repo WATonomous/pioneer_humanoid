@@ -7,7 +7,8 @@ sees the true values and also the base's linear velocity, which no sensor measur
 - IMU: readings 0-1 policy steps (0-20 ms) late, and the IMU mounted up to 6 deg off the base frame (one random rotation
   per robot, for both angular velocity and gravity);
 - encoders: each joint's zero off by up to +-0.015 rad (constant per robot);
-- motors: each command reaches the joint 0-4 physics steps (0-20 ms) late, and each joint has Coulomb friction.
+- motors: each command reaches the joint 0-4 physics steps (0-20 ms) late. The whole-body robot's joints also get Coulomb
+  friction here; the leg-only robot's already have it, in the physics (pioneer_humanoid/leg_motors.py).
 
 Microduck's sensor values are kept. Its motor delay (3-6 steps) and friction (+-10 %) are measured on its own servos; the
 delay and friction here are guesses to replace with measurements of ours (bench step and constant-speed tests).
@@ -33,7 +34,7 @@ IMU_DELAY_STEPS = (0, 1)        # policy steps (20 ms)
 IMU_MOUNT_MAX_DEG = 6.0
 ENCODER_BIAS = (-0.015, 0.015)  # rad
 MOTOR_DELAY_STEPS = (0, 4)      # physics steps (5 ms); guess, to measure
-# N m of Coulomb friction per joint, drawn per robot and episode: up to about 1 % of each joint's peak torque; guess, to measure
+# whole-body robot only: N m of Coulomb friction per joint, drawn per robot and episode: up to about 1 % of each joint's peak torque; guess, to measure
 COULOMB_FRICTION = {"Hip_F_.*": (0.0, 2.0), "Knee_.*": (0.0, 2.0), "Hip_A_.*": (0.0, 1.2), "Hip_R_.*": (0.0, 0.6),
                     "Ankle_.*": (0.0, 0.6)}
 
@@ -154,5 +155,5 @@ def apply(cfg) -> None:
     action = cfg.actions.joint_pos
     cfg.actions.joint_pos = RealMotorJointPositionActionCfg(
         asset_name=action.asset_name, joint_names=action.joint_names, scale=action.scale, use_default_offset=action.use_default_offset,
-        preserve_order=action.preserve_order, delay_steps=MOTOR_DELAY_STEPS, coulomb_friction=dict(COULOMB_FRICTION),
+        preserve_order=action.preserve_order, delay_steps=MOTOR_DELAY_STEPS,
     )

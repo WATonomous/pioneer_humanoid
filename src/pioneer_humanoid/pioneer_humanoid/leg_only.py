@@ -11,6 +11,7 @@ from isaaclab.actuators import ImplicitActuatorCfg
 from isaaclab.assets.articulation import ArticulationCfg
 from isaaclab.sim.spawners.from_files import spawn_from_urdf
 
+from .leg_motors import ARMATURE, FRICTION, SPEED
 from .urdf_utils import absolutize_meshes, bake_angle, reroot
 
 _ASSET_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "assets", "pioneer_leg_only_humanoid"))
@@ -55,6 +56,12 @@ def _spawn_coloured(prim_path, cfg, *args, **kwargs):
     return prim
 
 
+def _per_joint(values: dict[str, float], *joints: str) -> dict[str, float]:
+    return {f"{j}_.*": values[j] for j in joints}
+
+
+_LEGS, _FEET = ("Hip_F", "Hip_A", "Hip_R", "Knee"), ("Ankle_P", "Ankle_R")
+
 LEG_ONLY_HUMANOID_CFG = ArticulationCfg(
     spawn=sim_utils.UrdfFileCfg(
         func=_spawn_coloured,
@@ -82,23 +89,28 @@ LEG_ONLY_HUMANOID_CFG = ArticulationCfg(
         joint_vel={".*": 0.0},
     ),
     soft_joint_pos_limit_factor=0.9,
-    # effort and velocity limits are the motors' (URDF)
+    # effort limits are the motors' (URDF): AKH70-48 hip pitch and knee, AK80-64 KV80 hip roll and yaw, AK60-39 V3.0 KV80
+    # ankles (one motor's 72 Nm: the pushrods allow more). Speed limit, armature and friction: leg_motors.py
     actuators={
         "legs": ImplicitActuatorCfg(
             joint_names_expr=["Hip_F_.*", "Hip_A_.*", "Hip_R_.*", "Knee_.*"],
-            effort_limit_sim={"Hip_F_.*": 222.0, "Hip_A_.*": 120.0, "Hip_R_.*": 60.0, "Knee_.*": 222.0},
-            velocity_limit_sim={"Hip_F_.*": 3.6652, "Hip_A_.*": 20.944, "Hip_R_.*": 20.42, "Knee_.*": 3.6652},
+            effort_limit_sim={"Hip_F_.*": 222.0, "Hip_A_.*": 120.0, "Hip_R_.*": 120.0, "Knee_.*": 222.0},
+            velocity_limit_sim=_per_joint(SPEED, *_LEGS),
             stiffness={"Hip_F_.*": 200.0, "Hip_A_.*": 150.0, "Hip_R_.*": 150.0, "Knee_.*": 200.0},
             damping=5.0,
-            armature=0.01,
+            armature=_per_joint(ARMATURE, *_LEGS),
+            friction=_per_joint(FRICTION, *_LEGS),
+            dynamic_friction=_per_joint(FRICTION, *_LEGS),
         ),
         "feet": ImplicitActuatorCfg(
             joint_names_expr=["Ankle_P_.*", "Ankle_R_.*"],
-            effort_limit_sim=60.0,
-            velocity_limit_sim=20.42,
+            effort_limit_sim=72.0,
+            velocity_limit_sim=_per_joint(SPEED, *_FEET),
             stiffness=40.0,
             damping=2.0,
-            armature=0.01,
+            armature=_per_joint(ARMATURE, *_FEET),
+            friction=_per_joint(FRICTION, *_FEET),
+            dynamic_friction=_per_joint(FRICTION, *_FEET),
         ),
     },
 )

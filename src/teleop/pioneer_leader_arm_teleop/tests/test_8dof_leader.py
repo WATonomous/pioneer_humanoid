@@ -13,9 +13,9 @@ sys.path[:0] = [str(HERE), str(SRC / "pioneer_humanoid"), str(SRC / "simulation"
                 str(SRC / "robot_learning")]
 
 import leader_mapping as lm  # noqa: E402
-from servo_leader import LAYOUTS, calibration_entry, parse_signs  # noqa: E402
+from servo_leader import LAYOUT, calibration_entry, parse_signs  # noqa: E402
 
-EIGHT = LAYOUTS["8dof"]
+EIGHT = LAYOUT
 HOME = [0.0, 0.0, 0.0, math.radians(90), 0.0, 0.0, 0.0]
 LIMITS = [(-1.57, 3.14), (-0.35, 2.79), (-2.09, 2.09), (-0.087, 2.27), (-1.92, 1.92), (-1.05, 1.05), (-1.57, 1.57)]
 
@@ -34,16 +34,16 @@ class Layout8dofTests(unittest.TestCase):
         self.assertEqual(EIGHT.gripper_servo, "H")
         ids = list(EIGHT.servo_ids.values())
         self.assertEqual(len(ids), len(set(ids)))
-        old = LAYOUTS["armv2"].servo_ids
-        self.assertEqual({k: EIGHT.servo_ids[k] for k in "ABCDEF"}, {k: old[k] for k in "ABCDEF"})
-        self.assertEqual(EIGHT.servo_ids["H"], old["G"])   # same gripper servo
-        self.assertEqual(EIGHT.servo_ids["G"], 8)          # the new wrist-yaw servo
+        # A..F and the gripper keep the 7-servo leader's bus IDs; wrist yaw is the servo added on ID 8.
+        self.assertEqual({k: EIGHT.servo_ids[k] for k in "ABCDEF"}, {"A": 2, "B": 3, "C": 1, "D": 5, "E": 4, "F": 7})
+        self.assertEqual(EIGHT.servo_ids["H"], 6)
+        self.assertEqual(EIGHT.servo_ids["G"], 8)
 
     def test_default_signs_parse_for_each_side(self):
         for side in lm.SIDES:
-            self.assertEqual(len(parse_signs(lm.SIDE_SIGNS_8DOF[side], EIGHT.servo_ids)), 8)
+            self.assertEqual(len(parse_signs(lm.SIDE_SIGNS[side], EIGHT.servo_ids)), 8)
             with self.assertRaises(ValueError):
-                parse_signs(lm.SIDE_SIGNS[side], EIGHT.servo_ids)   # the 7-servo signs are refused
+                parse_signs("1,1,-1,-1,1,-1,1", EIGHT.servo_ids)   # a 7-servo leader's signs are refused
 
     def test_mapping_engages_at_home_then_follows_all_seven_joints_clamped(self):
         m = lm.LeaderMapping((1.0,) * 8, 1.0, HOME, LIMITS, layout=EIGHT)
@@ -75,7 +75,7 @@ class Layout8dofTests(unittest.TestCase):
 
     def test_boards_file_round_trip_with_the_new_servo(self):
         positions = {sid: 2000 + sid for sid in EIGHT.servo_ids.values()}
-        data = {"right": {"enabled": True, "usb_serial": "ABC", "signs": lm.SIDE_SIGNS_8DOF["right"],
+        data = {"right": {"enabled": True, "usb_serial": "ABC", "signs": lm.SIDE_SIGNS["right"],
                           "servos": calibration_entry(positions, EIGHT.servo_ids)}}
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "leader_arm_8dof.json"
@@ -89,16 +89,14 @@ class Layout8dofTests(unittest.TestCase):
                     path.write_text(json.dumps(data))
                     lm.load_leader_boards(path, ["right"], EIGHT)
 
-    def test_leader_layout_per_target(self):
+    def test_every_target_reads_the_same_leader_file(self):
         import argparse
-        # The sims have the 8dof arms; the real-arm stack is still the old arms' 7-servo leader.
-        for target, robot, file in (("mujoco", "8dof", "leader_arm_8dof.json"), ("isaac", "8dof", "leader_arm_8dof.json"),
-                                    ("real", "armv2", "leader_arm.json")):
+        for target in ("mujoco", "isaac", "real"):
             args = argparse.Namespace(filter_alpha=0.35, target=target, leader_arm=None)
             with mock.patch.object(lm, "load_leader_boards", return_value={}) as load:
                 lm.check_leader_args(argparse.ArgumentParser(), args, ["right"])
-            self.assertEqual(args.leader_arm.name, file)
-            self.assertEqual(load.call_args.args[2], LAYOUTS[robot])
+            self.assertEqual(args.leader_arm.name, "leader_arm_8dof.json")
+            self.assertEqual(load.call_args.args[1], ["right"])
 
 
 class Schema8dofTests(unittest.TestCase):
@@ -110,34 +108,6 @@ class Schema8dofTests(unittest.TestCase):
         cfg = select_arms(load_yaml(DEFAULT_SCHEMA), ["left", "right"])
         self.assertEqual(cfg["joint_names"], P.LEFT_ARM_JOINTS + ["left_gripper"] + P.RIGHT_ARM_JOINTS + ["right_gripper"])
         self.assertEqual(cfg["robot_id"], "pioneer_8dof_bimanual")
-        old = load_yaml(DEFAULT_SCHEMA.with_name("pioneer_humanoid_dataset_schema.yaml"))   # the old arms' (real arm)
-        self.assertNotEqual(cfg["record"]["root"].split("_bimanual")[0], old["record"]["root"])
-
-
-class Signs8dofTests(unittest.TestCase):
-
-    def test_default_signs_follow_the_joint_axes_of_both_models(self):
-        """SIDE_SIGNS_8DOF = SIDE_SIGNS x (8dof joint axis . old joint axis) for A..F, at the shared hanging zero."""
-        try:
-            import mujoco
-            import numpy as np
-            from pioneer_humanoid import arm_8dof_params as B, arm_params as A
-            from pioneer_humanoid import mujoco_bimanual_arm as old_arm, mujoco_bimanual_arm_8dof as new_arm
-        except ImportError as exc:
-            self.skipTest(f"needs mujoco: {exc}")
-        axes = {}
-        for robot, P, arm in (("armv2", A, old_arm), ("8dof", B, new_arm)):
-            m = arm.arm_spec().compile()
-            d = mujoco.MjData(m)
-            mujoco.mj_forward(m, d)
-            axes[robot] = {s: [d.xaxis[m.joint(j).id].copy() for j in J]
-                           for s, J in (("left", P.LEFT_ARM_JOINTS), ("right", P.RIGHT_ARM_JOINTS))}
-        for side in lm.SIDES:
-            old = parse_signs(lm.SIDE_SIGNS[side])
-            new = parse_signs(lm.SIDE_SIGNS_8DOF[side], EIGHT.servo_ids)
-            flips = [float(np.sign(a @ b)) for a, b in zip(axes["armv2"][side], axes["8dof"][side][:6])]
-            self.assertEqual(list(new[:6]), [o * f for o, f in zip(old[:6], flips)], side)
-            self.assertEqual(new[-1], old[-1], side)                           # gripper unchanged
 
 
 if __name__ == "__main__":

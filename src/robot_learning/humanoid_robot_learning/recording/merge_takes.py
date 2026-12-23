@@ -3,8 +3,8 @@
 humanoid-record saves every take as its own small dataset (<session>/take_NNN/). Training and
 the Hugging Face Hub want one dataset, so merge first:
 
-    humanoid-merge-takes datasets/pioneer_v1_left_arm/real/001 datasets/pioneer_v1_left_arm/real/002 \\
-        --output datasets/pioneer_v1_left_arm/real_merged
+    humanoid-merge-takes datasets/pioneer_8dof_left_arm/real/001 datasets/pioneer_8dof_left_arm/real/002 \\
+        --output datasets/pioneer_8dof_left_arm/real_merged
     # add --push_to_hub <hf-user>/<name> to also upload it (needs `huggingface-cli login`)
 
 Inputs can be session folders (all their takes, in order) or single take folders. The takes are
@@ -53,7 +53,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         "--push_to_hub",
         metavar="REPO_ID",
         default=None,
-        help="also upload the merged dataset to this Hugging Face repo, e.g. <user>/pioneer_v1_left_arm",
+        help="also upload the merged dataset to this Hugging Face repo, e.g. <user>/pioneer_8dof_left_arm",
     )
     parser.add_argument("--private", action="store_true", help="make the uploaded repo private")
     return parser.parse_args(argv)

@@ -47,7 +47,7 @@ class PioneerLegOnlyRewards(RewardsCfg):
 class PioneerLegOnlyFlatEnvCfg(LocomotionVelocityRoughEnvCfg):
     rewards: PioneerLegOnlyRewards = PioneerLegOnlyRewards()
     real_robot: bool = True
-    """The policy sees only the IMU and encoders, with their errors, and drives delayed motors with friction; the critic sees
+    """The policy sees only the IMU and encoders, with their errors, and drives delayed motors; the critic sees
     the true values and the base's linear velocity (real_robot.py)."""
 
     def __post_init__(self):
@@ -135,7 +135,7 @@ class PioneerLegOnlyFlatEnvCfg(LocomotionVelocityRoughEnvCfg):
         self.events.joint_armature = EventTerm(
             func=mdp.randomize_joint_parameters,
             mode="startup",
-            params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "armature_distribution_params": (0.5, 2.0), "operation": "scale"},
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "armature_distribution_params": (0.8, 1.25), "operation": "scale"},
         )
 
         if self.real_robot:
@@ -204,9 +204,12 @@ class PioneerWholeBodyFlatEnvCfg(PioneerLegOnlyFlatEnvCfg):
     def __post_init__(self):
         super().__post_init__()
         self.scene.robot = WHOLE_BODY_ARM_SWING_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+        self.events.joint_armature.params["armature_distribution_params"] = (0.5, 2.0)  # its armature is still a guess (whole_body.py)
         legs = SceneEntityCfg("robot", joint_names=LEG_ORDER, preserve_order=True)
         self.actions.joint_pos.joint_names = LEG_ORDER
         self.actions.joint_pos.preserve_order = True
+        if self.real_robot:  # its physics has no joint friction yet (whole_body.py), unlike the leg-only robot's
+            self.actions.joint_pos.coulomb_friction = dict(real_robot.COULOMB_FRICTION)
         self.actions.arm_swing = ArmSwingActionCfg()
         for group in (self.observations.policy, getattr(self.observations, "critic", None)):
             if group is None:

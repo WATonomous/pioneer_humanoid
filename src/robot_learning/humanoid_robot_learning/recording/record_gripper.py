@@ -1,10 +1,11 @@
 """Add the left gripper to real-arm recordings, as the sim recorders do.
 
-The schema's 7th value per arm is `left_gripper`, a closure fraction (0 = open, 1 = closed):
+The schema's 8th value per arm is `left_gripper`, a closure fraction (0 = open, 1 = closed):
 
-    action[6]  ArmPose.gripper_position on /arm/joint_targets -- the leader's gripper. The leader
-               teleop fills it on every live message, whether or not include_gripper is set.
-    state[6]   the real gripper's measured closure: GL40 (CAN id 21) feedback on
+    action[7]  ArmPose.gripper_position on /arm/left/joint_targets -- the leader's gripper. The
+               leader teleop fills it on every live message, whether or not include_gripper is set.
+    state[7]   the real gripper's measured closure: its motor's feedback (the can_id of
+               left.gripper.open_close in arm_calibration.yaml) on
                /interfacing/motorFeedback, converted with arm_calibration.yaml the same way
                joint_command and real_arm.py do. The sim uses the mean of its two finger joints;
                the real gripper is one motor, so its position is the equivalent.
@@ -29,7 +30,6 @@ from humanoid_robot_learning.recording.snapshot import ObservationSnapshot
 logger = logging.getLogger(__name__)
 
 GRIPPER_JOINT_NAME = "left_gripper"
-GRIPPER_CAN_ID = 21
 FEEDBACK_TOPIC = "/interfacing/motorFeedback"
 # arm_actuators.yaml gripper mit_feedback_timeout: older than this, the reading is treated as missing.
 FEEDBACK_MAX_AGE_S = 0.2
@@ -59,17 +59,21 @@ def find_calibration(explicit: str | None) -> Path:
 
 
 def load_gripper_calibration(path: Path, arm_side: str = "left") -> dict[str, float]:
-    """{direction, zero_offset, upper} of the gripper block (can_id 21) in arm_calibration.yaml."""
+    """{can_id, direction, zero_offset, upper} of the gripper block in arm_calibration.yaml."""
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     block = ((data.get(arm_side) or {}).get("gripper") or {}).get("open_close")
-    if not isinstance(block, dict) or int(block.get("can_id", -1)) != GRIPPER_CAN_ID:
-        raise SystemExit(f"{path}: no {arm_side}.gripper.open_close block with can_id {GRIPPER_CAN_ID}")
+    if not isinstance(block, dict) or "can_id" not in block:
+        raise SystemExit(f"{path}: no {arm_side}.gripper.open_close block")
+    if block.get("direction") is None or block.get("zero_offset") is None:
+        raise SystemExit(f"{path}: the {arm_side} gripper is not calibrated (null direction / zero_offset); "
+                         "calibrate it, or record with --gripper_state action")
     upper = float(block["upper_limit"])
     if upper == 0.0:
         raise SystemExit(f"{path}: gripper upper_limit is 0, can't map it to a 0..1 closure")
     return {
-        "direction": float(block.get("direction", 1)) or 1.0,
-        "zero_offset": float(block.get("zero_offset", 0.0)),
+        "can_id": int(block["can_id"]),
+        "direction": float(block["direction"]) or 1.0,
+        "zero_offset": float(block["zero_offset"]),
         "upper": upper,
     }
 
@@ -81,7 +85,7 @@ def motor_deg_to_closure(calib: dict[str, float], motor_deg: float) -> float:
 
 
 class GripperRecordBuffer(RosRecordBuffer):
-    """RosRecordBuffer with the gripper as a 7th value in action and state.
+    """RosRecordBuffer with the gripper as the 8th value in action and state.
 
     gripper_state: "feedback" records the measured closure and skips frames without a fresh
     reading; "action" copies the commanded closure (for runs with the gripper unpowered).
@@ -123,10 +127,10 @@ class GripperRecordBuffer(RosRecordBuffer):
         # Same QoS as real_arm.py's feedback subscriber.
         qos = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, history=HistoryPolicy.KEEP_LAST, depth=50)
         node.create_subscription(MotorFeedback, FEEDBACK_TOPIC, self._on_feedback, qos)
-        logger.info("Subscribed gripper state: %s (motor id %d)", FEEDBACK_TOPIC, GRIPPER_CAN_ID)
+        logger.info("Subscribed gripper state: %s (motor id %d)", FEEDBACK_TOPIC, self._calib["can_id"])
 
     def _on_feedback(self, msg) -> None:
-        if int(msg.motor_id) != GRIPPER_CAN_ID:
+        if int(msg.motor_id) != self._calib["can_id"]:
             return
         closure = motor_deg_to_closure(self._calib, float(msg.position))
         with self._grip_lock:
@@ -151,7 +155,7 @@ class GripperRecordBuffer(RosRecordBuffer):
             logger.warning("ignoring ArmPose: %s", exc)
 
     def _vector_from_pose(self, msg) -> np.ndarray:
-        joints = super()._vector_from_pose(msg)  # 6 arm joints, converted to the dataset unit
+        joints = super()._vector_from_pose(msg)  # 7 arm joints, converted to the dataset unit
         grip = self._clamp(float(msg.gripper_position), "action")
         return np.append(joints, np.float32(grip)).astype(np.float32)
 
@@ -167,14 +171,14 @@ class GripperRecordBuffer(RosRecordBuffer):
             logger.warning(
                 "skipping frames: gripper feedback (id %d on %s) %s. Is the gripper powered? "
                 "To record with it unpowered, use --gripper_state action.",
-                GRIPPER_CAN_ID, FEEDBACK_TOPIC, age,
+                self._calib["can_id"], FEEDBACK_TOPIC, age,
             )
         return None
 
     def snapshot(self) -> ObservationSnapshot:
         snap = super().snapshot()
         if snap.state is None or self._gripper_state == "action":
-            return snap  # state[6] already mirrors the commanded closure (state_topic is null)
+            return snap  # state[7] already mirrors the commanded closure (state_topic is null)
         grip = self._fresh_feedback()
         if grip is None:
             # No state -> build_lerobot_frame raises ValueError -> the record loop skips the frame.

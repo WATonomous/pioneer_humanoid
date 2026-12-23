@@ -4,10 +4,10 @@
     python sim2sim_mujoco.py models/pioneer_whole_body_flat/model_2299.pt --whole_body --vx 0.5
 
 The same robot as Isaac Lab trains (pioneer_humanoid/leg_only.py, whole_body.py): the URDF re-rooted at the hips with +X
-forward, the same PD gains and torque limits, no self-collision, a policy step every 20 ms. The observation is
-flat_env_cfg.py's (47 inputs; a checkpoint with 50 was trained when the policy also saw base linear velocity, which is
-then put first); target = default + 0.25 * action. With --whole_body, the arms swing as in arm_swing.py and the hands
-are fists. Takes an rsl_rl checkpoint (model_<n>.pt) directly.
+forward, the same PD gains and torque limits, the leg-only robot's motor inertia, friction and top speed (leg_motors.py), no
+self-collision, a policy step every 20 ms. The observation is flat_env_cfg.py's (47 inputs; a checkpoint with 50 was trained
+when the policy also saw base linear velocity, which is then put first); target = default + 0.25 * action. With
+--whole_body, the arms swing as in arm_swing.py and the hands are fists. Takes an rsl_rl checkpoint (model_<n>.pt) directly.
 """
 import argparse
 import math
@@ -21,12 +21,13 @@ import torch
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), *[".."] * 7))
 sys.path.insert(0, os.path.join(REPO, "src", "pioneer_humanoid"))
+from pioneer_humanoid.leg_motors import ARMATURE, FRICTION, SPEED  # noqa: E402
 from pioneer_humanoid.urdf_utils import FIST, absolutize_meshes, bake_angle, reroot  # noqa: E402
 JOINTS = ["Hip_F_L", "Hip_F_R", "Hip_A_L", "Hip_A_R", "Hip_R_L", "Hip_R_R", "Knee_L", "Knee_R", "Ankle_P_L", "Ankle_P_R", "Ankle_R_L", "Ankle_R_R"]
 DEFAULT = {"Hip_F": 0.25, "Knee": -0.5, "Ankle_P": -0.25}
 KP = {"Hip_F": 200.0, "Hip_A": 150.0, "Hip_R": 150.0, "Knee": 200.0, "Ankle_P": 40.0, "Ankle_R": 40.0}
 KD = {"Hip_F": 5.0, "Hip_A": 5.0, "Hip_R": 5.0, "Knee": 5.0, "Ankle_P": 2.0, "Ankle_R": 2.0}
-EFFORT = {"Hip_F": 222.0, "Hip_A": 120.0, "Hip_R": 60.0, "Knee": 222.0, "Ankle_P": 60.0, "Ankle_R": 60.0}
+EFFORT = {"Hip_F": 222.0, "Hip_A": 120.0, "Hip_R": 120.0, "Knee": 222.0, "Ankle_P": 72.0, "Ankle_R": 72.0}
 ARMS = {"l_shoulder_pitch": 53.0, "r_shoulder_pitch": 53.0, "l_elbow": 22.0, "r_elbow": 22.0}  # effort; PD 40 / 2
 PERIOD, STANCE = 1.0, 0.55  # gait.py
 SUBSTEPS = 16  # physics steps per policy step; at Isaac's 5 ms MuJoCo's stiff PD + contacts mis-integrate
@@ -62,6 +63,8 @@ def build(whole_body: bool) -> mujoco.MjModel:
         kp, kd, effort = (KP[name[:-2]], KD[name[:-2]], EFFORT[name[:-2]]) if name in JOINTS else (40.0, 2.0, ARMS[name])
         joint = spec.joint(name)
         joint.armature, joint.damping = 0.01, [0.0, 0.0, 0.0]
+        if not whole_body:  # as in whole_body.py, the whole-body robot does not have the measured motors yet
+            joint.armature, joint.frictionloss = ARMATURE[name[:-2]], FRICTION[name[:-2]]
         spec.add_actuator(name=name, target=name, trntype=mujoco.mjtTrn.mjTRN_JOINT, gaintype=mujoco.mjtGain.mjGAIN_FIXED,
                           biastype=mujoco.mjtBias.mjBIAS_AFFINE, gainprm=[kp] + [0] * 9, biasprm=[0, -kp, -kd] + [0] * 7,
                           forcelimited=True, forcerange=[-effort, effort])
@@ -102,6 +105,8 @@ def main() -> None:
     qadr = np.array([model.joint(j).qposadr[0] for j in JOINTS])
     vadr = np.array([model.joint(j).dofadr[0] for j in JOINTS])
     act = np.array([model.actuator(j).id for j in JOINTS])
+    top_speed = np.array([SPEED[j[:-2]] for j in JOINTS])
+    effort = model.actuator_forcerange[act, 1].copy()
     default = np.array([DEFAULT.get(j[:-2], 0.0) for j in JOINTS])
     data.qpos[2] = 0.84
     data.qpos[qadr] = default
@@ -137,6 +142,10 @@ def main() -> None:
         if args.push and step > 0 and step % 150 == 0:
             data.qvel[:2] += rng.uniform(-args.push, args.push, 2)
         for _ in range(SUBSTEPS):
+            if not args.whole_body:  # Isaac's joint speed limit: no torque that drives a joint past its motor's top speed
+                vel = data.qvel[vadr]
+                model.actuator_forcerange[act, 0] = np.where(vel < -top_speed, 0.0, -effort)
+                model.actuator_forcerange[act, 1] = np.where(vel > top_speed, 0.0, effort)
             mujoco.mj_step(model, data)
         if renderer is not None and step % 2 == 0:
             camera.lookat[:] = data.qpos[:3]

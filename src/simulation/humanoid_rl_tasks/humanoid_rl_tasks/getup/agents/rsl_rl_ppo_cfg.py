@@ -17,7 +17,7 @@ class GetupTrackPPORunnerCfg(RslRlOnPolicyRunnerCfg):
     cheap)."""
     num_steps_per_env = 24
     max_iterations = 20000
-    save_interval = 500
+    save_interval = 100
     experiment_name = "pioneer_getup_track"
     obs_groups = {"policy": ["policy"], "critic": ["critic"]}
     policy = RslRlPpoActorCriticCfg(

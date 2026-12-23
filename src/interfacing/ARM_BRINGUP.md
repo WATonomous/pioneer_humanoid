@@ -1,5 +1,20 @@
 # Real arm bring-up: connect → calibrate → visualize → move
 
+The arm is `pioneer_bimanual_arm_8dof`: 7 joints + gripper per arm. **Its configs are not calibrated
+yet**: every joint in [arm_calibration.yaml](joint_command/config/arm_calibration.yaml) has a null
+`direction` / `zero_offset`, and every joint in
+[arm_actuators.yaml](joint_command/config/arm_actuators.yaml) is `active: false`. `joint_command`
+refuses to start with an uncalibrated joint set active. Bring one arm up in this order:
+
+1. Step 0: check every motor answers on its id (`candump`, `arm_angles.py`).
+2. Set each joint's `direction` (step 1), then calibrate zero and limits, arm hanging.
+3. Step 2: compare every joint by hand against the viewer. Do not skip this: a wrong zero or
+   direction at speed is what stripped this arm's mounting screws before.
+4. Dry-run the teleop (step 4.3). Then set **one** joint `active: true`, arm supported, hardware
+   E-stop in reach, and move it a few degrees with `roundtrip.py`. Add joints one at a time.
+5. The gains in `arm_actuators.yaml` are computed, not bench-tested, and the gravity model uses
+   estimated masses (feed-forward is off). Tune on the bench before raising anything.
+
 Follow top to bottom. Package details: [can/README.md](can/README.md) (CAN bridge, MIT mode,
 benchmarks), [joint_command/README.md](joint_command/README.md) (command node, configs).
 Already set up? [REAL_ARM_TELEOP_CHECKLIST.md](REAL_ARM_TELEOP_CHECKLIST.md) is the per-session
@@ -27,11 +42,9 @@ command list, through leader-arm teleop.
    ```
    Reading `candump`:
    - **AK status frames** are extended ids `0x2900 | can_id` (`ServoStatusFeedback` in
-     [`dbc/humanoid.dbc`](dbc/humanoid.dbc)). Left arm today: `0000290B`–`0000290E` (ids 11–14)
-     and `00002968` (id 104, elbow yaw).
-   - **GL40s (wrist 22, gripper 21) are silent here, and that is normal.** They only answer MIT
-     frames, so they appear once `calibrate_actuators.py` or `joint_command` sends `MIT_ENTER`: standard
-     id `000` (the master id), byte 0 = status nibble + the last hex digit of the motor id.
+     [`dbc/humanoid.dbc`](dbc/humanoid.dbc)). Left arm: ids 30–37 (`0000291E`–`00002925`); right
+     arm: 11–14, 104 and 21–23. Every arm motor is an AK V3 drive
+     ([can/config/mit_profiles.yaml](can/config/mit_profiles.yaml)).
    - An expected AK missing → check its power, its id, and that it is set to 1 Mbps.
 
    Ids live in [joint_command/config/arm_calibration.yaml](joint_command/config/arm_calibration.yaml)
@@ -39,10 +52,20 @@ command list, through leader-arm teleop.
    [can/README.md](can/README.md#both-arms-on-one-bus).
 
 ## 1. Calibrate
-Per-joint zero + limits, from live motor feedback, with the arm **hanging** (the URDF zero).
-**Re-run after every power-on** for elbow.pitch, elbow.yaw, and shoulder.yaw (AK80-9 motors) —
-their single-turn absolute encoders don't reliably survive a power cycle; shoulder.pitch/roll
-(AK10-9) have so far.
+Per-joint zero + limits, from live motor feedback, with the arm **hanging straight down, elbow
+straight** (the URDF zero of `pioneer_bimanual_arm_8dof`; the CAD pose has the elbow at 90°, that
+is not the zero).
+**Re-run after every power-on** for shoulder.yaw, elbow.pitch and elbow.yaw (= forearm roll) (AK80-9
+motors) — their single-turn absolute encoders don't reliably survive a power cycle;
+shoulder.pitch/roll (AK10-9) have so far. The AK45-10 wrist and gripper are not characterised yet:
+recalibrate them too until they are.
+
+**First, each joint's `direction`** (`1` or `-1` in `arm_calibration.yaml`; `calibrate_actuators.py`
+refuses a null one). Run `live_arm_mjviser.py` (step 2): an uncalibrated joint is shown as its raw
+motor angle. Turn the joint the URDF's positive way by hand (table in
+[assets/pioneer_bimanual_arm_8dof/README.md](../../assets/pioneer_bimanual_arm_8dof/README.md): `+` =
+shoulder flexion, abduction, elbow flexion, …; both arms use the same signs). Same way on screen →
+`1`; the other way → `-1`.
 
 Per joint: confirm motor id → home zero → one end Enter → other end Enter → writes `zero_offset`/limits/`can_id`.
 ```bash
@@ -69,8 +92,8 @@ python3 /workspace/humanoid/src/interfacing/can/scripts/live_arm_mjviser.py --ar
 # open http://localhost:8080
 ```
 
-> **The command frame is the URDF frame** (`pioneer_bimanual_arm.urdf`): calibrate hanging, with
-> each joint's `direction` matching the URDF. Before trusting the view: move each of the six
+> **The command frame is the URDF frame** (`pioneer_bimanual_arm_8dof.urdf`): calibrate hanging, with
+> each joint's `direction` matching the URDF. Before trusting the view: move each of the seven
 > joints by hand, one at a time, and confirm the on-screen joint turns the same way and stops
 > at the same angle. Try fixes with `--flip JOINT` / `--offset JOINT=DEG` (viewer-only), then
 > make them real: a flip is the joint's `direction` in
@@ -93,8 +116,8 @@ ros2 launch joint_command joint_command.launch.py
 
 ```
 
-A fault on any arm stops every arm: AK joints sink damped, the GL40s go limp. Support the arms
-and restart the node.
+A fault on any arm stops every arm: the AK joints sink damped. Support the arms and restart the
+node.
 
 ## 4. Move the arm
 
@@ -135,8 +158,7 @@ The motor's id must already be set on the drive (CubeMars tool) and follow the
    `lower`). Without it `can_node` has no bus for that id and refuses every command to it.
 2. **`joint_command/config/arm_calibration.yaml`**: the joint under its arm side with its
    `can_id` and a `direction` matching the URDF. A new arm needs its own top-level block
-   (`right:`) first: `calibrate_actuators.py --arm-side right` fails if the side is missing. Only
-   `left:` exists today.
+   (`right:`) first: `calibrate_actuators.py --arm-side right` fails if the side is missing.
 3. **`joint_command/config/arm_actuators.yaml`**: the joint's block under its side (`active`,
    `control_type`, `mit_family`, limits, gains). A `right:` block already exists.
 4. **New arm only:** add the side to `arms` in `joint_command/config/joint_command.yaml`.

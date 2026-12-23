@@ -1,13 +1,14 @@
-# pioneer_bimanual_arm_8dof arms (7-DoF + 1-DoF gripper each): the sim data contract for the 8dof rig (leader teleop,
-# synthetic demos, policy evaluation). Same layout and rules as pioneer_humanoid_dataset_schema.yaml (the old 6-DoF
-# arms); a different robot_id / repo_id / record.root, so 8dof and old-arm datasets never mix.
-# select_arms() builds joint_names from the recorded arms, left first, and adds _left_arm, _right_arm or _bimanual.
+# pioneer_bimanual_arm_8dof arms (7-DoF + 1-DoF gripper each): one data contract for sim (keyboard, leader and Quest
+# teleop, synthetic demos, policy evaluation) and the real arm (humanoid-record).
+# Each recording picks the arms it records. select_arms() builds joint_names from them, left first, and adds
+# _left_arm, _right_arm or _bimanual to robot_id, repo_id and record.root, so each arm set is its own dataset.
 robot_id: pioneer_8dof
 repo_id: humanoid/pioneer_8dof
 fps: 25
 state_unit: rad  # arm joints; the grippers are 0-1 closure fractions
 
-# Names = the sim joints (pioneer_humanoid/arm_8dof_params.py). No real 8dof arm yet.
+# Names = the URDF joints (pioneer_humanoid/arm_8dof_params.py), which the real arm's command frame follows
+# (ArmPose: shoulder pitch, roll, yaw; elbow = [elbow, forearm_roll]; wrist = [pitch, yaw]).
 arms:
   left:
     - left_shoulder_pitch
@@ -28,29 +29,32 @@ arms:
     - right_wrist_yaw
     - right_gripper         # right_gripper (+ its mimic finger): 0 = open, 1 = closed
 
-# All 640x480 (4:3). Sim poses/lenses: pioneer_humanoid/arm_8dof_params.py.
+# All 640x480 (4:3). Sim poses/lenses: pioneer_humanoid/arm_8dof_params.py. Real: `topic`.
 # `enabled` is the default; override with --cameras.
 images:
   ego:
     height: 480
     width: 640
     enabled: true
-    topic: null
+    topic: null  # no real camera yet
   wrist_left:
     height: 480
     width: 640
     enabled: true
-    topic: null
-  wrist_right:
+    topic: /wrist_cam/image_rect  # wrist_camera node: already the sim's 640x480 pinhole
+  wrist_right:  # not on the real arm yet
     height: 480
     width: 640
     enabled: false
     topic: null
 
-ros: null  # sim only: no real 8dof arm yet
+ros:  # real only
+  action_topic: /arm/left/joint_targets
+  state_topic: null  # null: state mirrors action (no motor feedback yet)
+  arm_pose_unit: deg
 
 record:
-  root: datasets/pioneer_8dof  # + the arm suffix; relative to the repo root; sim -> <root>/sim
+  root: datasets/pioneer_8dof  # + the arm suffix; relative to the repo root; sim -> <root>/sim, real -> <root>/real
   use_videos: true
   image_writer_threads: 4
   image_writer_processes: 0
