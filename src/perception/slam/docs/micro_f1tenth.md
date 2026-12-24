@@ -36,3 +36,32 @@ draws both paths on the map: the VO keeps following the corridors and closes a l
     PYTHONPATH=slam_core python slam_tools/extract_odom.py $B /hal/localization/odom gt.txt
     # (drop GT jumps > 3 m/s, see the doc's history) then:
     PYTHONPATH=slam_core python slam_tools/eval_vs_map.py $B gt_clean.txt vo.txt on_map.png
+
+## Loop closure (`run_offline.py --loops`)
+
+The tracker's keyframes go through `slam_core.loop_closure` (bag-of-words place recognition, PnP verification,
+odometry gate, confirmation, consistency) via `slam_tools/loops_online.py`. On this run it found 26 loops; 23 are
+long-range revisits (more than 300 keyframes apart), from the end of the drive back to the start, with 32-106 inliers.
+
+Effect, measured as the distance between the two keyframes of each loop (the loop's own PnP says how far apart they
+really are):
+
+| Revisit (keyframes) | Loop measurement | Raw VO | **VO + loops** |
+|---|---|---|---|
+| 3333 -> 148 (back at the start) | 1.41 m | 38.2 m | **1.40 m** |
+| 3354 -> 172 | 0.44 m | 42.5 m | **0.43 m** |
+| 3374 -> 193 | 0.20 m | 47.1 m | **0.17 m** |
+| 3062 -> 1744 (mid-run) | 0.51 m | 5.4 m | **0.50 m** |
+
+After ~400 m of driving, raw VO puts the car 38-47 m away from a place it is passing again; loop closure removes that.
+The 0-180 s ATE gets slightly worse (2.20 -> 2.57 m) as the correction is spread over the whole trajectory, and the
+LiDAR ground truth fails after ~180 s, exactly where the loops act, so it can't score the improvement.
+
+Notes:
+- `LoopParams.min_hops = 20` was tuned on TUM, where keyframes are sparse. Here keyframes are ~3 frames apart, so it
+  also accepts "loops" to ~2 s ago (3 of 26). Harmless, but the backend run above uses only loops > 300 keyframes apart.
+  Raising min_hops / min_path for dense keyframing is the clean fix.
+- Loop search slows the run to ~3.8 fps (H100); fine offline, needs work for live use.
+
+Demo: `slam_tools/make_map_video.py` (camera + trajectory on the LiDAR map, loop closures flash) and
+`slam_tools/export_foxglove.py` (3D map, raw VO vs loop-closed trajectory, loop lines).
