@@ -11,6 +11,7 @@ from slam_core.io.tum import TUMDataset
 from slam_core.io.stereo_bag import Ros2StereoDataset
 from slam_core.frontend.features import FeatureExtractor
 from slam_core.io.rgbd_bag import Ros2RgbdUnalignedDataset
+from loops_online import OnlineLoops
 
 
 def mat_to_quat(R):
@@ -40,6 +41,7 @@ def main():
     p.add_argument("--cell", type=int, default=40, help="feature grid cell size in px (40 for 1280x720; try 20 for 640x360)")
     p.add_argument("--rgbd", action="store_true", help="ROS 2 bag with colour + unaligned depth (aligned in the loader)")
     p.add_argument("--max-depth", type=float, default=20.0, help="ignore depth beyond this (m, rgbd bags)")
+    p.add_argument("--loops", action="store_true", help="loop closure; writes loops.txt to --run-dir")
     p.add_argument("--start-sec", type=float, default=0.0, help="skip this many seconds at the start (rgbd bags)")
     args = p.parse_args()
 
@@ -60,6 +62,9 @@ def main():
         run["keyframes"].write("# kf_id prev_id stamp tx ty tz qx qy qz qw inliers gap sigma_rot sigma_trans  (pose = T_prev_kf)\n")
         run["frames"].write("# stamp kf_id tx ty tz qx qy qz qw  (pose = T_kf_cur)\n")
     kf_id, T_odom_kf, lost_since_kf = -1, None, 0
+    if args.loops and not run:
+        p.error("--loops needs --run-dir (loops.txt goes there)")
+    lc = None
     t0 = time.perf_counter()
     with open(args.out, "w") as f:
         for i, frame in enumerate(ds):  # 4. iterate instead of ds[i]
@@ -67,6 +72,12 @@ def main():
                 break
             n += 1
             r = tr.process(frame)
+            if args.loops and lc is None:
+                h, w = frame.image.shape[:2]
+                lc = OnlineLoops(tr.matcher, frame.K, frame.dist, (w, h))
+            if lc is not None and r.keyframe is not None:
+                for L in lc.add(r.keyframe):
+                    print(f"loop: keyframe {L.new_id} -> {L.old_id} ({L.n_inliers} inliers)")
             n_kf += r.keyframe is not None
             if not r.ok:
                 lost_since_kf += 1
@@ -82,6 +93,8 @@ def main():
                     s = np.sqrt(150 / max(inl, 1))              # prototype's scaling: fewer inliers, bigger sigma
                     s_r, s_t = 0.01 * s, 0.02 * s
                 kf_id, T_odom_kf, lost_since_kf = kf_id + 1, r.T_odom_cur, 0
+                if r.keyframe.id != kf_id:                      # loops.txt uses the tracker's ids
+                    raise RuntimeError(f"keyframe id mismatch: tracker {r.keyframe.id}, export {kf_id}")
                 run["keyframes"].write(f"{kf_id} {kf_id - 1} {frame.stamp:.6f} {pose_str(T_prev_kf)} "
                                        f"{inl} {gap} {s_r:.6f} {s_t:.6f}\n")
                 run["kf_vo"].write(f"{frame.stamp:.6f} {pose_str(T_prev_kf)}\n")
@@ -100,6 +113,12 @@ def main():
     if run:
         for fh in run.values():
             fh.close()
+    if lc is not None:
+        with open(os.path.join(args.run_dir, "loops.txt"), "w") as fh:
+            fh.write("# new_kf_id old_kf_id stamp tx ty tz qx qy qz qw inliers  (pose = T_old_new)\n")
+            for L in lc.loops():
+                fh.write(f"{L.new_id} {L.old_id} {L.stamp:.6f} {pose_str(L.T_old_new)} {L.n_inliers}\n")
+        print(f"{len(lc.loops())} loops ({lc.n_verified} candidates verified) -> {args.run_dir}/loops.txt")
     dt = time.perf_counter() - t0
     print(f"\n{n_ok}/{n} frames tracked, {n_kf} keyframes, {n / dt:.1f} fps -> {args.out}")
 
