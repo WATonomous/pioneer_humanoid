@@ -20,12 +20,25 @@ WHOLE_BODY_LEG_JOINTS = [
 ]
 WHOLE_BODY_ANKLE_JOINTS = ["Ankle_P_.*", "Ankle_R_.*"]
 
+# The motor model the whole-body policies were trained with. Not yet the measured one the leg-only robot has (leg_motors.py):
+# switch to LEG_ONLY_HUMANOID_CFG.actuators when they are retrained.
+_LEG_ACTUATORS = {
+    "legs": LEG_ONLY_HUMANOID_CFG.actuators["legs"].replace(
+        velocity_limit_sim={"Hip_F_.*": 3.6652, "Hip_A_.*": 7.854, "Hip_R_.*": 7.854, "Knee_.*": 3.6652},
+        armature=0.01, friction=None, dynamic_friction=None,
+    ),
+    "feet": LEG_ONLY_HUMANOID_CFG.actuators["feet"].replace(
+        velocity_limit_sim=10.262, armature=0.01, friction=None, dynamic_friction=None,
+    ),
+}
+
 # The whole-body humanoid (arms and hands, 44.7 kg) walking on the same 12 leg joints, everything above the hips held rigid.
 WHOLE_BODY_WALKER_CFG = LEG_ONLY_HUMANOID_CFG.replace(
     spawn=LEG_ONLY_HUMANOID_CFG.spawn.replace(
         asset_path=_isaac_urdf("pioneer_whole_body_humanoid", "pioneer_whole_body_humanoid.urdf", legs_only=True),
         usd_dir=os.path.join(_OUT_DIR, "..", "pioneer_whole_body_humanoid", "usd"),
-    )
+    ),
+    actuators=_LEG_ACTUATORS,
 )
 
 # The same with shoulder pitch and elbows free, for a scripted arm swing (humanoid_rl_tasks ... config/pioneer/arm_swing.py).
