@@ -9,6 +9,8 @@ from slam_core.frontend.tracker import Tracker
 from slam_core.io.ros2bag import Ros2BagDataset
 from slam_core.io.tum import TUMDataset
 from slam_core.io.stereo_bag import Ros2StereoDataset
+from slam_core.frontend.features import FeatureExtractor
+from slam_core.io.rgbd_bag import Ros2RgbdUnalignedDataset
 
 
 def mat_to_quat(R):
@@ -35,15 +37,21 @@ def main():
     p.add_argument("--kf-min-inliers", type=int, default=100, help="new keyframe when inliers drop below this")
     p.add_argument("--run-dir", help="also write keyframes.txt / kf_vo.txt / frames.txt here (backend input)")
     p.add_argument("--stereo", action="store_true", help="sequence is a ROS 2 bag of a rectified stereo pair (no depth)")
+    p.add_argument("--cell", type=int, default=40, help="feature grid cell size in px (40 for 1280x720; try 20 for 640x360)")
+    p.add_argument("--rgbd", action="store_true", help="ROS 2 bag with colour + unaligned depth (aligned in the loader)")
+    p.add_argument("--max-depth", type=float, default=20.0, help="ignore depth beyond this (m, rgbd bags)")
+    p.add_argument("--start-sec", type=float, default=0.0, help="skip this many seconds at the start (rgbd bags)")
     args = p.parse_args()
 
-    if args.stereo:
+    if args.rgbd:
+        ds = Ros2RgbdUnalignedDataset(args.sequence, start_sec=args.start_sec, max_depth=args.max_depth)
+    elif args.stereo:
         ds = Ros2StereoDataset(args.sequence)
     elif args.bag:
         ds = Ros2BagDataset(args.sequence)
     else:
         ds = TUMDataset(args.sequence)
-    tr = Tracker(kf_min_inliers=args.kf_min_inliers)
+    tr = Tracker(extractor=FeatureExtractor(cell=args.cell), kf_min_inliers=args.kf_min_inliers)
     n = n_ok = n_kf = 0
     run = None
     if args.run_dir:
