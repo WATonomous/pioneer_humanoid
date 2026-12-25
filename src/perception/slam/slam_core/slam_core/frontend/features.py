@@ -19,16 +19,12 @@ class Features:
 
 def grid_select(kps, scores, h, w, cell=40, per_cell=6):
     """Indices of the top `per_cell` keypoints (by score) in each cell x cell block."""
-    cx = (kps[:, 0] // cell).astype(int)
-    cy = (kps[:, 1] // cell).astype(int)
-    cell_id = cy * (w // cell + 1) + cx
-    keep, counts = [], {}
-    for i in np.argsort(-scores):
-        c = cell_id[i]
-        if counts.get(c, 0) < per_cell:
-            counts[c] = counts.get(c, 0) + 1
-            keep.append(i)
-    return np.array(keep, dtype=np.int64)
+    cell_id = (kps[:, 1] // cell).astype(int) * (w // cell + 1) + (kps[:, 0] // cell).astype(int)
+    order = np.argsort(-scores)                         # best first
+    by_cell = np.argsort(cell_id[order], kind="stable")  # grouped by cell, still best first inside each one
+    cells = cell_id[order][by_cell]
+    rank = np.arange(len(cells)) - np.searchsorted(cells, cells)    # 0 = best of its cell
+    return order[np.sort(by_cell[rank < per_cell])]
 
 
 class FeatureExtractor:
@@ -52,8 +48,6 @@ class FeatureExtractor:
         self.last_post_ms = 0.0
 
     def extract(self, image):
-        if image.ndim == 2:
-            image = np.stack([image] * 3, axis=-1)
         h, w = image.shape[:2]
 
         self._sync()
