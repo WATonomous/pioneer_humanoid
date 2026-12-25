@@ -73,3 +73,43 @@ def estimate_pose(X, pts, K, image_size, *, reproj_px=2.0, iters=200,
     elif angle > max_rot_deg:
         reason = f"turn of {angle:.0f} deg"
     return PoseResult(T, inl, reason == "", reason, ratio)
+
+
+BF = 40.0    # turns depth into a stereo-like disparity in px, whose noise is about the same at any depth
+HUBER = 2.45  # residuals above this (px) count less and less: about 5% of the good ones
+
+
+def refine_pose_rgbd(X, px, z, K, T, iters=8):
+    """Refines T (4x4, reference points -> camera) using the pixels and also the depth the camera measured there.
+
+    X: (N, 3) points, px: (N, 2) undistorted pixels, z: (N,) measured depth in m, 0 = none.
+    Returns (T, error of each point in px). Gauss-Newton with a Huber loss on (u, v, disparity).
+    """
+    fx, fy, cx, cy = K[0, 0], K[1, 1], K[0, 2], K[1, 2]
+    has_z = z > 0
+    disparity = BF / np.where(has_z, z, 1.0)
+
+    def residuals(T):
+        P = X @ T[:3, :3].T + T[:3, 3]
+        iz = 1.0 / np.maximum(P[:, 2], 1e-3)
+        r = np.stack([fx * P[:, 0] * iz + cx - px[:, 0], fy * P[:, 1] * iz + cy - px[:, 1],
+                      np.where(has_z, BF * iz - disparity, 0.0)], axis=1)
+        return P, iz, r, np.linalg.norm(r, axis=1)
+
+    for _ in range(iters):
+        P, iz, r, err = residuals(T)
+        w = np.where(err <= HUBER, 1.0, HUBER / np.maximum(err, 1e-9))
+        # derivative of r by the point in the camera, then by a small camera rotation and translation
+        J = np.zeros((len(X), 3, 6))
+        J[:, 0, 3], J[:, 0, 5] = fx * iz, -fx * P[:, 0] * iz ** 2
+        J[:, 1, 4], J[:, 1, 5] = fy * iz, -fy * P[:, 1] * iz ** 2
+        J[:, 2, 5] = np.where(has_z, -BF * iz ** 2, 0.0)
+        J[:, :, :3] = np.cross(P[:, None, :], J[:, :, 3:])
+        A = np.einsum("n,nki,nkj->ij", w, J, J) + 1e-6 * np.eye(6)
+        step = -np.linalg.solve(A, np.einsum("n,nki,nk->i", w, J, r))
+        dT = np.eye(4)
+        dT[:3, :3], dT[:3, 3] = cv2.Rodrigues(step[:3])[0], step[3:]
+        T = dT @ T
+        if np.linalg.norm(step) < 1e-6:
+            break
+    return T, residuals(T)[3]

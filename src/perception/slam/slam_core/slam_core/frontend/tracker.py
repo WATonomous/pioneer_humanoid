@@ -5,8 +5,11 @@ import cv2
 import numpy as np
 from slam_core.types.keyframe import Keyframe
 from .features import FeatureExtractor
+from .local_map import LocalMap
 from .matching import Matcher
-from .pose_estimation import estimate_pose
+from .pose_estimation import estimate_pose, refine_pose_rgbd
+
+MAX_POINT_ERR_PX = 3.5   # a map point further than this from where it was seen is a wrong match
 
 
 def undistort(pts, K, dist):
@@ -47,7 +50,8 @@ COV_PLACEHOLDER = np.diag([1e-4] * 3 + [1e-4] * 3)
 
 
 class Tracker:
-    # Visual odometry: track every frame against the current keyframe.
+    # Visual odometry: match every frame to the current keyframe, then refine its pose on the local map: the points of the
+    # last keyframes, plus the frame's own depth
     def __init__(self, extractor=None, *, kf_min_inliers=100, kf_max_trans=0.15,
                  kf_max_rot_deg=15.0, max_lost=5, pose_kwargs=None):
         self.extractor = extractor or FeatureExtractor()
@@ -62,20 +66,25 @@ class Tracker:
         self.T_odom_kf = np.eye(4)
         self.T_odom_cur = np.eye(4)
         self.n_lost = 0
-        self.last = None  # (frame, features, T_odom, n_inliers) of the last tracked frame
+        self.map = LocalMap()
+        self.last = None  # (frame, features, T_odom, n_inliers, map point of each feature) of the last tracked frame
         self.vel = np.eye(4)
         loose_min_ratio = 0.15
         self.loose_min_ratio = loose_min_ratio
 
-    def _set_keyframe(self, frame, feats, T_odom_frame, T_prev_kf, n_inliers, gap=False):
+    def _set_keyframe(self, frame, feats, T_odom_frame, T_prev_kf, n_inliers, seen=None, gap=False):
         # Make `frame` the new tracking reference and return its Keyframe message
+        # seen: map point of each feature, -1 = none (from _track)
         z = depth_at(frame.depth, feats.keypoints)
         valid = z > 0
         points = back_project(undistort(feats.keypoints, frame.K, frame.dist), z, frame.K)
 
         prev_id = self.kf_id
         self.kf_id += 1
-        self.kf = dict(frame=frame, feats=feats, points=points, valid=valid)
+        ids = self._update_map(points, valid, feats.descriptors, T_odom_frame, seen, gap)
+        in_map = np.zeros_like(points)
+        in_map[ids >= 0] = (self.map.X[ids[ids >= 0]] - T_odom_frame[:3, 3]) @ T_odom_frame[:3, :3]
+        self.kf = dict(frame=frame, feats=feats, points=in_map, valid=ids >= 0, ids=ids)
         self.T_odom_kf = T_odom_frame
 
         cov = COV_PLACEHOLDER * (1e4 if gap else 1.0)  # a tracking gap is just a guess
@@ -87,16 +96,47 @@ class Tracker:
             descriptors=feats.descriptors[valid],
             points_3d=points[valid].astype(np.float32))
 
+    # Adds the keyframe's points to the local map. Returns the map point of each feature (-1 = none)
+    def _update_map(self, points, valid, desc, T, seen, gap):
+        if gap:
+            self.map.clear()    # the pose is a guess, so old points would not line up with new ones
+        if seen is None or gap:
+            seen = np.full(len(points), -1)
+        ids = self.map.drop_old(seen, self.kf_id)
+        X, z = points @ T[:3, :3].T + T[:3, 3], points[:, 2]
+        both = np.flatnonzero(valid & (ids >= 0))
+        far = np.linalg.norm(X[both] - self.map.X[ids[both]], axis=1) > 0.05 * z[both]
+        ids[both[far]] = -1     # the depth disagrees: an object edge or a wrong match
+        both, new = both[~far], np.flatnonzero(valid & (ids < 0))
+        self.map.observe(ids[both], X[both], z[both], desc[both], self.kf_id)
+        ids[new] = self.map.add(X[new], z[new], desc[new], self.kf_id)
+        return ids
+
     def _track(self, feats, frame, size, min_ratio=None):
-        # match against the current keyframe and estimate the pose
+        # match against the current keyframe and estimate the pose, then refine it with the rest of the local map
         m = self.matcher.match(self.kf["feats"], feats, size)
         keep = self.kf["valid"][m.idx_a]
-        X = self.kf["points"][m.idx_a[keep]]
-        pts = undistort(feats.keypoints[m.idx_b[keep]], frame.K, frame.dist)
+        a, b = m.idx_a[keep], m.idx_b[keep]
+        px = undistort(feats.keypoints, frame.K, frame.dist)
         kwargs = dict(self.pose_kwargs)
         if min_ratio is not None:
             kwargs["min_ratio"] = min_ratio
-        return m, estimate_pose(X, pts, frame.K, size, **kwargs)
+        res = estimate_pose(self.kf["points"][a], px[b], frame.K, size, **kwargs)
+        seen = np.full(len(px), -1)     # map point of each feature
+        if res.ok:
+            z = depth_at(frame.depth, feats.keypoints)
+            T_kf_odom = np.linalg.inv(self.T_odom_kf)
+            f, ids = b[res.inliers], self.kf["ids"][a[res.inliers]]
+            T, _ = refine_pose_rgbd(self.map.X[ids], px[f], z[f], frame.K, res.T @ T_kf_odom)
+            free = np.ones(len(px), bool)
+            free[f] = False
+            more_ids, more_f = self.map.match(T, frame.K, size, px, feats.descriptors, free, self.kf["ids"][a], self.matcher.device)
+            f, ids = np.r_[f, more_f], np.r_[ids, more_ids]
+            T, err = refine_pose_rgbd(self.map.X[ids], px[f], z[f], frame.K, T)
+            res.T = T @ self.T_odom_kf
+            good = err < MAX_POINT_ERR_PX
+            seen[f[good]] = ids[good]
+        return m, res, seen
 
     def process(self, frame):
         # Track one Frame. Returns a TrackResult (pose, stats, maybe a new Keyframe)
@@ -108,22 +148,22 @@ class Tracker:
         # first frame: becomes keyframe 0 and defines the odom origin
         if self.kf is None:
             kf = self._set_keyframe(frame, feats, np.eye(4), np.eye(4), len(feats.keypoints))
-            self.last = (frame, feats, np.eye(4), len(feats.keypoints))
+            self.last = (frame, feats, np.eye(4), len(feats.keypoints), self.kf["ids"])
             return TrackResult(True, self.T_odom_cur.copy(), keyframe=kf)
 
-        m, res = self._track(feats, frame, size)
+        m, res, seen = self._track(feats, frame, size)
 
         # too far from the keyframe: promote the last good frame to keyframe and retry from it
         promoted = None
         if not res.ok and self.last[0] is not self.kf["frame"]:
-            lf, lfeats, T_odom_last, n_last = self.last
+            lf, lfeats, T_odom_last, n_last, seen_last = self.last
             T_prev_kf = np.linalg.inv(self.T_odom_kf) @ T_odom_last
-            promoted = self._set_keyframe(lf, lfeats, T_odom_last, T_prev_kf, n_last)
-            m, res = self._track(feats, frame, size)
+            promoted = self._set_keyframe(lf, lfeats, T_odom_last, T_prev_kf, n_last, seen_last)
+            m, res, seen = self._track(feats, frame, size)
 
         # still failing: accept a rougher pose than coast blind
         if not res.ok:
-            m, res = self._track(feats, frame, size, min_ratio=self.loose_min_ratio)
+            m, res, seen = self._track(feats, frame, size, min_ratio=self.loose_min_ratio)
 
         # still failing: publish nothing; after max_lost in a row, restart from here
         if not res.ok:
@@ -133,7 +173,7 @@ class Tracker:
             if kf is None and self.n_lost >= self.max_lost:
                 T_guess = np.linalg.inv(self.T_odom_kf) @ self.T_odom_cur  # last good pose, as a guess
                 kf = self._set_keyframe(frame, feats, self.T_odom_cur.copy(), T_guess, 0, gap=True)
-                self.last = (frame, feats, self.T_odom_cur.copy(), 0)
+                self.last = (frame, feats, self.T_odom_cur.copy(), 0, self.kf["ids"])
                 self.n_lost = 0
             return TrackResult(False, self.T_odom_cur.copy(), res.reason, len(m), len(res.inliers), kf)
 
@@ -145,7 +185,7 @@ class Tracker:
         self.T_odom_cur = self.T_odom_kf @ T_kf_cur
         if not was_lost:  # only learn the velocity from two real poses in a row
             self.vel = np.linalg.inv(T_prev) @ self.T_odom_cur
-        self.last = (frame, feats, self.T_odom_cur.copy(), len(res.inliers))
+        self.last = (frame, feats, self.T_odom_cur.copy(), len(res.inliers), seen)
 
         # new keyframe if tracking is weakening or we've moved far (skip if we just promoted one)
         kf = promoted
@@ -153,5 +193,5 @@ class Tracker:
             trans = np.linalg.norm(T_kf_cur[:3, 3])
             angle = np.degrees(np.linalg.norm(cv2.Rodrigues(T_kf_cur[:3, :3])[0]))
             if len(res.inliers) < self.kf_min_inliers or trans > self.kf_max_trans or angle > self.kf_max_rot_deg:
-                kf = self._set_keyframe(frame, feats, self.T_odom_cur.copy(), T_kf_cur, len(res.inliers))
+                kf = self._set_keyframe(frame, feats, self.T_odom_cur.copy(), T_kf_cur, len(res.inliers), seen)
         return TrackResult(True, self.T_odom_cur.copy(), "", len(m), len(res.inliers), kf)
