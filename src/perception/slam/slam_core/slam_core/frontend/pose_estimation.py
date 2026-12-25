@@ -24,10 +24,10 @@ def estimate_pose(X, pts, K, image_size, *, reproj_px=2.0, iters=200,
     if len(X) < 6:
         return PoseResult(np.eye(4), np.empty(0, int), False, "too few points")
 
-    # Solving PnP + RANSAC
+    # Solving PnP + RANSAC. P3P needs 4 points per try instead of 5 and is about twice as fast as the default solver
+    X, pts = X.astype(np.float64), pts.astype(np.float64)
     success, rvec, tvec, inl = cv2.solvePnPRansac(
-        X.astype(np.float64), pts.astype(np.float64), K, None,
-        iterationsCount=iters, reprojectionError=reproj_px, confidence=0.999)
+        X, pts, K, None, iterationsCount=iters, reprojectionError=reproj_px, confidence=0.999, flags=cv2.SOLVEPNP_P3P)
 
     # if the RANSAC can't find any pose then it bails
     if not success or inl is None:
@@ -36,6 +36,18 @@ def estimate_pose(X, pts, K, image_size, *, reproj_px=2.0, iters=200,
     # returns the inlier indices in an awkward (N, 1) shape, and ravel() flattens them to a plain list.
     # Then rvec and tvec get turned into one 4x4 matrix T
     inl = inl.ravel()
+
+    # RANSAC's pose is rough: minimize the reprojection error over the inliers, then twice more after picking the
+    # inliers again with the better pose
+    rvec, tvec = cv2.solvePnPRefineLM(X[inl], pts[inl], K, None, rvec, tvec)
+    for _ in range(2):
+        err = np.linalg.norm(cv2.projectPoints(X, rvec, tvec, K, None)[0].reshape(-1, 2) - pts, axis=1)
+        better = np.flatnonzero(err < reproj_px)
+        if len(better) < 6:
+            break
+        inl = better
+        rvec, tvec = cv2.solvePnPRefineLM(X[inl], pts[inl], K, None, rvec, tvec)
+
     R, _ = cv2.Rodrigues(rvec)
     T = np.eye(4)
     T[:3, :3] = R
