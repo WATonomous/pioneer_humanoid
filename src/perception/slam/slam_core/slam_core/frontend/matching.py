@@ -20,6 +20,8 @@ class Matches:
 
 # LighterGlue from normalized keypoints + descriptors to (M, 2) index pairs. What kornia's LightGlue.forward does when it
 # has nothing to prune, without its input checks, so that it can be traced
+
+
 class LighterGlueCore(torch.nn.Module):
     def __init__(self, net):
         super().__init__()
