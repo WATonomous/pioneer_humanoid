@@ -52,7 +52,7 @@ COV_PLACEHOLDER = np.diag([1e-4] * 3 + [1e-4] * 3)
 
 class Tracker:
     # Visual odometry: match every frame to the current keyframe, then refine its pose on the local map: the points of the
-    # last keyframes, plus the frame's own depth
+    # last keyframes, plus the frame's own depth. Every new keyframe runs a local bundle adjustment over the last ones
     def __init__(self, extractor=None, *, kf_min_inliers=100, kf_max_trans=0.15,
                  kf_max_rot_deg=15.0, max_lost=5, pose_kwargs=None, gyro=None):
         self.extractor = extractor or FeatureExtractor()
@@ -82,11 +82,17 @@ class Tracker:
         # seen: map point of each feature, -1 = none (from _track)
         z = depth_at(frame.depth, feats.keypoints)
         valid = z > 0
-        points = back_project(undistort(feats.keypoints, frame.K, frame.dist), z, frame.K)
+        px = undistort(feats.keypoints, frame.K, frame.dist)
+        points = back_project(px, z, frame.K)
 
         prev_id = self.kf_id
         self.kf_id += 1
         ids = self._update_map(points, valid, feats.descriptors, T_odom_frame, seen, gap)
+        self.map.add_keyframe(T_odom_frame, ids, px, np.where(valid, z, 0.0))
+        self.map.adjust(frame.K)        # moves the last keyframes and their points
+        T_odom_frame, ids = self.map.kfs[-1]["T"].copy(), self.map.kfs[-1]["ids"]
+        if len(self.map.kfs) > 1:
+            T_prev_kf = np.linalg.inv(self.map.kfs[-2]["T"]) @ T_odom_frame
         in_map = np.zeros_like(points)
         in_map[ids >= 0] = (self.map.X[ids[ids >= 0]] - T_odom_frame[:3, 3]) @ T_odom_frame[:3, :3]
         self.kf = dict(frame=frame, feats=feats, points=in_map, valid=ids >= 0, ids=ids)
@@ -223,4 +229,5 @@ class Tracker:
             angle = np.degrees(np.linalg.norm(cv2.Rodrigues(T_kf_cur[:3, :3])[0]))
             if len(res.inliers) < self.kf_min_inliers or trans > self.kf_max_trans or angle > self.kf_max_rot_deg:
                 kf = self._set_keyframe(frame, feats, self.T_odom_cur.copy(), T_kf_cur, len(res.inliers), seen)
+                self.T_odom_cur = self.T_odom_kf.copy()     # as bundle adjustment left it
         return TrackResult(True, self.T_odom_cur.copy(), "", len(m), len(res.inliers), kf)

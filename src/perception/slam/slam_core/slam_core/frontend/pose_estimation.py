@@ -75,7 +75,7 @@ def estimate_pose(X, pts, K, image_size, *, reproj_px=2.0, iters=200,
     return PoseResult(T, inl, reason == "", reason, ratio)
 
 
-BF = 40.0    # turns depth into a stereo-like disparity in px, whose noise is about the same at any depth
+BF = 120.0    # turns depth into a stereo-like disparity in px, whose noise is about the same at any depth
 HUBER = 2.45  # residuals above this (px) count less and less: about 5% of the good ones
 
 
