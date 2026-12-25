@@ -27,6 +27,22 @@ def grid_select(kps, scores, h, w, cell=40, per_cell=6):
     return order[np.sort(by_cell[rank < per_cell])]
 
 
+class TracedNet(torch.nn.Module):
+    """XFeat's network, traced once per input shape: the same GPU kernels without the Python overhead between them.
+        Not frozen on purpose: freezing merges layers, which changes the output slightly
+    """
+
+    def __init__(self, net):
+        super().__init__()
+        self.net = net
+        self.traced = {}
+
+    def forward(self, x):
+        if x.shape not in self.traced:
+            self.traced[x.shape] = torch.jit.trace(self.net, x, check_trace=False)
+        return self.traced[x.shape](x)
+
+
 class FeatureExtractor:
     """ XFeat, then a score filter and grid selection. 
         extract() takes a uint8 image and returns the features
@@ -44,6 +60,9 @@ class FeatureExtractor:
         self.model = torch.hub.load(
             "verlab/accelerated_features", "XFeat", pretrained=True, top_k=top_k
         ).to(self.device)
+        if self.device == "cuda":
+            torch.jit.set_fusion_strategy([])   # fused kernels round differently
+            self.model.net = TracedNet(self.model.net)
         self.last_ms = 0.0
         self.last_post_ms = 0.0
 
