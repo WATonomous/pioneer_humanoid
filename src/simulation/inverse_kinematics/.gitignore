@@ -1,0 +1,6 @@
+# trained models, observation stats and training logs: keep local, never commit
+runs/
+*_vecnorm.pkl
+# the final model (and its observation scaling) is kept in git
+!model/
+!model/*_vecnorm.pkl

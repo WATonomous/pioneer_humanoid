@@ -1,0 +1,32 @@
+{
+ "args": {
+  "name": "Ccap1",
+  "envs": 7,
+  "steps": 40000000,
+  "seed": 0,
+  "paper_beta": false,
+  "clip_action": false,
+  "lr": 0.0003,
+  "n_steps": 1024,
+  "batch_size": 2048,
+  "epochs": 5,
+  "resume": "pc_runs\\Ccap0\\model_raw",
+  "max_ref_speed": 1.57,
+  "std_init": 0.4,
+  "ent_coef": 0.0,
+  "target_kl": 0.02,
+  "ema_half_life_steps": 3000000.0,
+  "eval_every": 3000000,
+  "eval_episodes": 50
+ },
+ "env": {
+  "obs_noise": 0.01,
+  "resample_goals": true,
+  "max_steps": 360,
+  "near_goal_prob": 0.5,
+  "edge_goal_prob": 0.25,
+  "hard_start_prob": 0.25,
+  "clip_action": false,
+  "max_ref_speed": 1.57
+ }
+}
