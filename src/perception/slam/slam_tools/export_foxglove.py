@@ -9,6 +9,8 @@
 # --map-every keyframes. Open the .mcap in Foxglove; in the 3D panel set the display frame to "world".
 # usage: PYTHONPATH=slam_core:prototype python slam_tools/export_foxglove.py <bag> <out.mcap> --traj slam.txt
 #        --loops loops.txt [--rgbd --start-sec 100 --max-depth 20] [--max-frames N]
+#        [--imu imu.txt --t-color-imu T.txt] [--keyframes keyframes.txt]
+# This runs the tracker again, so give it the same options (gyro too) as the run_offline.py run the loops came from.
 import argparse
 from types import SimpleNamespace as NS
 
@@ -17,6 +19,8 @@ import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 
 from map import depth_to_points, transform, voxel_downsample
+from slam_core.backend.imu_fusion.imu import read_imu
+from slam_core.frontend.gyro import GyroPredictor
 from slam_core.frontend.tracker import Tracker
 from slam_core.io.rgbd_bag import Ros2RgbdUnalignedDataset
 from slam_core.io.ros2bag import Ros2BagDataset
@@ -48,11 +52,21 @@ def main():
     p.add_argument("--image-every", type=int, default=3, help="log the camera (and update the path) every N frames")
     p.add_argument("--map-every", type=int, default=20, help="add a keyframe's depth to the 3D map every N keyframes")
     p.add_argument("--voxel", type=float, default=0.2, help="3D map voxel size (m)")
+    p.add_argument("--imu", help="imu.txt: use the gyro, as in run_offline.py")
+    p.add_argument("--t-color-imu", help="4x4 text file, needed by --imu")
+    p.add_argument("--keyframes", help="keyframes.txt of the run: stop as soon as this run's keyframes differ from it")
     a = p.parse_args()
+    if bool(a.imu) != bool(a.t_color_imu):
+        p.error("--imu and --t-color-imu go together")
 
     ds = (Ros2RgbdUnalignedDataset(a.bag, start_sec=a.start_sec, max_depth=a.max_depth) if a.rgbd
           else Ros2BagDataset(a.bag))
-    tr = Tracker()
+    gyro = None
+    if a.imu:
+        stamp, rate, _ = read_imu(a.imu)
+        gyro = GyroPredictor(stamp, rate, np.loadtxt(a.t_color_imu)[:3, :3])
+    kf_stamps = np.loadtxt(a.keyframes, comments="#", ndmin=2)[:, 2] if a.keyframes else None
+    tr = Tracker(gyro=gyro)
     viz = FoxgloveViz(server=False, mcap=a.out, cloud_every=10 ** 9, map_voxel=a.voxel)   # no per-frame cloud
     m, fg = viz.m, viz.fg
 
@@ -90,6 +104,10 @@ def main():
                 align = r.T_odom_cur @ np.linalg.inv(T_traj[k])
 
         if r.keyframe is not None:
+            n = r.keyframe.id
+            if kf_stamps is not None and (n >= len(kf_stamps) or abs(kf_stamps[n] - f.stamp) > 1e-3):
+                raise SystemExit(f"keyframe {n} differs from {a.keyframes}: the loops would land on the wrong keyframes. "
+                                 "Use the same options and machine as that run")
             kf = NS(T_odom_kf=r.T_odom_cur.copy(), tracking_gap=lost_since_kf > 0)
             vo.keyframes.append(kf)                       # list index == keyframe id, as viz.py's loop lines need
             new_loops = loops_by_new.get(r.keyframe.id, [])
