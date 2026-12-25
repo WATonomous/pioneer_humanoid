@@ -4,7 +4,7 @@ from typing import Optional
 import cv2
 import numpy as np
 from slam_core.types.keyframe import Keyframe
-from .features import FeatureExtractor
+from .features import FeatureExtractor, Features
 from .local_map import LocalMap
 from .matching import Matcher
 from .pose_estimation import estimate_pose, refine_pose_rgbd
@@ -143,6 +143,9 @@ class Tracker:
         if not frame.has_depth:
             raise ValueError("Tracker needs depth (RGB-D input)")
         feats = self.extractor.extract(frame.image)
+        if frame.mask is not None:      # drop features on the robot itself
+            keep = depth_at(frame.mask, feats.keypoints)
+            feats = Features(feats.keypoints[keep], feats.scores[keep], feats.descriptors[keep])
         size = (frame.width, frame.height)
 
         # first frame: becomes keyframe 0 and defines the odom origin
