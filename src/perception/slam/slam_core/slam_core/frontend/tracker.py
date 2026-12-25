@@ -7,8 +7,9 @@ from slam_core.types.keyframe import Keyframe
 from .features import FeatureExtractor, Features
 from .local_map import LocalMap
 from .matching import Matcher
-from .pose_estimation import estimate_pose, refine_pose_rgbd
+from .pose_estimation import estimate_pose, estimate_translation, refine_pose_rgbd
 
+MAX_GYRO_ERR_DEG = 3.0   # a pose whose rotation is further than this from the gyro's is a wrong pose
 MAX_POINT_ERR_PX = 3.5   # a map point further than this from where it was seen is a wrong match
 
 
@@ -53,7 +54,7 @@ class Tracker:
     # Visual odometry: match every frame to the current keyframe, then refine its pose on the local map: the points of the
     # last keyframes, plus the frame's own depth
     def __init__(self, extractor=None, *, kf_min_inliers=100, kf_max_trans=0.15,
-                 kf_max_rot_deg=15.0, max_lost=5, pose_kwargs=None):
+                 kf_max_rot_deg=15.0, max_lost=5, pose_kwargs=None, gyro=None):
         self.extractor = extractor or FeatureExtractor()
         self.matcher = Matcher(self.extractor)
         self.kf_min_inliers = kf_min_inliers  # fewer inliers than this -> new keyframe
@@ -67,6 +68,10 @@ class Tracker:
         self.T_odom_cur = np.eye(4)
         self.n_lost = 0
         self.map = LocalMap()
+        self.gyro = gyro        # GyroPredictor, optional: rotation between frames
+        self.stamp = None       # of the last frame, tracked or not
+        self.R_pred = None      # camera rotation in odom that the gyro predicts for this frame
+        self.n_gyro = 0         # frames whose rotation came from the gyro
         self.last = None  # (frame, features, T_odom, n_inliers, map point of each feature) of the last tracked frame
         self.vel = np.eye(4)
         loose_min_ratio = 0.15
@@ -112,7 +117,7 @@ class Tracker:
         ids[new] = self.map.add(X[new], z[new], desc[new], self.kf_id)
         return ids
 
-    def _track(self, feats, frame, size, min_ratio=None):
+    def _track(self, feats, frame, size, min_ratio=None, use_gyro=False):
         # match against the current keyframe and estimate the pose, then refine it with the rest of the local map
         m = self.matcher.match(self.kf["feats"], feats, size)
         keep = self.kf["valid"][m.idx_a]
@@ -122,6 +127,16 @@ class Tracker:
         if min_ratio is not None:
             kwargs["min_ratio"] = min_ratio
         res = estimate_pose(self.kf["points"][a], px[b], frame.K, size, **kwargs)
+        if self.R_pred is not None:
+            R_cur_kf = self.R_pred.T @ self.T_odom_kf[:3, :3]
+            if res.ok:
+                off = np.degrees(np.linalg.norm(cv2.Rodrigues(R_cur_kf @ res.T[:3, :3].T)[0]))
+                if off > MAX_GYRO_ERR_DEG * (1 + self.n_lost):
+                    res.ok, res.reason = False, "rotation disagrees with the gyro"
+            if not res.ok and use_gyro:
+                z = depth_at(frame.depth, feats.keypoints[b])
+                res = estimate_translation(self.kf["points"][a], px[b], z, frame.K, R_cur_kf)
+                self.n_gyro += res.ok
         seen = np.full(len(px), -1)     # map point of each feature
         if res.ok:
             z = depth_at(frame.depth, feats.keypoints)
@@ -148,6 +163,13 @@ class Tracker:
             feats = Features(feats.keypoints[keep], feats.scores[keep], feats.descriptors[keep])
         size = (frame.width, frame.height)
 
+        # how far the camera turned since the last frame, from the gyro
+        turn, dt = None, 0.0
+        if self.gyro is not None and self.stamp is not None:
+            turn, dt = self.gyro.between(self.stamp, frame.stamp), frame.stamp - self.stamp
+        self.stamp = frame.stamp
+        self.R_pred = None if turn is None else self.T_odom_cur[:3, :3] @ turn
+
         # first frame: becomes keyframe 0 and defines the odom origin
         if self.kf is None:
             kf = self._set_keyframe(frame, feats, np.eye(4), np.eye(4), len(feats.keypoints))
@@ -164,13 +186,15 @@ class Tracker:
             promoted = self._set_keyframe(lf, lfeats, T_odom_last, T_prev_kf, n_last, seen_last)
             m, res, seen = self._track(feats, frame, size)
 
-        # still failing: accept a rougher pose than coast blind
+        # still failing: accept a rougher pose than coast blind (with a gyro: take its rotation, find only the translation)
         if not res.ok:
-            m, res, seen = self._track(feats, frame, size, min_ratio=self.loose_min_ratio)
+            m, res, seen = self._track(feats, frame, size, min_ratio=self.loose_min_ratio, use_gyro=True)
 
         # still failing: publish nothing; after max_lost in a row, restart from here
         if not res.ok:
             self.T_odom_cur = self.T_odom_cur @ self.vel  # keep moving like the last frame
+            if turn is not None:
+                self.T_odom_cur[:3, :3] = self.R_pred     # but turn like the gyro says
             self.n_lost += 1
             kf = promoted
             if kf is None and self.n_lost >= self.max_lost:
@@ -188,6 +212,8 @@ class Tracker:
         self.T_odom_cur = self.T_odom_kf @ T_kf_cur
         if not was_lost:  # only learn the velocity from two real poses in a row
             self.vel = np.linalg.inv(T_prev) @ self.T_odom_cur
+            if turn is not None and len(res.inliers) >= self.kf_min_inliers:
+                self.gyro.learn(turn, self.vel[:3, :3], dt)
         self.last = (frame, feats, self.T_odom_cur.copy(), len(res.inliers), seen)
 
         # new keyframe if tracking is weakening or we've moved far (skip if we just promoted one)

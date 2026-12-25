@@ -113,3 +113,27 @@ def refine_pose_rgbd(X, px, z, K, T, iters=8):
         if np.linalg.norm(step) < 1e-6:
             break
     return T, residuals(T)[3]
+
+
+# Camera translation when its rotation is already known (from the gyro). X: reference points, R: reference -> camera.
+# Every match with depth gives the translation by itself, so far fewer good matches are enough than for a full PnP
+def estimate_translation(X, px, z, K, R, *, reproj_px=4.0, min_inliers=10, max_trans_m=0.3):
+    fail = PoseResult(np.eye(4), np.empty(0, int), False, "too few matches for the gyro fallback")
+    has = np.flatnonzero(z > 0)
+    if len(has) < min_inliers:
+        return fail
+    seen = np.stack([(px[has, 0] - K[0, 2]) * z[has] / K[0, 0], (px[has, 1] - K[1, 2]) * z[has] / K[1, 1], z[has]], 1)
+    Xr = X @ R.T
+    ts = seen - Xr[has]                                                  # one candidate per match
+    P = Xr[None] + ts[:, None]
+    uv = P[..., :2] / np.maximum(P[..., 2:], 1e-3) * [K[0, 0], K[1, 1]] + [K[0, 2], K[1, 2]]
+    good = np.linalg.norm(uv - px[None], axis=2) < reproj_px
+    good[:, has] &= np.abs(P[:, has, 2] - z[has]) < 0.05 * z[has]
+    best = good[np.argmax(good.sum(1))]
+    if best.sum() < min_inliers:
+        return fail
+    T = np.eye(4)
+    T[:3, :3] = R
+    T[:3, 3] = np.median(ts[best[has]], axis=0) if best[has].any() else ts[np.argmax(good.sum(1))]
+    ok = np.linalg.norm(T[:3, 3]) <= max_trans_m
+    return PoseResult(T, np.flatnonzero(best), ok, "" if ok else "gyro fallback: jump", best.mean())

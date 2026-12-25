@@ -5,6 +5,8 @@ import time
 import numpy as np
 import cv2
 import os
+from slam_core.backend.imu_fusion.imu import read_imu
+from slam_core.frontend.gyro import GyroPredictor
 from slam_core.frontend.tracker import Tracker
 from slam_core.io.ros2bag import Ros2BagDataset
 from slam_core.io.tum import TUMDataset
@@ -43,7 +45,11 @@ def main():
     p.add_argument("--max-depth", type=float, default=20.0, help="ignore depth beyond this (m, rgbd bags)")
     p.add_argument("--loops", action="store_true", help="loop closure; writes loops.txt to --run-dir")
     p.add_argument("--start-sec", type=float, default=0.0, help="skip this many seconds at the start (rgbd bags)")
+    p.add_argument("--imu", help="imu.txt (stamp gx gy gz ax ay az): predict rotation between frames with the gyro")
+    p.add_argument("--t-color-imu", help="4x4 text file from make_t_color_imu.py, needed by --imu")
     args = p.parse_args()
+    if bool(args.imu) != bool(args.t_color_imu):
+        p.error("--imu and --t-color-imu go together")
 
     if args.rgbd:
         ds = Ros2RgbdUnalignedDataset(args.sequence, start_sec=args.start_sec, max_depth=args.max_depth)
@@ -53,7 +59,11 @@ def main():
         ds = Ros2BagDataset(args.sequence)
     else:
         ds = TUMDataset(args.sequence)
-    tr = Tracker(extractor=FeatureExtractor(cell=args.cell), kf_min_inliers=args.kf_min_inliers)
+    gyro = None
+    if args.imu:
+        stamp, rate, _ = read_imu(args.imu)
+        gyro = GyroPredictor(stamp, rate, np.loadtxt(args.t_color_imu)[:3, :3])
+    tr = Tracker(extractor=FeatureExtractor(cell=args.cell), kf_min_inliers=args.kf_min_inliers, gyro=gyro)
     n = n_ok = n_kf = 0
     run = None
     if args.run_dir:
@@ -121,6 +131,9 @@ def main():
         print(f"{len(lc.loops())} loops ({lc.n_verified} candidates verified) -> {args.run_dir}/loops.txt")
     dt = time.perf_counter() - t0
     print(f"\n{n_ok}/{n} frames tracked, {n_kf} keyframes, {n / dt:.1f} fps -> {args.out}")
+
+    if gyro is not None:
+        print(f"rotation taken from the gyro on {tr.n_gyro} frames, bias {np.round(gyro.bias, 4)} rad/s")
 
     # 5. loop error: how far the end pose is from the start (keyframe 0 = the odom origin)
     T_end = tr.T_odom_cur
