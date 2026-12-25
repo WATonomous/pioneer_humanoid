@@ -3,7 +3,8 @@
 # When the tracker reaches a loop whose two keyframes are more than --snap-gap metres apart in raw VO (the car is
 # back somewhere it has been, but VO thinks it is far away), the whole map is rebuilt at the loop-closed poses from
 # --traj, the corrected path appears in green, and from then on the camera and new map parts use the corrected poses.
-# The blue raw VO path and the yellow loop lines stay, as the "before".
+# After the snap the raw VO path fades to thin grey, and the keyframe cubes and loop lines (drawn at raw poses) go away.
+# Note: Foxglove draws its own yellow line from odom to camera. That is the transform, not a loop closure.
 # Throttled so a long drive stays a downloadable size: camera every --image-every frames, map every
 # --map-every keyframes. Open the .mcap in Foxglove; in the 3D panel set the display frame to "world".
 # usage: PYTHONPATH=slam_core:prototype python slam_tools/export_foxglove.py <bag> <out.mcap> --traj slam.txt
@@ -74,7 +75,7 @@ def main():
         return align @ T_traj[k], k
 
     vo = NS(keyframes=[], refs=[], loops=[])
-    align, snapped, snap_stamp, snap_kf = None, False, None, None
+    align, snapped, snap_stamp, snap_kf, republish = None, False, None, None, False
     lost_since_kf = 0
     for i, f in enumerate(ds):
         if a.max_frames and i >= a.max_frames:
@@ -111,7 +112,9 @@ def main():
                     pts.append(transform(ref.kf.T_odom_kf, pp))
                     val.append(vv)
                 viz.map_pts, viz.map_val = voxel_downsample(np.concatenate(pts), np.concatenate(val), a.voxel)
-                viz.n_kf = -1                             # makes viz republish the keyframes and the rebuilt map
+                viz.path_style = (1, (0.5, 0.5, 0.5, 0.4))
+                viz.show_keyframes = False
+                republish = True                          # the rebuilt map goes out with this frame
                 print(f"snap at keyframe {r.keyframe.id}: raw VO had the loop {max(gaps):.1f} m apart; "
                       f"map rebuilt from {len(vo.refs)} keyframes")
 
@@ -119,7 +122,7 @@ def main():
             continue
         pose = r.T_odom_cur
         state = "ok" if r.ok else "lost"
-        if snapped:                                       # camera on the corrected path; blue raw path stops growing
+        if snapped:                                       # camera on the corrected path; raw path stops growing
             pose, k = corrected(f.stamp)
             state = "corrected"
             log_path(m, fg, (align @ T_traj[:k + 1:3])[:, :3, 3], f.stamp)
@@ -131,7 +134,8 @@ def main():
         if snapped and f.stamp - snap_stamp < 4.0:
             cv2.putText(vis, "LOOP CLOSED - MAP CORRECTED", (20, 95), cv2.FONT_HERSHEY_SIMPLEX, 1.0,
                         (0, 215, 255), 3)
-        if viz.n_kf == -1 and vo.refs:                    # viz only adds vo.refs[-1]; skip re-adding it after a rebuild
+        if republish:                                     # the rebuild already has vo.refs[-1], so stop viz re-adding it
+            republish = False
             viz.n_kf = len(vo.refs) - 1
             viz._keyframes(m.Timestamp.from_epoch_secs(f.stamp), vo, int(f.stamp * 1e9))
             viz._publish_map(m.Timestamp.from_epoch_secs(f.stamp), int(f.stamp * 1e9))

@@ -40,10 +40,23 @@ draws both paths on the map: the VO keeps following the corridors and closes a l
 ## Loop closure (`run_offline.py --loops`)
 
 The tracker's keyframes go through `slam_core.loop_closure` (bag-of-words place recognition, PnP verification,
-odometry gate, confirmation, consistency) via `slam_tools/loops_online.py`. On this run it found 26 loops; 23 are
-long-range revisits (more than 300 keyframes apart), from the end of the drive back to the start, with 32-106 inliers.
+odometry gate, confirmation, consistency) via `slam_tools/loops_online.py`. The backend uses only the long-range loops
+(more than 300 keyframes apart). Two full runs on different GPUs, same code and settings:
 
-Effect, measured as the distance between the two keyframes of each loop (the loop's own PnP says how far apart they
+| | Run 1 (H100) | Run 2 (L4, used for the demo) |
+|---|---|---|
+| Frames tracked | 10,792/10,881 | 10,779/10,881 |
+| Keyframes | 3856 | 3836 |
+| Long-range loops | 23 | 21 (backend kept all) |
+| First loop back to the start | 3333 -> 148 | 3325 -> 155 |
+| Raw VO gap at that loop | 38.2 m | 38.2 m |
+| ATE 0-180 s, raw VO -> with loops | 2.20 -> 2.57 m | 1.89 -> 2.57 m |
+| Speed with loop search | 3.8 fps | 4.7 fps |
+
+Results are close but not identical between machines, so `loops.txt` keyframe ids may not match a tracker run on another
+machine. `export_foxglove.py` reruns the tracker: check that its keyframe count matches the run the loops came from.
+
+Effect in run 1, as the distance between the two keyframes of each loop (the loop's own PnP says how far apart they
 really are):
 
 | Revisit (keyframes) | Loop measurement | Raw VO | **VO + loops** |
@@ -53,15 +66,23 @@ really are):
 | 3374 -> 193 | 0.20 m | 47.1 m | **0.17 m** |
 | 3062 -> 1744 (mid-run) | 0.51 m | 5.4 m | **0.50 m** |
 
-After ~400 m of driving, raw VO puts the car 38-47 m away from a place it is passing again; loop closure removes that.
-The 0-180 s ATE gets slightly worse (2.20 -> 2.57 m) as the correction is spread over the whole trajectory, and the
-LiDAR ground truth fails after ~180 s, exactly where the loops act, so it can't score the improvement.
+This shows the loops are applied, not that the whole path is accurate: the optimizer is fitting these measurements.
 
-Notes:
+Known limits:
+- **ATE over 0-180 s gets worse with loops**, in both runs: the correction is spread over the whole trajectory, so it
+  bends the early part that was fine. The ground truth fails after ~180 s, where the loops act, so ATE can't score the
+  rest. Next step: let the correction go mostly where tracking was weak.
 - `LoopParams.min_hops = 20` was tuned on TUM, where keyframes are sparse. Here keyframes are ~3 frames apart, so it
-  also accepts "loops" to ~2 s ago (3 of 26). Harmless, but the backend run above uses only loops > 300 keyframes apart.
-  Raising min_hops / min_path for dense keyframing is the clean fix.
-- Loop search slows the run to ~3.8 fps (H100); fine offline, needs work for live use.
+  also accepts "loops" to ~2 s ago (3 of 26 in run 1). Raising min_hops / min_path is the clean fix.
+- Loop search is fine offline but too slow for live use.
 
-Demo: `slam_tools/make_map_video.py` (camera + trajectory on the LiDAR map, loop closures flash) and
-`slam_tools/export_foxglove.py` (3D map, raw VO vs loop-closed trajectory, loop lines).
+## Demo
+
+    R=<run dir>     # from run_offline.py --loops --run-dir; slam_long.txt = backend output with the long-range loops
+    PYTHONPATH=slam_core:prototype python slam_tools/export_foxglove.py $B micro.mcap --rgbd --start-sec 100 \
+        --traj $R/slam_long.txt --loops $R/loops_long.txt
+    PYTHONPATH=slam_core python slam_tools/make_map_video.py $B $R/slam_long.txt gt_clean.txt micro_demo.mp4 \
+        --run-dir <folder with keyframes.txt and loops_long.txt as loops.txt> --start-sec 100
+
+- `export_foxglove.py`: the 3D map builds at raw VO poses, then snaps to the loop-closed poses at the first big loop.
+- `make_map_video.py`: camera next to the final (loop-closed) path on the LiDAR map, aligned on the first 180 s.

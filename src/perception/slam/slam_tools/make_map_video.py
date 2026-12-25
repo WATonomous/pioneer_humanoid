@@ -43,7 +43,8 @@ def main():
     p.add_argument("out")
     p.add_argument("--run-dir", help="folder with keyframes.txt + loops.txt, to show loop closures")
     p.add_argument("--start-sec", type=float, default=100.0)
-    p.add_argument("--align-sec", type=float, default=60.0)
+    p.add_argument("--align-sec", type=float, default=180.0,
+                   help="fit the path to the map on this many seconds (the ground truth is only good to ~180 s)")
     p.add_argument("--stride", type=int, default=2, help="use every Nth camera frame (2 = 2x speed at 30 fps)")
     a = p.parse_args()
 
