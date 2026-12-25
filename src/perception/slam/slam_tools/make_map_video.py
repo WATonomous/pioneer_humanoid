@@ -77,9 +77,12 @@ def main():
     s = H_OUT / crop.shape[0]
     panel0 = cv2.resize(crop, (int(crop.shape[1] * s), H_OUT), interpolation=cv2.INTER_AREA)
     pts = ((px - [x0, y0]) * s).astype(np.int32)
-    to_px = lambda xy: (((np.array([(xy[0] - ox) / res, H - 1 - (xy[1] - oy) / res]) - [x0, y0]) * s).astype(int))
+
+    def to_px(xy):                                                          # map metres -> panel pixel
+        return ((np.array([(xy[0] - ox) / res, H - 1 - (xy[1] - oy) / res]) - [x0, y0]) * s).astype(int)
+
     loops = [(st, tuple(to_px(n)), tuple(to_px(o))) for st, n, o in loops]
-    cv2.putText(panel0, "trajectory on the LiDAR floor map", (12, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 255), 2)
+    cv2.putText(panel0, "LiDAR floor map", (12, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
     m10 = int(10 / res * s)                                               # 10 m scale bar
     cv2.line(panel0, (15, H_OUT - 18), (15 + m10, H_OUT - 18), (255, 255, 255), 3)
     cv2.putText(panel0, "10 m", (22 + m10, H_OUT - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2)
@@ -118,6 +121,7 @@ def main():
             for ls, pn, po in loops:
                 if ls <= st:
                     cv2.line(panel, pn, po, (0, 215, 255), 2, cv2.LINE_AA)
+                    cv2.circle(panel, pn, 7, (0, 215, 255), 2, cv2.LINE_AA)
                     if st - ls < 1.5:
                         cv2.putText(panel, "LOOP CLOSED", (12, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 215, 255), 2)
             jj = min(j, len(pts) - 1)

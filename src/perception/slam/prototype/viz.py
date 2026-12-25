@@ -114,11 +114,15 @@ class FoxgloveViz:
     # This map is never corrected by loops; map.py's reveal MCAP shows the corrected one
     def _add_to_map(self, stamp, ref, K, t_ns):
         from map import depth_to_points, transform, voxel_downsample
-        m = self.m
         pts, val = depth_to_points(ref.depth, ref.image, K, step=4)
         pts = transform(ref.kf.T_odom_kf, pts)
         self.map_pts, self.map_val = voxel_downsample(np.concatenate([self.map_pts, pts]),
                                                       np.concatenate([self.map_val, val]), self.map_voxel)
+        self._publish_map(stamp, t_ns)
+
+    # Publishes the whole live map (map_pts with their brightness) as one point cloud
+    def _publish_map(self, stamp, t_ns):
+        m = self.m
         F = m.PackedElementFieldNumericType.Float32
         fields = [m.PackedElementField(name=n, offset=4 * i, type=F) for i, n in enumerate(("x", "y", "z", "intensity"))]
         data = np.column_stack([self.map_pts, self.map_val]).astype(np.float32).tobytes()
