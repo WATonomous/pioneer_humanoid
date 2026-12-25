@@ -5,6 +5,8 @@ import numpy as np
 import time
 import torch
 
+from slam_core.threads import limit_cpu_threads
+
 
 @dataclass
 class Features:
@@ -37,6 +39,7 @@ class FeatureExtractor:
     """
 
     def __init__(self, top_k=4000, min_score=0.01, cell=40, per_cell=6, device=None):
+        limit_cpu_threads()
         self.top_k = top_k
         self.min_score = min_score
         self.cell = cell

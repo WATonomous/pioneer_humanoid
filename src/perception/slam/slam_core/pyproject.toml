@@ -7,7 +7,7 @@ name = "slam_core"
 version = "0.0.0"
 description = "ROS-free SLAM library for the WATonomous humanoid"
 requires-python = ">=3.10"
-dependencies = ["numpy", "pyyaml"]
+dependencies = ["numpy", "pyyaml", "threadpoolctl"]
 
 [project.optional-dependencies]
 realsense = ["pyrealsense2"]
