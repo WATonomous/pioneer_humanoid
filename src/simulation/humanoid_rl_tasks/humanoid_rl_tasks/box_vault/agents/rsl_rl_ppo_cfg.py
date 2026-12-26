@@ -46,3 +46,9 @@ class BoxTrackPPORunnerCfg(GetupTrackPPORunnerCfg):
     max_iterations = 8000
     save_interval = 250
     experiment_name = "pioneer_box_track"
+
+
+@configclass
+class BoxFreePPORunnerCfg(BoxTrackPPORunnerCfg):
+    """The same climb, loosened from the reference."""
+    experiment_name = "pioneer_box_free"
