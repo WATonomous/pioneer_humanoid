@@ -271,10 +271,18 @@ class MotionCommand(CommandTerm):
         seg = torch.randint(0, len(self.lib.seg_start), (len(env_ids),), device=self.device)
         if self.cfg.segment_per_env:         # evaluation: env i always plays segment i
             seg = env_ids % len(self.lib.seg_start)
+        if self.cfg.play_clip >= 0:
+            seg = torch.full_like(seg, self.cfg.play_clip)
         s, e = self.lib.seg_start[seg], self.lib.seg_end[seg]
-        f = s + (self.init_phase[seg] * (e - s).float()).long()
+        phase = self.init_phase[seg]
+        if self.cfg.random_start:         # anywhere along the clip, some from its start
+            phase = torch.rand_like(phase) * phase
+            phase[torch.rand_like(phase) < self.cfg.start_fraction] = 0.0
+        f = s + (phase * (e - s).float()).long()
         self.segment[env_ids], self.frame[env_ids], self.start_frame[env_ids] = seg, f, f.clone()
-        self.anchor[env_ids, :2] = self._env.scene.env_origins[env_ids, :2] - self.lib.root_pos[f, :2]
+        self.anchor[env_ids, :2] = self._env.scene.env_origins[env_ids, :2]
+        if not self.cfg.fixed_anchor:
+            self.anchor[env_ids, :2] -= self.lib.root_pos[f, :2]
         # the robot onto the reference (with the paper's reset noise)
         root = torch.cat([self.ref_root_pos[env_ids], self.ref_root_quat[env_ids], self.ref_root_lin_vel[env_ids],
                           self.ref_root_ang_vel[env_ids]], -1)
@@ -323,7 +331,11 @@ class MotionCommandCfg(CommandTermCfg):
     odom_drift_z: float = 0.05
     initial_phase: float = 0.9
     segment_per_env: bool = False
+    play_clip: int = -1                   # >= 0: every episode plays this segment
     completion_phase: float = 0.99
+    random_start: bool = False            # start uniformly in [0, the segment's start phase] instead of at it
+    start_fraction: float = 0.2           # with random_start: the share of episodes started at the clip's start
+    fixed_anchor: bool = False            # the clip's coordinates are the env's (a scene with obstacles)
     phase_step: float = 0.05
     max_initial_phase: float = 0.99
     reset_joint_noise: float = 0.2
