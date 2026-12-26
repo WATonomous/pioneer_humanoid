@@ -52,3 +52,9 @@ class BoxTrackPPORunnerCfg(GetupTrackPPORunnerCfg):
 class BoxFreePPORunnerCfg(BoxTrackPPORunnerCfg):
     """The same climb, loosened from the reference."""
     experiment_name = "pioneer_box_free"
+
+
+@configclass
+class BoxRandomPPORunnerCfg(BoxTrackPPORunnerCfg):
+    """Random start positions and box depths."""
+    experiment_name = "pioneer_box_random"
