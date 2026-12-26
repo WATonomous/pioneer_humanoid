@@ -1,4 +1,4 @@
-"""Success rate of a LeRobot policy checkpoint on a MuJoCo scene (humanoid_mujoco_scenes), left arm.
+"""Success rate of a Pioneer LeRobot policy checkpoint on a MuJoCo scene.
 
     python -m humanoid_robot_learning.sim.evaluate --scene peg_insert --policy <run>/checkpoints/last/pretrained_model
 
@@ -9,7 +9,7 @@ gripper command, held for one frame (1 / ``--fps``); cameras are rendered at the
 The policy's sampling noise is seeded from the same seed (``SeededNoise``): rerunning an episode draws the same noise,
 so two runs of the same layouts (another checkpoint, inference setting or runtime) can be compared episode by episode.
 
-Robot: pioneer_bimanual_arm_8dof's left arm (7 joints + gripper, pioneer_8dof_dataset_schema.yaml).
+Each selected arm uses seven joints plus gripper, in pioneer_8dof_dataset_schema.yaml order.
 """
 from __future__ import annotations
 
@@ -20,21 +20,26 @@ from pathlib import Path
 
 import mujoco
 import numpy as np
+from humanoid_robot_learning.recording.schema import ARM_SETS
 
 # leader_mapping.py: the teleop's control period (scene step hooks run at this rate).
 CONTROL_DT = 0.01
 HOLD_S = 0.4    # success must last this long (a peg that drops in and bounces out is not inserted)
-ACTION_DIM = 8  # the left arm's action: 7 joint targets + the gripper command
+ACTION_DIM = 8  # per arm: seven joint targets and one gripper command
 
 
 class SceneEnv:
-    def __init__(self, scene: str, cameras: dict[str, tuple[int, int]]):
+    def __init__(self, scene: str, cameras: dict[str, tuple[int, int]], *, arms: str = "left"):
         from humanoid_mujoco_scenes import make_model, scene_progress, scene_reset, scene_step, scene_success
-        from pioneer_humanoid.arm_8dof_params import (LEFT_ARM_JOINTS, LEFT_GRIPPER_CLOSED, LEFT_GRIPPER_JOINTS,
-                                                      LEFT_GRIPPER_OPEN)
+        from pioneer_humanoid import arm_8dof_params as arm
         from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
 
-        self.set_home, self.n_arm = set_home, len(LEFT_ARM_JOINTS)
+        self.set_home = set_home
+        self.sides = ARM_SETS[arms]
+        arm_joints = [joint for side in self.sides for joint in getattr(arm, f"{side.upper()}_ARM_JOINTS")]
+        grippers = [joint for side in self.sides for joint in getattr(arm, f"{side.upper()}_GRIPPER_JOINTS")]
+        self.n_arm = len(arm_joints)
+        self.action_dim = len(self.sides) * ACTION_DIM
 
         self.success = scene_success(scene)
         if self.success is None:
@@ -42,13 +47,13 @@ class SceneEnv:
         self.randomise, self.hook, self.progress = scene_reset(scene), scene_step(scene), scene_progress(scene)
         self.model = model = make_model(scene, cameras=cameras)
         self.data = mujoco.MjData(model)
-        self.arm_acts = [model.actuator(j).id for j in LEFT_ARM_JOINTS]
-        self.arm_qpos = [model.joint(j).qposadr[0] for j in LEFT_ARM_JOINTS]
-        self.arm_lo, self.arm_hi = model.jnt_range[[model.joint(j).id for j in LEFT_ARM_JOINTS]].T
-        self.grip_acts = [model.actuator(j).id for j in LEFT_GRIPPER_JOINTS]
-        self.grip_qpos = [model.joint(j).qposadr[0] for j in LEFT_GRIPPER_JOINTS]
-        self.grip_open = np.array([LEFT_GRIPPER_OPEN[j] for j in LEFT_GRIPPER_JOINTS])
-        self.grip_closed = np.array([LEFT_GRIPPER_CLOSED[j] for j in LEFT_GRIPPER_JOINTS])
+        self.arm_acts = [model.actuator(j).id for j in arm_joints]
+        self.arm_qpos = [model.joint(j).qposadr[0] for j in arm_joints]
+        self.arm_lo, self.arm_hi = model.jnt_range[[model.joint(j).id for j in arm_joints]].T
+        self.grip_acts = [model.actuator(j).id for j in grippers]
+        self.grip_qpos = [model.joint(j).qposadr[0] for j in grippers]
+        self.grip_open = np.array([getattr(arm, f"{side.upper()}_GRIPPER_OPEN")[j] for side, j in zip(self.sides, grippers)])
+        self.grip_closed = np.array([getattr(arm, f"{side.upper()}_GRIPPER_CLOSED")[j] for side, j in zip(self.sides, grippers)])
         self.substeps = max(1, round(CONTROL_DT / model.opt.timestep))
         self.cameras = cameras
         self.renderers = {size: mujoco.Renderer(model, *size) for size in set(cameras.values())}
@@ -60,20 +65,24 @@ class SceneEnv:
             self.randomise(self.model, self.data, np.random.default_rng([seed, 0]))
         mujoco.mj_forward(self.model, self.data)
 
+    def state(self) -> np.ndarray:
+        closure = (self.data.qpos[self.grip_qpos] - self.grip_open) / (self.grip_closed - self.grip_open)
+        positions = self.data.qpos[self.arm_qpos].reshape(-1, ACTION_DIM - 1)
+        return np.column_stack((positions, np.clip(closure, 0.0, 1.0))).ravel().astype(np.float32)
+
     def observe(self) -> dict[str, np.ndarray]:
-        closure = np.mean((self.data.qpos[self.grip_qpos] - self.grip_open) / (self.grip_closed - self.grip_open))
-        obs = {"observation.state": np.append(self.data.qpos[self.arm_qpos], np.clip(closure, 0.0, 1.0)).astype(np.float32)}
+        obs = {"observation.state": self.state()}
         for name, size in self.cameras.items():
             self.renderers[size].update_scene(self.data, name)
             obs[f"observation.images.{name}"] = self.renderers[size].render()
         return obs
 
     def step(self, action: np.ndarray, control_steps: int) -> None:
-        if len(action) != self.n_arm + 1:
-            raise ValueError(f"action has {len(action)} values, expected {self.n_arm} joints + gripper")
-        n = self.n_arm
-        self.data.ctrl[self.arm_acts] = np.clip(action[:n], self.arm_lo, self.arm_hi)
-        self.data.ctrl[self.grip_acts] = self.grip_open + np.clip(action[n], 0.0, 1.0) * (self.grip_closed - self.grip_open)
+        if np.shape(action) != (self.action_dim,):
+            raise ValueError(f"expected {self.action_dim} action values ({ACTION_DIM} per arm), got shape {np.shape(action)}")
+        per_arm = np.asarray(action).reshape(-1, ACTION_DIM)
+        self.data.ctrl[self.arm_acts] = np.clip(per_arm[:, :-1].ravel(), self.arm_lo, self.arm_hi)
+        self.data.ctrl[self.grip_acts] = self.grip_open + np.clip(per_arm[:, -1], 0.0, 1.0) * (self.grip_closed - self.grip_open)
         for _ in range(control_steps):
             if self.hook is not None:
                 self.hook(self.model, self.data)
@@ -175,6 +184,34 @@ def _queued_actions(policy) -> int:
     return count() if count is not None else len(policy._action_queue)
 
 
+def predict_scene_action(scene, policy, device, pre, post, *, task=None, observation=None):
+    """Run inference while rendering π0.5's cameras only when they will be read."""
+    import torch
+
+    cfg = policy.config
+    queued_without_images = (
+        observation is None
+        and cfg.type == "pi05"
+        and not getattr(cfg, "use_visual_memory", False)
+        and not getattr(getattr(cfg, "rtc_config", None), "enabled", False)
+        and _queued_actions(policy) > 0
+    )
+    if queued_without_images:
+        if not getattr(cfg, "use_proprioceptive_memory", False):
+            with torch.inference_mode():
+                return post(policy.select_action({}))
+        # State memory still needs to see every control frame, including those inside a chunk.
+        observation = {"observation.state": scene.state()}
+
+    try:
+        from lerobot.common.control_utils import predict_action
+    except ImportError:
+        from lerobot.utils.control_utils import predict_action
+
+    obs = scene.observe() if observation is None else observation
+    return predict_action(obs, policy, device, pre, post, use_amp=False, task=task)
+
+
 def training_task(path: str) -> str | None:
     """The task text of the policy's training dataset, if it has exactly one."""
     import pandas as pd
@@ -197,13 +234,10 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 def main() -> None:
     import torch
-    try:
-        from lerobot.common.control_utils import predict_action   # lerobot >= 0.6
-    except ImportError:
-        from lerobot.utils.control_utils import predict_action
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--scene", required=True)
+    p.add_argument("--arms", choices=ARM_SETS, default="left")
     p.add_argument("--policy", required=True, help="pretrained_model directory of a LeRobot checkpoint")
     p.add_argument("--episodes", type=int, default=40)
     p.add_argument("--seed", type=int, default=1000, help="layout seed of the first episode")
@@ -212,17 +246,23 @@ def main() -> None:
     p.add_argument("--task", default=None, help="task text (default: the scene's step instruction, else the training dataset's task)")
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--video_dir", default=None, help="write an mp4 per episode (cameras side by side)")
+    p.add_argument("--render_every_step", action="store_true", help="Render and preprocess all camera frames at every step")
     args = p.parse_args()
 
+    if args.fps <= 0:
+        p.error("--fps must be positive")
     control_steps = round(1 / (args.fps * CONTROL_DT))
     if abs(control_steps * args.fps * CONTROL_DT - 1) > 1e-9:
         p.error(f"--fps {args.fps} must divide {1 / CONTROL_DT:g} Hz")
+    hold_steps = math.ceil(HOLD_S * args.fps)
+    device = torch.device(args.device)
     policy, pre, post = load_policy(args.policy, args.device)
     cameras = {key.removeprefix("observation.images."): tuple(ft.shape[1:]) for key, ft in policy.config.image_features.items()}
     action_dim = int(policy.config.output_features["action"].shape[0])
-    if action_dim != ACTION_DIM:
-        p.error(f"the policy outputs {action_dim} actions; the 8dof left arm takes {ACTION_DIM} (7 joints + gripper)")
-    env = SceneEnv(args.scene, cameras)
+    expected_dim = len(ARM_SETS[args.arms]) * ACTION_DIM
+    if action_dim != expected_dim:
+        p.error(f"the policy outputs {action_dim} actions, but --arms {args.arms} takes {expected_dim}")
+    env = SceneEnv(args.scene, cameras, arms=args.arms)
     task = args.task or training_task(args.policy)
     if task is None and env.progress is None:
         p.error("pass --task: the scene has no step instructions and the training dataset's task was not found")
@@ -235,15 +275,16 @@ def main() -> None:
         seed = args.seed + i
         env.reset(seed)
         policy.reset(seed)
-        frames, held, ok = [], 0.0, False
+        frames, held_steps, ok = [], 0, False
         for _ in range(int(args.max_s * args.fps)):
-            obs = env.observe()
+            obs = env.observe() if args.video_dir or args.render_every_step else None
             if args.video_dir:
                 frames.append(np.concatenate([obs[f"observation.images.{c}"] for c in cameras], axis=1))
-            action = predict_action(obs, policy, torch.device(args.device), pre, post, use_amp=False, task=env.instruction() or task)
+            action = predict_scene_action(env, policy, device, pre, post, task=env.instruction() or task,
+                                          observation=obs)
             env.step(action.reshape(-1).cpu().numpy(), control_steps)
-            held = held + 1 / args.fps if env.success(env.model, env.data) else 0.0
-            if held >= HOLD_S:
+            held_steps = held_steps + 1 if env.success(env.model, env.data) else 0
+            if held_steps >= hold_steps:
                 ok = True
                 break
         successes += ok
