@@ -5,6 +5,8 @@ import numpy as np
 import time
 import torch
 
+from slam_core.threads import limit_cpu_threads
+
 
 @dataclass
 class Features:
@@ -17,16 +19,28 @@ class Features:
 
 def grid_select(kps, scores, h, w, cell=40, per_cell=6):
     """Indices of the top `per_cell` keypoints (by score) in each cell x cell block."""
-    cx = (kps[:, 0] // cell).astype(int)
-    cy = (kps[:, 1] // cell).astype(int)
-    cell_id = cy * (w // cell + 1) + cx
-    keep, counts = [], {}
-    for i in np.argsort(-scores):
-        c = cell_id[i]
-        if counts.get(c, 0) < per_cell:
-            counts[c] = counts.get(c, 0) + 1
-            keep.append(i)
-    return np.array(keep, dtype=np.int64)
+    cell_id = (kps[:, 1] // cell).astype(int) * (w // cell + 1) + (kps[:, 0] // cell).astype(int)
+    order = np.argsort(-scores)                         # best first
+    by_cell = np.argsort(cell_id[order], kind="stable")  # grouped by cell, still best first inside each one
+    cells = cell_id[order][by_cell]
+    rank = np.arange(len(cells)) - np.searchsorted(cells, cells)    # 0 = best of its cell
+    return order[np.sort(by_cell[rank < per_cell])]
+
+
+class TracedNet(torch.nn.Module):
+    """XFeat's network, traced once per input shape: the same GPU kernels without the Python overhead between them.
+        Not frozen on purpose: freezing merges layers, which changes the output slightly
+    """
+
+    def __init__(self, net):
+        super().__init__()
+        self.net = net
+        self.traced = {}
+
+    def forward(self, x):
+        if x.shape not in self.traced:
+            self.traced[x.shape] = torch.jit.trace(self.net, x, check_trace=False)
+        return self.traced[x.shape](x)
 
 
 class FeatureExtractor:
@@ -37,6 +51,7 @@ class FeatureExtractor:
     """
 
     def __init__(self, top_k=4000, min_score=0.01, cell=40, per_cell=6, device=None):
+        limit_cpu_threads()
         self.top_k = top_k
         self.min_score = min_score
         self.cell = cell
@@ -45,12 +60,13 @@ class FeatureExtractor:
         self.model = torch.hub.load(
             "verlab/accelerated_features", "XFeat", pretrained=True, top_k=top_k
         ).to(self.device)
+        if self.device == "cuda":
+            torch.jit.set_fusion_strategy([])   # fused kernels round differently
+            self.model.net = TracedNet(self.model.net)
         self.last_ms = 0.0
         self.last_post_ms = 0.0
 
     def extract(self, image):
-        if image.ndim == 2:
-            image = np.stack([image] * 3, axis=-1)
         h, w = image.shape[:2]
 
         self._sync()

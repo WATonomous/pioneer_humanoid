@@ -20,6 +20,8 @@ class FoxgloveViz:
         self.n = 0
         self.path = []                   # Positions of every tracked frame, odom frame
         self.n_kf = -1
+        self.path_style = (3, (0.2, 0.6, 1.0, 1.0))   # Raw path: line thickness, RGBA (export_foxglove.py fades it)
+        self.show_keyframes = True       # Draw the keyframe cubes and loop lines
         self.map_voxel = map_voxel       # Live map resolution (map.py makes the fine one)
         self.map_pts = np.zeros((0, 3), np.float32)
         self.map_val = np.zeros(0, np.float32)
@@ -65,9 +67,10 @@ class FoxgloveViz:
         if res.state in ("ok", "recovered", "init", "reinit"):
             self.path.append(res.pose_w[:3, 3].copy())
         if len(self.path) >= 2:
+            thick, (cr, cg, cb, ca) = self.path_style
             pts = [m.Point3(x=float(p[0]), y=float(p[1]), z=float(p[2])) for p in self.path]
-            line = m.LinePrimitive(type=m.LinePrimitiveLineType.LineStrip, thickness=3, scale_invariant=True,
-                                   points=pts, color=m.Color(r=0.2, g=0.6, b=1.0, a=1.0))
+            line = m.LinePrimitive(type=m.LinePrimitiveLineType.LineStrip, thickness=thick, scale_invariant=True,
+                                   points=pts, color=m.Color(r=cr, g=cg, b=cb, a=ca))
             log("/vo/trajectory", m.SceneUpdate(entities=[m.SceneEntity(timestamp=stamp, frame_id="odom",
                                                                         id="trajectory", lines=[line])]),
                 log_time=t_ns)
@@ -92,13 +95,13 @@ class FoxgloveViz:
     # Draws every keyframe as a cube (green, or red after a tracking gap) and a yellow line for each loop
     def _keyframes(self, stamp, vo, t_ns):
         m = self.m
-        kfs = vo.keyframes
+        kfs = vo.keyframes if self.show_keyframes else []
         cubes = [m.CubePrimitive(pose=self._pose(kf.T_odom_kf), size=m.Vector3(x=0.04, y=0.04, z=0.04),
                                  color=m.Color(r=1.0, g=0.3, b=0.3, a=1.0) if kf.tracking_gap
                                  else m.Color(r=0.3, g=1.0, b=0.3, a=1.0))
                  for kf in kfs]
         lines = []
-        if vo.loops:
+        if vo.loops and self.show_keyframes:
             # Each loop is a line from the new keyframe to the old one it matched
             pts = []
             for new_id, old_id, *_ in vo.loops:
@@ -114,11 +117,15 @@ class FoxgloveViz:
     # This map is never corrected by loops; map.py's reveal MCAP shows the corrected one
     def _add_to_map(self, stamp, ref, K, t_ns):
         from map import depth_to_points, transform, voxel_downsample
-        m = self.m
         pts, val = depth_to_points(ref.depth, ref.image, K, step=4)
         pts = transform(ref.kf.T_odom_kf, pts)
         self.map_pts, self.map_val = voxel_downsample(np.concatenate([self.map_pts, pts]),
                                                       np.concatenate([self.map_val, val]), self.map_voxel)
+        self._publish_map(stamp, t_ns)
+
+    # Publishes the whole live map (map_pts with their brightness) as one point cloud
+    def _publish_map(self, stamp, t_ns):
+        m = self.m
         F = m.PackedElementFieldNumericType.Float32
         fields = [m.PackedElementField(name=n, offset=4 * i, type=F) for i, n in enumerate(("x", "y", "z", "intensity"))]
         data = np.column_stack([self.map_pts, self.map_val]).astype(np.float32).tobytes()
