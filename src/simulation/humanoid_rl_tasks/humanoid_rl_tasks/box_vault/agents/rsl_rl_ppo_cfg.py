@@ -2,6 +2,8 @@
 (tools/box_vault/warm_start.py). No observation normalization, as the walking policy was trained without it."""
 from isaaclab.utils import configclass
 
+from humanoid_rl_tasks.getup.agents.rsl_rl_ppo_cfg import GetupTrackPPORunnerCfg
+
 from isaaclab_rl.rsl_rl import RslRlOnPolicyRunnerCfg, RslRlPpoActorCriticCfg, RslRlPpoAlgorithmCfg
 
 
@@ -36,3 +38,11 @@ class BoxVaultPPORunnerCfg(RslRlOnPolicyRunnerCfg):
         desired_kl=0.01,
         max_grad_norm=1.0,
     )
+
+
+@configclass
+class BoxTrackPPORunnerCfg(GetupTrackPPORunnerCfg):
+    """Tracking the climb clip: the get-up tracker's settings."""
+    max_iterations = 8000
+    save_interval = 250
+    experiment_name = "pioneer_box_track"

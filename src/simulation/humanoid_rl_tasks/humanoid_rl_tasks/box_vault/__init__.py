@@ -22,3 +22,21 @@ gym.register(
         "rsl_rl_cfg_entry_point": f"{__name__}.agents.rsl_rl_ppo_cfg:BoxVaultPPORunnerCfg",
     },
 )
+gym.register(
+    id="Isaac-BoxTrack-PioneerHumanoid-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.track_env_cfg:BoxTrackEnvCfg",
+        "rsl_rl_cfg_entry_point": f"{__name__}.agents.rsl_rl_ppo_cfg:BoxTrackPPORunnerCfg",
+    },
+)
+gym.register(
+    id="Isaac-BoxTrack-PioneerHumanoid-Play-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.track_env_cfg:BoxTrackEnvCfg_PLAY",
+        "rsl_rl_cfg_entry_point": f"{__name__}.agents.rsl_rl_ppo_cfg:BoxTrackPPORunnerCfg",
+    },
+)
