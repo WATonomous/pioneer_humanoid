@@ -43,7 +43,7 @@ if [ -n "$WARM" ]; then
   # the critic is new: let it learn alone for 50 iterations before the walking actor moves
   WARM_ARGS="--warm_start_checkpoint outputs/rl/box_vault_warm_start.pt --critic_warmup 50"
 elif [ -n "$FROM" ]; then
-  WARM_ARGS="--warm_start_checkpoint $FROM"
+  WARM_ARGS="--warm_start_checkpoint $FROM --critic_warmup 50"    # the rewards may have changed since
 fi
 $ISAACLAB -p src/simulation/humanoid_rl/humanoid_rl/scripts/train.py \
   --task=Isaac-BoxVault-PioneerHumanoid-v0 --headless --num_envs "$ENVS" --max_iterations "$ITERS" $WARM_ARGS --max_noise_std "$MAX_STD" \
