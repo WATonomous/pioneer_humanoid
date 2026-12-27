@@ -1,6 +1,6 @@
 """Bowling: stand three bottles back up, cap end on top, on the table in front of the left arm.
 
-Three bottles (4 x 4 x 21 cm boxes for now, 150 g; the cap goes on each one's local +z end) lie on
+Three bottles (4 x 4 x 21 cm boxes, 150 g, with a yellow cap marking each local +z end) lie on
 their sides. Every reset scatters them to random, non-overlapping spots and directions inside
 SPAWN_X / SPAWN_Y, clear of the robot's stand.
 
@@ -21,7 +21,6 @@ from humanoid_mujoco_scenes import TABLE_TOP_Z, add_workcell, scene
 
 BOTTLE_SIZE = 0.04              # square cross-section (m); the gripper's collision hulls close past 0
 BOTTLE_HEIGHT = 0.21
-CAP_SIZE = 0.02
 CAP_HEIGHT = 0.03
 BOTTLE_MASS = 0.15              # in kg
 BOTTLE1_POS = (0.42, 0.26)       # xy on the table; both inside the left arm's gripper-down reach
@@ -137,6 +136,15 @@ def build(spec: mujoco.MjSpec) -> None:
         name="bottle3", type=box, size=[BOTTLE_SIZE / 2, BOTTLE_SIZE / 2, BOTTLE_HEIGHT / 2],
         mass=BOTTLE_MASS, friction=[1.0, 0.02, 0.001], condim=4, rgba=[0.85, 0.3, 0.2, 1],
     )
+
+    # The cap wraps the existing collision box without contributing mass or contacts.
+    cap_half_width = BOTTLE_SIZE / 2 + 0.0005
+    for name in BOTTLE_NAMES:
+        spec.body(name).add_geom(
+            name=f"{name}_cap", type=box, pos=[0, 0, (BOTTLE_HEIGHT - CAP_HEIGHT) / 2],
+            size=[cap_half_width, cap_half_width, CAP_HEIGHT / 2 + 0.0005],
+            mass=0, contype=0, conaffinity=0, rgba=[0.95, 0.88, 0.2, 1],
+        )
 
 
 UPRIGHT_TILT = math.radians(10)
