@@ -11,6 +11,7 @@ travel with the repo.
 | `pioneer_humanoid_flat/` | `Isaac-Locomotion-Flat-PioneerHumanoid-v0` | flat-ground walking (`model_3900.pt`) |
 | `pioneer_humanoid_rough/` | `Isaac-Locomotion-Rough-PioneerHumanoid-v0` | rough-terrain walking (`model_2999.pt`) |
 | `pioneer_humanoid_getup/` | `Isaac-Getup-Recover-PioneerHumanoid-v0` | whole-body get-up from falls on the real motor limits with safety margins (`model_8398.pt`); running it also needs the retargeted motion clips and fall pool, which are not in git (`getup/TRAINING_NOTES.md`) |
+| `pioneer_box_vault/` | `Isaac-BoxStudentRL-PioneerHumanoid-v0` | whole-body climb over a box 0.35-0.89 m tall that needs no motion clip at run time (`model_2999.pt`, weights only); sim only; how it was made: `tools/box_vault/README.md` |
 | `pioneer_leg_only_flat/` | `Isaac-Locomotion-Flat-PioneerLegOnly-v0` | Pioneer leg-only humanoid, flat-ground walking (`model_2999.pt`) |
 | `pioneer_whole_body_flat/` | `Isaac-Locomotion-Flat-PioneerWholeBody-v0` | Pioneer whole-body humanoid, flat-ground walking with arm swing (`model_2299.pt`) |
 | `pioneer_leg_only_rough_blind/` | `Isaac-Locomotion-RoughBlind-PioneerLegOnly-v0` | Pioneer leg-only humanoid, blind walking on mild uneven ground, steps up to ~7 cm (`model_3999.pt`) |

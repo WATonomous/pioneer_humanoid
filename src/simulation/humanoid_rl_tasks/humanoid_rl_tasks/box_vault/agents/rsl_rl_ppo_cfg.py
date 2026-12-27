@@ -4,7 +4,14 @@ from isaaclab.utils import configclass
 
 from humanoid_rl_tasks.getup.agents.rsl_rl_ppo_cfg import GetupTrackPPORunnerCfg
 
-from isaaclab_rl.rsl_rl import RslRlOnPolicyRunnerCfg, RslRlPpoActorCriticCfg, RslRlPpoAlgorithmCfg
+from isaaclab_rl.rsl_rl import (
+    RslRlDistillationAlgorithmCfg,
+    RslRlDistillationRunnerCfg,
+    RslRlDistillationStudentTeacherCfg,
+    RslRlOnPolicyRunnerCfg,
+    RslRlPpoActorCriticCfg,
+    RslRlPpoAlgorithmCfg,
+)
 
 
 @configclass
@@ -58,3 +65,36 @@ class BoxFreePPORunnerCfg(BoxTrackPPORunnerCfg):
 class BoxRandomPPORunnerCfg(BoxTrackPPORunnerCfg):
     """Random start positions and box depths."""
     experiment_name = "pioneer_box_random"
+
+
+@configclass
+class BoxStudentRunnerCfg(RslRlDistillationRunnerCfg):
+    """The student learns the teacher's actions (student_env_cfg). One gradient step per collected time step (a batch of
+    all the envs), 5 passes over them: the library's defaults would take only a step or two per iteration."""
+    num_steps_per_env = 24
+    max_iterations = 3000
+    save_interval = 100
+    experiment_name = "pioneer_box_student"
+    obs_groups = {"policy": ["policy"], "teacher": ["teacher"]}
+    policy = RslRlDistillationStudentTeacherCfg(
+        init_noise_std=0.1,                 # exploration while collecting; not trained
+        noise_std_type="scalar",
+        student_obs_normalization=True,
+        teacher_obs_normalization=True,
+        student_hidden_dims=[512, 256, 128],
+        teacher_hidden_dims=[512, 256, 128],    # the teacher's actor
+        activation="elu",
+    )
+    algorithm = RslRlDistillationAlgorithmCfg(num_learning_epochs=5, gradient_length=1, learning_rate=5.0e-4)
+
+
+@configclass
+class BoxStudentRLPPORunnerCfg(BoxTrackPPORunnerCfg):
+    """PPO on the distilled student (student_rl_env_cfg): the critic keeps seeing the reference. Gentler updates than the
+    tracker's, so the warm start is not thrown away."""
+    max_iterations = 3000
+    save_interval = 100
+    experiment_name = "pioneer_box_student_rl"
+
+    def __post_init__(self):
+        self.algorithm = self.algorithm.replace(num_learning_epochs=5, desired_kl=0.01)

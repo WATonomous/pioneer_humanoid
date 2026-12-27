@@ -7,7 +7,7 @@ Task code: `src/simulation/humanoid_rl_tasks/humanoid_rl_tasks/box_vault/`.
 
 Simulation only. It has not been run on the real robot.
 
-Latest policy (`Isaac-BoxRandom-PioneerHumanoid-v0`, 3500 iterations on top of an earlier 1500): **92%** of whole attempts
+The policy that uses the clip (`Isaac-BoxRandom-PioneerHumanoid-v0`, 3500 iterations on top of an earlier 1500): **92%** of whole attempts
 from a random start get over the box, as logged during training.
 
 | Box depth (front to back) | 0.75 m | 0.9 m | 1.05 m | 1.25 m | 1.4 m |
@@ -18,6 +18,38 @@ Box heights: 0.35 to 0.89 m. Start offset: x -0.5 to 0.4 m, y ±0.35 m, yaw ±0.
 
 Robustness to pushes and extra sensor noise has not been measured separately, and pushes are off in training. The
 policy also observes things a real robot would have to estimate, such as where the box is.
+
+## Policy without the motion clip
+
+The `BoxRandom` policy also observes things that come from the clip (the next contacts, the goal and the clip's phase), so
+it cannot run on a robot. Two more steps remove them:
+
+1. `BoxStudent`: a student that sees only its own balance and joints, its last actions and the box, over 0.4 s, learns
+   to output the `BoxRandom` policy's actions (500 iterations).
+2. `BoxStudentRL`: PPO on that student (3000 iterations), with a larger box position error and pushes, the clip counting
+   for less. The result is `models/pioneer_box_vault/model_2999.pt`.
+
+Share of single attempts that get over, 3500 per test, no action noise, attempts cut off at 1.5 m or 2.2 rad from the
+clip (`evaluate.py --cutoff loose`):
+
+| Test | Without the clip | `BoxRandom` (uses the clip) |
+|---|---|---|
+| Clean | 96% | 99% |
+| Sensor noise | 95% | 99% |
+| Noise and pushes | 93% | 97% |
+| Box position error up to 8 cm | 93% | 98% |
+| Wider start positions | 88% | 96% |
+| Box depths not trained on | 84% | 92% |
+
+```bash
+TASK=BoxStudent   ITERS=500  FROM=<BoxRandom checkpoint> sbatch --time=04:00:00 tools/box_vault/track_job.sh
+TASK=BoxStudentRL ITERS=3000 MAX_STD=0.27 FROM=<BoxStudent checkpoint> CRITIC=<BoxRandom checkpoint> \
+    sbatch --time=09:00:00 tools/box_vault/track_job.sh
+$ISAACLAB -p tools/box_vault/evaluate.py --task Isaac-BoxStudentRL-PioneerHumanoid-v0 \
+    --checkpoint <model.pt> --condition clean --cutoff loose --headless
+```
+
+It still needs where the box is, and its size, which a real robot would have to measure.
 
 ## Tasks
 

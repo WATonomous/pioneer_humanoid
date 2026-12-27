@@ -4,6 +4,9 @@
 #   FROM=outputs/rl/pioneer_box_track/<run>/model_999.pt ... continues
 #   TASK=BoxFree FROM=<tracking checkpoint> ... loosens the climb from the reference (free_env_cfg)
 #   TASK=BoxRandom FROM=<loosened checkpoint> ... random start positions and box depths (random_env_cfg)
+#   TASK=BoxStudent FROM=<BoxRandom checkpoint> ... distils it into a policy without the clip inputs (student_env_cfg)
+#   TASK=BoxStudentRL FROM=<BoxStudent checkpoint> CRITIC=<BoxRandom checkpoint> ... PPO on the student
+#     (student_rl_env_cfg); to continue such a run, give FROM alone
 #     video: BOX_PLAY_DEPTH=0.9 BOX_PLAY_START="-0.4,0.3,0.3" pick the depth and the start offset
 #   PLAY=1 [CKPT=...] [BOX_PLAY_CLIP="0 3 6"] sbatch --time=00:45:00 ...   (video, newest checkpoint; box: highest)
 #SBATCH --job-name=box-track
@@ -15,9 +18,9 @@
 set -euo pipefail
 
 export ITERS="${ITERS:-5}" ENVS="${ENVS:-4096}" FROM="${FROM:-}" PLAY="${PLAY:-}" CKPT="${CKPT:-}" JOB="$SLURM_JOB_ID" BOX_PLAY_CLIP="${BOX_PLAY_CLIP:--1}"
-export TASK="${TASK:-BoxTrack}" MAX_STD="${MAX_STD:-1.0}"   # MAX_STD: cap on the action noise
+export CRITIC="${CRITIC:-}" TASK="${TASK:-BoxTrack}" MAX_STD="${MAX_STD:-1.0}"   # MAX_STD: cap on the action noise
 export BOX_PLAY_DEPTH="${BOX_PLAY_DEPTH:-}" BOX_PLAY_START="${BOX_PLAY_START:-}"
-case "$TASK" in BoxTrack) EXP=pioneer_box_track ;; BoxFree) EXP=pioneer_box_free ;; BoxRandom) EXP=pioneer_box_random ;; *) echo "unknown TASK $TASK"; exit 1 ;; esac
+case "$TASK" in BoxTrack) EXP=pioneer_box_track ;; BoxFree) EXP=pioneer_box_free ;; BoxRandom) EXP=pioneer_box_random ;; BoxStudent) EXP=pioneer_box_student ;; BoxStudentRL) EXP=pioneer_box_student_rl ;; *) echo "unknown TASK $TASK"; exit 1 ;; esac
 REPO="${REPO:-$HOME/pioneer_humanoid}"
 cd "$REPO"
 [ -f outputs/box_vault/motions/ref_D_heights/box.json ] || { echo "no clip in outputs/box_vault/motions/ref_D_heights"; exit 1; }
@@ -33,7 +36,7 @@ docker run --rm --gpus all --network host --ipc host \
   -e ACCEPT_EULA=Y -e PRIVACY_CONSENT=N -e NVIDIA_DRIVER_CAPABILITIES=all \
   -e HUMANOID_ROOT=/workspace/humanoid -e PYTHONUNBUFFERED=1 \
   -e MAX_STD -e BOX_PLAY_DEPTH -e BOX_PLAY_START \
-  -e ITERS -e ENVS -e FROM -e PLAY -e CKPT -e JOB -e BOX_PLAY_CLIP -e TASK \
+  -e ITERS -e ENVS -e FROM -e PLAY -e CKPT -e JOB -e BOX_PLAY_CLIP -e TASK -e CRITIC \
   -v "$REPO:/workspace/humanoid" \
   --entrypoint bash nvcr.io/nvidia/isaac-lab:2.3.2 \
   -c '
@@ -51,9 +54,18 @@ if [ -n "$PLAY" ]; then
   done
 else
   WARM_ARGS=""
-  if [ -n "$FROM" ]; then WARM_ARGS="--warm_start_checkpoint $FROM --critic_warmup 50"; fi
+  if [ -n "$CRITIC" ]; then             # a distilled student has no critic: make a PPO checkpoint of the two
+    $ISAACLAB -p tools/box_vault/student_to_ppo.py --student "$FROM" --teacher "$CRITIC" --out "outputs/rl/warm_$JOB.pt"
+    FROM="outputs/rl/warm_$JOB.pt"
+  fi
+  if [ "$TASK" = BoxStudent ]; then      # distillation: FROM is the teacher; there is no critic or trained noise
+    WARM_ARGS="--warm_start_checkpoint $FROM"
+  else
+    if [ -n "$FROM" ]; then WARM_ARGS="--warm_start_checkpoint $FROM --critic_warmup 50"; fi
+    WARM_ARGS="$WARM_ARGS --max_noise_std $MAX_STD"
+  fi
   $ISAACLAB -p $S/train.py --task=Isaac-$TASK-PioneerHumanoid-v0 --headless --num_envs "$ENVS" \
-    --max_iterations "$ITERS" $WARM_ARGS --max_noise_std "$MAX_STD"
+    --max_iterations "$ITERS" $WARM_ARGS
 fi
 '
 
