@@ -7,6 +7,22 @@ Task code: `src/simulation/humanoid_rl_tasks/humanoid_rl_tasks/box_vault/`.
 
 Simulation only. It has not been run on the real robot.
 
+The latest policy (`BoxStudentRest`) needs no motion clip and starts from standing: **84%** of attempts from the
+standing start get over the box, as logged during training (with randomized physics, pushes and sensor noise). It lets
+its arms down after landing. In a rough MuJoCo copy of the setup it does not get over the 0.89 m box, so it may depend
+on details of Isaac Sim.
+
+| Policy | Starts from | Gets over | In the repo |
+|---|---|---|---|
+| `BoxRandom` (uses the clip) | a pose in the clip | 92% | no |
+| `BoxStudentRL` | a pose in the clip | see below | `model_2999.pt` |
+| `BoxStudentStand` | standing | 69% | `model_3999.pt`, used by the demo |
+| `BoxStudentRest` | standing, arms down after | 84% | no (cluster only) |
+
+The models are in `models/pioneer_box_vault/`.
+
+### The clip-based policy
+
 The policy that uses the clip (`Isaac-BoxRandom-PioneerHumanoid-v0`, 3500 iterations on top of an earlier 1500): **92%** of whole attempts
 from a random start get over the box, as logged during training.
 
@@ -51,6 +67,70 @@ $ISAACLAB -p tools/box_vault/evaluate.py --task Isaac-BoxStudentRL-PioneerHumano
 
 It still needs where the box is, and its size, which a real robot would have to measure.
 
+## Starting from standing
+
+The clips start mid-step, but a walking policy hands the robot over standing. `BoxStudentStand` starts attempts between
+the clip's first pose and standing. When more than 60% of the attempts from the hardest start get over, the start moves
+5% closer to standing; below 25% it moves back. It reached a full standing start, then got over 69% of the time.
+
+```bash
+TASK=BoxStudentStand ITERS=4000 MAX_STD=0.27 FROM=<BoxStudentRL checkpoint> sbatch --time=12:00:00 tools/box_vault/track_job.sh
+```
+
+`evaluate.py --stand` tests with every attempt starting from standing.
+
+## Arms after the climb
+
+The retargeted clip leaves a shoulder stuck at its joint limits after the box, and a policy tracking it holds that arm
+across its chest. `rest_arms.py` eases the arms to the default pose at the end of each clip:
+
+```bash
+python tools/box_vault/rest_arms.py outputs/box_vault/motions/ref_D_heights outputs/box_vault/motions/ref_D_rest
+```
+
+`BoxStudentRest` trains on those clips and rewards resting arms in the last part of the climb (`ARMS_AT_REST_WEIGHT`).
+It continues a `BoxStudentStand` run with `RESUME`, which also restores the optimizer and iteration count. Copy that
+run's folder into `outputs/rl/pioneer_box_student_rest/` first:
+
+```bash
+TASK=BoxStudentRest ITERS=4000 MAX_STD=0.27 RESUME=<run folder> CKPT=model_3999.pt \
+    sbatch --time=12:00:00 tools/box_vault/track_job.sh
+```
+
+Continuing with a warm start (`FROM`) instead dropped the success rate by about half when the policy started updating.
+
+The 84% policy was trained with a weight of 5 for 4000 iterations (81% over, arms still up), then with 20 (the value in
+the config) for another 2000. Those runs also used a change to `train.py` that is not in the repo: after loading, it
+sets the adaptive schedule's learning rate to the optimizer's saved one. Without it, a resumed run starts from the
+config's learning rate.
+
+## Keyboard demo
+
+`tools/demo` drives one robot with five policies: flat, rough-terrain and stair walking, getting up, and this climb.
+It runs in the team's Isaac Sim container, from the host:
+
+```bash
+tools/demo/run_demo.sh                       # a window on the desktop; keys go to it
+tools/demo/run_demo.sh --headless --autotest # scripted check
+```
+
+| Key | Does |
+|---|---|
+| W, A / D, Q / E | Walk forward, step sideways, turn |
+| 0, 1, 2, 3 | Walking policy: automatic, flat, rough, stairs |
+| 6 | Put the robot in front of the box |
+| 4 | Climb over it from there |
+| H | Change the box height: 0.65, 0.89, 0.45 m |
+| 7, 8, 9 | Put the robot at the flat, rough or stair area |
+| B, R | Throw balls, reset |
+
+In automatic mode, walking up to the box within reach also starts the climb. Walking takes over again once the robot has
+been more than 0.35 m past the box, upright and at standing height for 1 s, or after 8.2 s. If it falls, the get-up
+policy takes over.
+
+The demo loads `model_3999.pt` by default; `--vault <model.pt>` picks another. Self-collision is off in the demo, though
+the climb was trained with it on, so the arms can pass through the body.
+
 ## Tasks
 
 | Task (`Isaac-<name>-PioneerHumanoid-v0`) | What it does |
@@ -58,6 +138,10 @@ It still needs where the box is, and its size, which a real robot would have to 
 | `BoxTrack` | Copies a retargeted human climb (imitation) |
 | `BoxFree` | Same climb, tracking turned down in stages, plus a goal reward and contact penalties |
 | `BoxRandom` | Random start positions and box depths, tracking back at full weight |
+| `BoxStudent` | Distils `BoxRandom` into a policy without the clip inputs |
+| `BoxStudentRL` | PPO on that student |
+| `BoxStudentStand` | Moves its start towards standing |
+| `BoxStudentRest` | Also rewards resting the arms after the box |
 | `BoxVault` | Earlier attempt with rewards only and no reference motion. It did not learn a usable climb |
 
 Each has a `-Play-v0` version for videos. `BoxTrack`, `BoxFree` and `BoxRandom` share observations and actions, so each
