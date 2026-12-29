@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pioneer</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.1.0/index.css">
+  <style>
+    :root { --ink: #f3f5f8; --soft: #a3aab6; --faint: #6b7280; --hair: #ffffff14; --glass: #101216b8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow: hidden; background: #0b0c0f; color: var(--ink); -webkit-font-smoothing: antialiased;
+      font: 12.5px/1.5 "Inter Variable", Inter, "Segoe UI", sans-serif; font-feature-settings: "cv11", "ss01"; }
+    #view { position: fixed; inset: 0; }
+    .glass { background: var(--glass); border: 1px solid var(--hair); backdrop-filter: blur(22px) saturate(140%);
+      box-shadow: 0 18px 50px #0007, inset 0 1px 0 #ffffff0a; }
+    .mark { font-weight: 300; letter-spacing: 0.52em; margin-right: -0.52em; }
+    #brand { position: fixed; top: 26px; left: 30px; pointer-events: none; }
+    #brand .mark { font-size: 17px; }
+    #brand small { display: block; margin-top: 3px; color: var(--faint); font-size: 11px; letter-spacing: 0.04em; }
+    button { font: inherit; color: var(--soft); background: none; border: 0; cursor: pointer; transition: color .15s, background .15s; }
+    button:hover { color: var(--ink); background: #ffffff0d; }
+    button.on { color: #0b0c0f; background: var(--ink); }
+    kbd { font: inherit; font-size: 10px; margin-left: 7px; opacity: 0.45; }
+
+    #dock { position: fixed; bottom: 22px; left: calc(50% - 158px); transform: translateX(-50%); display: flex; align-items: center;
+      gap: 2px; padding: 5px; border-radius: 999px; white-space: nowrap; }
+    #places { display: flex; gap: 2px; }
+    #dock button { padding: 7px 15px; border-radius: 999px; font-weight: 500; }
+    #dock hr { width: 1px; height: 18px; margin: 0 6px; border: 0; background: var(--hair); }
+
+    #telemetry { position: fixed; left: 30px; bottom: 92px; pointer-events: none; }
+    #status { display: flex; align-items: center; gap: 9px; color: var(--soft); font-weight: 500; }
+    #status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #5ee2a0; box-shadow: 0 0 10px #5ee2a0; }
+    .alert #status::before { background: #ffb454; box-shadow: 0 0 10px #ffb454; }
+    .figures { display: flex; gap: 26px; margin-top: 8px; }
+    .figures b { display: block; font-size: 34px; font-weight: 200; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .figures span { color: var(--faint); font-size: 11px; }
+
+    #panel { position: fixed; top: 16px; right: 16px; bottom: 16px; width: 300px; display: flex; flex-direction: column;
+      border-radius: 18px; overflow: hidden; transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .25s; }
+    .clean #panel { transform: translateX(330px); opacity: 0; }
+    .clean #dock { left: 50%; }
+    #scroll { overflow-y: auto; scrollbar-width: none; padding: 4px 20px 16px; }
+    section { padding: 16px 0; border-bottom: 1px solid var(--hair); }
+    section:last-child { border-bottom: 0; }
+    h2 { margin: 0 0 11px; color: var(--faint); font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+    header { display: flex; justify-content: space-between; align-items: baseline; }
+    header button { font-size: 11px; padding: 0 6px; border-radius: 6px; }
+    #walker { display: grid; grid-template-columns: repeat(4, 1fr); padding: 3px; border-radius: 10px; background: #00000052; }
+    #walker button { padding: 5px 0; border-radius: 8px; font-size: 11.5px; font-weight: 500; }
+    label.switch { display: flex; align-items: center; gap: 10px; padding: 5px 0; color: var(--soft); cursor: pointer; }
+    label.switch i { width: 6px; height: 6px; border-radius: 50%; }
+    label.switch input { appearance: none; position: relative; width: 28px; height: 16px; margin: 0 0 0 auto; border-radius: 99px;
+      background: #ffffff1c; cursor: pointer; transition: background .2s; }
+    label.switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
+      background: #fff; transition: transform .2s; }
+    label.switch input:checked { background: #4c8dff; }
+    label.switch input:checked::after { transform: translateX(12px); }
+    #contacts { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 0; padding: 0; list-style: none; }
+    #contacts:empty { display: none; }
+    #contacts li { display: flex; align-items: center; gap: 6px; padding: 2px 9px; border: 1px solid var(--hair); border-radius: 99px;
+      color: var(--faint); font-size: 11px; }
+    #contacts li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--c); }
+    #contacts li.reached { color: var(--ink); border-color: var(--c); }
+    .slider { display: grid; grid-template-columns: 1fr auto; row-gap: 3px; margin-bottom: 9px; color: var(--soft); }
+    .slider output { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .slider input { grid-column: 1 / 3; width: 100%; height: 14px; margin: 0; appearance: none; background: transparent; cursor: pointer; }
+    .slider input::-webkit-slider-runnable-track { height: 2px; border-radius: 2px;
+      background: linear-gradient(90deg, var(--ink) var(--fill), #ffffff1c var(--fill)); }
+    .slider input::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; margin-top: -5px; border-radius: 50%;
+      background: #fff; box-shadow: 0 1px 6px #000a; }
+    .slider input::-moz-range-track { height: 2px; background: #ffffff1c; }
+    .slider input::-moz-range-progress { height: 2px; background: var(--ink); }
+    .slider input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+    .actions button { padding: 8px; border: 1px solid var(--hair); border-radius: 10px; font-weight: 500; }
+    #reopen { position: fixed; top: 22px; right: 24px; padding: 7px 15px; border-radius: 99px; display: none; }
+    .clean #reopen { display: block; }
+
+    #loader { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at 50% 42%, #171a21 0%, #08090b 62%); transition: opacity .65s ease; }
+    #loader.done { opacity: 0; pointer-events: none; }
+    #loader .mark { font-size: 30px; font-weight: 200; }
+    #count { margin: 54px 0 14px; font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; }
+    #percent { color: var(--ink); font-size: 58px; font-weight: 100; letter-spacing: -0.02em; }
+    #track { width: 300px; height: 1px; background: #ffffff1a; }
+    #bar { width: 0; height: 1px; background: linear-gradient(90deg, #4c8dff, #fff); box-shadow: 0 0 12px #4c8dff; transition: width .2s; }
+    #stage { margin-top: 18px; color: var(--soft); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; }
+    #detail { margin-top: 5px; min-height: 1.5em; color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+  </style>
+  <!-- the MuJoCo version here must be the one export.py ran with -->
+  <script type="importmap">
+    {"imports": {
+      "@mujoco/mujoco": "https://cdn.jsdelivr.net/npm/@mujoco/mujoco@3.17.0/mujoco.js",
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }}
+  </script>
+</head>
+<body>
+  <div id="view"></div>
+  <div id="brand"><span class="mark">PIONEER</span><small>Humanoid · MuJoCo</small></div>
+
+  <div id="telemetry">
+    <div id="status"></div>
+    <div class="figures">
+      <div><b id="speed">0.00</b><span>speed, m/s</span></div>
+      <div><b id="height">0.00</b><span>base height, m</span></div>
+    </div>
+  </div>
+
+  <nav id="dock" class="glass">
+    <div id="places"></div>
+    <hr>
+    <button id="balls">Throw balls<kbd>B</kbd></button>
+    <button id="reset">Reset<kbd>R</kbd></button>
+  </nav>
+
+  <button id="reopen" class="glass" onclick="document.getElementById('toggle').click(); this.blur()">Controls<kbd>H</kbd></button>
+  <aside id="panel" class="glass">
+    <div id="scroll">
+      <section>
+        <header><h2>Policy</h2><button id="toggle">Hide<kbd>H</kbd></button></header>
+        <div id="walker">
+          <button data-walker="auto" class="on">Auto</button><button data-walker="walk">Flat</button>
+          <button data-walker="foothold">Foothold</button><button data-walker="stairs">Stairs</button>
+        </div>
+      </section>
+      <section>
+        <h2>Perception</h2>
+        <label class="switch"><i style="background: #ff7300"></i>Height scan and footholds<input type="checkbox" id="scan" checked></label>
+        <label class="switch"><i style="background: #00c853"></i>Get-up contact targets<input type="checkbox" id="plan" checked></label>
+        <label class="switch"><i style="background: #4f9cff"></i>Get-up reference pose<input type="checkbox" id="ghost" checked></label>
+        <ul id="contacts"></ul>
+      </section>
+      <section>
+        <h2>Randomization</h2>
+        <div id="sliders"></div>
+        <div class="actions"><button id="randomize">Randomize</button><button id="defaults">Defaults</button></div>
+      </section>
+      <section>
+        <h2>Keys</h2>
+        <div style="color: var(--soft)">W walk · A D side step · Q E turn<br>Drag to orbit, scroll to zoom</div>
+      </section>
+    </div>
+  </aside>
+
+  <div id="loader">
+    <span class="mark">PIONEER</span>
+    <div id="count"><span id="percent">0</span> %</div>
+    <div id="track"><div id="bar"></div></div>
+    <div id="stage">Loading</div>
+    <div id="detail"></div>
+  </div>
+  <script type="module" src="app.js" onerror="document.getElementById('stage').textContent = 'Failed to load: check the connection'"></script>
+</body>
+</html>
