@@ -180,6 +180,9 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
         print(f"[INFO]: Loading model checkpoint from: {resume_path}")
         # load previously trained model
         runner.load(resume_path)
+        # the adaptive schedule keeps its own copy of the step size, which the checkpoint does not restore
+        runner.alg.learning_rate = runner.alg.optimizer.param_groups[0]["lr"]
+        print(f"[TRAIN] resumed at lr {runner.alg.learning_rate:g}, iteration {runner.current_learning_iteration}", flush=True)
     # warm-start: weights and normalizers only; fresh optimizer and iteration counter
     if args_cli.warm_start_checkpoint:
         if not os.path.isfile(args_cli.warm_start_checkpoint):

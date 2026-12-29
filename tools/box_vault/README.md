@@ -100,9 +100,8 @@ TASK=BoxStudentRest ITERS=4000 MAX_STD=0.27 RESUME=<run folder> CKPT=model_3999.
 Continuing with a warm start (`FROM`) instead dropped the success rate by about half when the policy started updating.
 
 The 84% policy was trained with a weight of 5 for 4000 iterations (81% over, arms still up), then with 20 (the value in
-the config) for another 2000. Those runs also used a change to `train.py` that is not in the repo: after loading, it
-sets the adaptive schedule's learning rate to the optimizer's saved one. Without it, a resumed run starts from the
-config's learning rate.
+the config) for another 2000. On resuming, `train.py` sets the adaptive schedule's learning rate to the optimizer's
+saved one; otherwise the run would start again from the config's learning rate.
 
 ## Keyboard demo
 
