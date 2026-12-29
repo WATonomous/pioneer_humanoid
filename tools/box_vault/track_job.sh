@@ -22,7 +22,7 @@ export ITERS="${ITERS:-5}" ENVS="${ENVS:-4096}" FROM="${FROM:-}" PLAY="${PLAY:-}
 export RESUME="${RESUME:-}"
 export CRITIC="${CRITIC:-}" TASK="${TASK:-BoxTrack}" MAX_STD="${MAX_STD:-1.0}"   # MAX_STD: cap on the action noise
 export BOX_PLAY_DEPTH="${BOX_PLAY_DEPTH:-}" BOX_PLAY_START="${BOX_PLAY_START:-}"
-case "$TASK" in BoxTrack) EXP=pioneer_box_track ;; BoxFree) EXP=pioneer_box_free ;; BoxRandom) EXP=pioneer_box_random ;; BoxStudent) EXP=pioneer_box_student ;; BoxStudentRL) EXP=pioneer_box_student_rl ;; BoxStudentStand) EXP=pioneer_box_student_stand ;; BoxStudentRest) EXP=pioneer_box_student_rest ;; *) echo "unknown TASK $TASK"; exit 1 ;; esac
+case "$TASK" in BoxTrack) EXP=pioneer_box_track ;; BoxFree) EXP=pioneer_box_free ;; BoxRandom) EXP=pioneer_box_random ;; BoxStudent) EXP=pioneer_box_student ;; BoxStudentRL) EXP=pioneer_box_student_rl ;; BoxStudentStand) EXP=pioneer_box_student_stand ;; BoxStudentRest|BoxStudentSafe) EXP=pioneer_box_student_rest ;; *) echo "unknown TASK $TASK"; exit 1 ;; esac
 REPO="${REPO:-$HOME/pioneer_humanoid}"
 cd "$REPO"
 [ -f outputs/box_vault/motions/ref_D_heights/box.json ] || { echo "no clip in outputs/box_vault/motions/ref_D_heights"; exit 1; }

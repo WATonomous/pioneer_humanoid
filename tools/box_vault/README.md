@@ -18,6 +18,7 @@ on details of Isaac Sim.
 | `BoxStudentRL` | a pose in the clip | see below | `model_2999.pt` |
 | `BoxStudentStand` | standing | 69% | `model_3999.pt`, used by the demo |
 | `BoxStudentRest` | standing, arms down after | 84% | no (cluster only) |
+| `BoxStudentSafe` (step 11000) | standing, motors at 80% torque | about 82% | `model_11000_torque80.pt`, not used by default |
 
 The models are in `models/pioneer_box_vault/`.
 
@@ -103,6 +104,14 @@ The 84% policy was trained with a weight of 5 for 4000 iterations (81% over, arm
 the config) for another 2000. On resuming, `train.py` sets the adaptive schedule's learning rate to the optimizer's
 saved one; otherwise the run would start again from the config's learning rate.
 
+## Lower motor torque
+
+`BoxStudentSafe` continues a `BoxStudentRest` run with the motors held to 80% of their peak torque. The saved step 11000
+model gets over about 82% of the time in training, but it is much more sensitive to delay than the full-torque policy:
+in the MuJoCo copy with 4 ms of delay it got over the 0.65 m box 0 of 20 times, against 17 of 20. The lower cap limits
+torque peaks, but the elbows, wrists and ankles can still stay above their rated torque for over a second. Do not run it
+on the real robot.
+
 ## Keyboard demo
 
 `tools/demo` drives one robot with five policies: flat, rough-terrain and stair walking, getting up, and this climb.
@@ -141,6 +150,7 @@ the climb was trained with it on, so the arms can pass through the body.
 | `BoxStudentRL` | PPO on that student |
 | `BoxStudentStand` | Moves its start towards standing |
 | `BoxStudentRest` | Also rewards resting the arms after the box |
+| `BoxStudentSafe` | `BoxStudentRest` with less motor torque |
 | `BoxVault` | Earlier attempt with rewards only and no reference motion. It did not learn a usable climb |
 
 Each has a `-Play-v0` version for videos. `BoxTrack`, `BoxFree` and `BoxRandom` share observations and actions, so each

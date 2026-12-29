@@ -148,3 +148,13 @@ gym.register(
         "rsl_rl_cfg_entry_point": f"{__name__}.agents.rsl_rl_ppo_cfg:BoxStudentRestPPORunnerCfg",
     },
 )
+for suffix, env_cfg in (("", "BoxStudentSafeEnvCfg"), ("-Play", "BoxStudentStandEnvCfg_PLAY")):
+    gym.register(
+        id=f"Isaac-BoxStudentSafe-PioneerHumanoid{suffix}-v0",
+        entry_point="isaaclab.envs:ManagerBasedRLEnv",
+        disable_env_checker=True,
+        kwargs={
+            "env_cfg_entry_point": f"{__name__}.student_rl_env_cfg:{env_cfg}",
+            "rsl_rl_cfg_entry_point": f"{__name__}.agents.rsl_rl_ppo_cfg:BoxStudentSafePPORunnerCfg",
+        },
+    )

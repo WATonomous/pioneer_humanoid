@@ -20,6 +20,7 @@ from .track_env_cfg import MOTION_DIR
 TRACKING_SCALE = 0.5
 PAST_BOX_WEIGHT = 30.0
 ARMS_AT_REST_WEIGHT = 20.0
+TORQUE_MARGIN = 0.8                         # share of the motors' peak torque, as the get-up policy gets
 LOST = {"max_pos": 1.5, "max_rot": 2.2}     # not removed: standing still must still end in a failure
 BOX_ERROR = (0.08, 0.08, 0.05)              # per-episode perception error (m), x y z
 
@@ -66,6 +67,15 @@ class BoxStudentRestEnvCfg(BoxStudentStandEnvCfg):
         self.commands.motion.stand_level = 1.0
         self.commands.motion.motion_dir = os.path.join(os.path.dirname(MOTION_DIR), "ref_D_rest")
         self.rewards.arms_at_rest = RewTerm(func=track_mdp.arms_at_rest, weight=ARMS_AT_REST_WEIGHT)
+
+
+@configclass
+class BoxStudentSafeEnvCfg(BoxStudentRestEnvCfg):
+    """BoxStudentRest with the motors held below their peak torque. Continues a BoxStudentRest run."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        self.events.motors.params["torque_margin"] = TORQUE_MARGIN
 
 
 @configclass

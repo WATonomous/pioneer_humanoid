@@ -113,3 +113,9 @@ class BoxStudentRestPPORunnerCfg(BoxStudentStandPPORunnerCfg):
     BoxStudentStand run (RESUME=, tools/box_vault/track_job.sh) so the optimizer carries over."""
     max_iterations = 4000
     experiment_name = "pioneer_box_student_rest"
+
+
+@configclass
+class BoxStudentSafePPORunnerCfg(BoxStudentRestPPORunnerCfg):
+    """continues a BoxStudentRest run, in its folder"""
+    save_interval = 1000
