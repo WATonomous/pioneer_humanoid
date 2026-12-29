@@ -32,6 +32,7 @@ parser.add_argument("--condition", required=True, choices=list(CONDITIONS))
 parser.add_argument("--num_envs", type=int, default=3500)
 # how far off the clip ends an attempt, the same for every policy whatever it trained with
 parser.add_argument("--cutoff", default="strict", choices=["strict", "loose"])
+parser.add_argument("--stand", action="store_true", help="every attempt starts from standing (BoxStudentStand)")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
 app = AppLauncher(args).app
@@ -63,6 +64,9 @@ def main():
     m.random_start, m.initial_phase, m.segment_per_env = False, 0.0, True
     m.start_x, m.start_y, m.start_yaw = cond.get("start", TRAINED)
     m.bias = cond.get("bias", BIAS)
+    if args.stand:
+        m.standing_start, m.stand_level, m.stand_frontier = 1.0, 1.0, 1.0
+        cfg.curriculum.stand = None
 
     agent = load_cfg_from_registry(args.task, "rsl_rl_cfg_entry_point")
     env = RslRlVecEnvWrapper(gym.make(args.task, cfg=cfg), clip_actions=agent.clip_actions)

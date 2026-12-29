@@ -112,3 +112,39 @@ gym.register(
         "rsl_rl_cfg_entry_point": f"{__name__}.agents.rsl_rl_ppo_cfg:BoxStudentRLPPORunnerCfg",
     },
 )
+gym.register(
+    id="Isaac-BoxStudentStand-PioneerHumanoid-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.student_rl_env_cfg:BoxStudentStandEnvCfg",
+        "rsl_rl_cfg_entry_point": f"{__name__}.agents.rsl_rl_ppo_cfg:BoxStudentStandPPORunnerCfg",
+    },
+)
+gym.register(
+    id="Isaac-BoxStudentStand-PioneerHumanoid-Play-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.student_rl_env_cfg:BoxStudentStandEnvCfg_PLAY",
+        "rsl_rl_cfg_entry_point": f"{__name__}.agents.rsl_rl_ppo_cfg:BoxStudentStandPPORunnerCfg",
+    },
+)
+gym.register(
+    id="Isaac-BoxStudentRest-PioneerHumanoid-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.student_rl_env_cfg:BoxStudentRestEnvCfg",
+        "rsl_rl_cfg_entry_point": f"{__name__}.agents.rsl_rl_ppo_cfg:BoxStudentRestPPORunnerCfg",
+    },
+)
+gym.register(
+    id="Isaac-BoxStudentRest-PioneerHumanoid-Play-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.student_rl_env_cfg:BoxStudentStandEnvCfg_PLAY",
+        "rsl_rl_cfg_entry_point": f"{__name__}.agents.rsl_rl_ppo_cfg:BoxStudentRestPPORunnerCfg",
+    },
+)

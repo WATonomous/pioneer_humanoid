@@ -8,6 +8,7 @@
 #   TASK=BoxStudentRL FROM=<BoxStudent checkpoint> CRITIC=<BoxRandom checkpoint> ... PPO on the student
 #     (student_rl_env_cfg); to continue such a run, give FROM alone
 #     video: BOX_PLAY_DEPTH=0.9 BOX_PLAY_START="-0.4,0.3,0.3" pick the depth and the start offset
+#   RESUME=<run folder under outputs/rl/<experiment>> CKPT=model_N.pt ... resumes it, optimizer and iteration count too
 #   PLAY=1 [CKPT=...] [BOX_PLAY_CLIP="0 3 6"] sbatch --time=00:45:00 ...   (video, newest checkpoint; box: highest)
 #SBATCH --job-name=box-track
 #SBATCH --cpus-per-task=8
@@ -18,9 +19,10 @@
 set -euo pipefail
 
 export ITERS="${ITERS:-5}" ENVS="${ENVS:-4096}" FROM="${FROM:-}" PLAY="${PLAY:-}" CKPT="${CKPT:-}" JOB="$SLURM_JOB_ID" BOX_PLAY_CLIP="${BOX_PLAY_CLIP:--1}"
+export RESUME="${RESUME:-}"
 export CRITIC="${CRITIC:-}" TASK="${TASK:-BoxTrack}" MAX_STD="${MAX_STD:-1.0}"   # MAX_STD: cap on the action noise
 export BOX_PLAY_DEPTH="${BOX_PLAY_DEPTH:-}" BOX_PLAY_START="${BOX_PLAY_START:-}"
-case "$TASK" in BoxTrack) EXP=pioneer_box_track ;; BoxFree) EXP=pioneer_box_free ;; BoxRandom) EXP=pioneer_box_random ;; BoxStudent) EXP=pioneer_box_student ;; BoxStudentRL) EXP=pioneer_box_student_rl ;; *) echo "unknown TASK $TASK"; exit 1 ;; esac
+case "$TASK" in BoxTrack) EXP=pioneer_box_track ;; BoxFree) EXP=pioneer_box_free ;; BoxRandom) EXP=pioneer_box_random ;; BoxStudent) EXP=pioneer_box_student ;; BoxStudentRL) EXP=pioneer_box_student_rl ;; BoxStudentStand) EXP=pioneer_box_student_stand ;; BoxStudentRest) EXP=pioneer_box_student_rest ;; *) echo "unknown TASK $TASK"; exit 1 ;; esac
 REPO="${REPO:-$HOME/pioneer_humanoid}"
 cd "$REPO"
 [ -f outputs/box_vault/motions/ref_D_heights/box.json ] || { echo "no clip in outputs/box_vault/motions/ref_D_heights"; exit 1; }
@@ -36,7 +38,7 @@ docker run --rm --gpus all --network host --ipc host \
   -e ACCEPT_EULA=Y -e PRIVACY_CONSENT=N -e NVIDIA_DRIVER_CAPABILITIES=all \
   -e HUMANOID_ROOT=/workspace/humanoid -e PYTHONUNBUFFERED=1 \
   -e MAX_STD -e BOX_PLAY_DEPTH -e BOX_PLAY_START \
-  -e ITERS -e ENVS -e FROM -e PLAY -e CKPT -e JOB -e BOX_PLAY_CLIP -e TASK -e CRITIC \
+  -e RESUME -e ITERS -e ENVS -e FROM -e PLAY -e CKPT -e JOB -e BOX_PLAY_CLIP -e TASK -e CRITIC \
   -v "$REPO:/workspace/humanoid" \
   --entrypoint bash nvcr.io/nvidia/isaac-lab:2.3.2 \
   -c '
@@ -63,6 +65,7 @@ else
   else
     if [ -n "$FROM" ]; then WARM_ARGS="--warm_start_checkpoint $FROM --critic_warmup 50"; fi
     WARM_ARGS="$WARM_ARGS --max_noise_std $MAX_STD"
+    if [ -n "$RESUME" ]; then WARM_ARGS="--resume True --load_run $RESUME --checkpoint $CKPT --max_noise_std $MAX_STD"; fi
   fi
   $ISAACLAB -p $S/train.py --task=Isaac-$TASK-PioneerHumanoid-v0 --headless --num_envs "$ENVS" \
     --max_iterations "$ITERS" $WARM_ARGS

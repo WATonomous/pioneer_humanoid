@@ -98,3 +98,18 @@ class BoxStudentRLPPORunnerCfg(BoxTrackPPORunnerCfg):
 
     def __post_init__(self):
         self.algorithm = self.algorithm.replace(num_learning_epochs=5, desired_kl=0.01)
+
+
+@configclass
+class BoxStudentStandPPORunnerCfg(BoxStudentRLPPORunnerCfg):
+    """The fine-tuned student, taught to start from standing."""
+    max_iterations = 4000
+    experiment_name = "pioneer_box_student_stand"
+
+
+@configclass
+class BoxStudentRestPPORunnerCfg(BoxStudentStandPPORunnerCfg):
+    """More of the climb from standing, with a small reward for letting the arms down once over. Resume a
+    BoxStudentStand run (RESUME=, tools/box_vault/track_job.sh) so the optimizer carries over."""
+    max_iterations = 4000
+    experiment_name = "pioneer_box_student_rest"
