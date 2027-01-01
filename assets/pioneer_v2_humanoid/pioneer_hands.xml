@@ -218,12 +218,12 @@
   <worldbody>
     <light pos="1.5 -2.5 3.2" dir="-0.324443 0.486664 -0.811107" diffuse="0.75 0.75 0.75"/>
     <light pos="-2 -1.5 2.2" dir="0.557086 0.371391 -0.742781" diffuse="0.35 0.35 0.35"/>
-    <geom pos="0 0 0.0308609" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="base_link_black"/>
-    <geom pos="0 0 0.0308609" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.105 0.11 1" density="0" material="dark" mesh="base_link_dark"/>
-    <geom pos="0 0 0.0308609" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="base_link_metal"/>
-    <geom pos="0 0 0.0308609" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="base_link_pearl"/>
-    <geom pos="0 0 0.0308609" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull"/>
-    <body name="torso" pos="0 0.0006 0.966878" gravcomp="1">
+    <geom pos="0 0 0.0306703" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="base_link_black"/>
+    <geom pos="0 0 0.0306703" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.105 0.11 1" density="0" material="dark" mesh="base_link_dark"/>
+    <geom pos="0 0 0.0306703" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="base_link_metal"/>
+    <geom pos="0 0 0.0306703" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="base_link_pearl"/>
+    <geom pos="0 0 0.0306703" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull"/>
+    <body name="torso" pos="0 0.0006 0.966687" gravcomp="1">
       <inertial pos="1e-06 -0.006413 0.322526" quat="0.706823 -0.00960755 0.009708 0.707259" mass="7.5997" diaginertia="0.273107 0.227066 0.0730116"/>
       <joint name="waist_yaw" range="-1.5708 1.5708" actuatorfrcrange="-60 60" armature="0.01" damping="0.1"/>
       <geom pos="3.45589e-19 2.60209e-17 -1.22125e-15" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="torso_black"/>
@@ -641,7 +641,7 @@
         </body>
       </body>
     </body>
-    <body name="l_hip_pitch_link" pos="0.092 0.0006 0.878878" gravcomp="1">
+    <body name="l_hip_pitch_link" pos="0.092 0.0006 0.878687" gravcomp="1">
       <inertial pos="0.059712 0.000936 0.000765" quat="0.630744 0.301805 0.307252 0.645501" mass="0.9796" diaginertia="0.00171169 0.0013136 0.00126196"/>
       <joint name="Hip_F_L" range="-0.349066 1.5708" actuatorfrcrange="-222 222" armature="0.01" damping="0.1" axis="-1 0 0"/>
       <geom pos="-3.60822e-16 -1.56125e-17 1.57209e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="l_hip_pitch_link_black"/>
@@ -661,12 +661,12 @@
           <geom pos="-5.42101e-19 6.28837e-18 4.71845e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="l_thigh_pearl"/>
           <geom pos="7.58942e-19 2.77556e-17 5.55112e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull"/>
           <body name="l_shank_foot" pos="2e-05 0 -0.2862" gravcomp="1">
-            <inertial pos="-0.004669 0.0165 -0.217464" quat="0.803686 0.0256797 0.0130044 0.594357" mass="4.0893" diaginertia="0.040073 0.0399285 0.00654009"/>
+            <inertial pos="-0.004654 0.016472 -0.217463" quat="0.808748 0.0254489 0.0130035 0.587461" mass="4.0802" diaginertia="0.0400353 0.0398969 0.00652625"/>
             <joint name="Knee_L" range="-1.74533 0" actuatorfrcrange="-222 222" armature="0.01" damping="0.1" axis="-1 0 0"/>
             <geom pos="3.29597e-17 -2.68882e-17 6.66134e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="l_shank_foot_black"/>
-            <geom pos="1.04083e-17 -6.93889e-17 8.32667e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="l_shank_foot_metal"/>
+            <geom pos="1.12757e-17 -6.93889e-17 8.32667e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="l_shank_foot_metal"/>
             <geom pos="-7.80626e-18 -3.29597e-17 5.55112e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="l_shank_foot_pearl"/>
-            <geom pos="1.47451e-17 -1.9082e-17 3.60822e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull"/>
+            <geom pos="6.50521e-18 -2.25514e-17 4.71845e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull"/>
             <body name="l_ankle_cross" pos="-0.00832 0 -0.39362" gravcomp="1">
               <inertial pos="1e-06 0.001223 -0.011203" quat="0.713099 0.701063 -1.22547e-05 -9.62472e-06" mass="0.281" diaginertia="0.000229839 0.000198247 6.18195e-05"/>
               <joint name="Ankle_P_L" range="-0.523599 0.872665" actuatorfrcrange="-72 72" armature="0.01" damping="0.1" axis="1 0 0"/>
@@ -674,7 +674,7 @@
               <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="l_ankle_cross_metal"/>
               <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_ankle_cross_hull"/>
               <body name="l_foot" pos="0 0 -0.01796" gravcomp="1">
-                <inertial pos="2.8e-05 -0.021209 -0.036997" quat="0.4688 0.530002 -0.529133 0.46834" mass="0.7541" diaginertia="0.00369812 0.00356464 0.00101259"/>
+                <inertial pos="2e-05 -0.021256 -0.037029" quat="0.469224 0.530334 -0.528599 0.468143" mass="0.7535" diaginertia="0.0036941 0.00356172 0.0010103"/>
                 <joint name="Ankle_R_L" range="-0.261799 0.261799" actuatorfrcrange="-72 72" armature="0.01" damping="0.1" axis="0 1 0"/>
                 <geom pos="-2.96631e-18 2.35922e-16 2.91434e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="l_foot_black"/>
                 <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="l_foot_metal"/>
@@ -686,7 +686,7 @@
         </body>
       </body>
     </body>
-    <body name="r_hip_pitch_link" pos="-0.092 0.0006 0.878878" gravcomp="1">
+    <body name="r_hip_pitch_link" pos="-0.092 0.0006 0.878687" gravcomp="1">
       <inertial pos="-0.059712 0.000936 0.000765" quat="0.307478 0.645393 0.630639 0.302028" mass="0.9796" diaginertia="0.00171167 0.00131365 0.00126187"/>
       <joint name="Hip_F_R" range="-0.349066 1.5708" actuatorfrcrange="-222 222" armature="0.01" damping="0.1" axis="-1 0 0"/>
       <geom pos="3.1225e-16 -1.73472e-17 -1.74828e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="r_hip_pitch_link_black"/>
@@ -706,12 +706,12 @@
           <geom pos="1.0842e-18 6.93889e-18 4.71845e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="r_thigh_pearl"/>
           <geom pos="3.25261e-18 3.98986e-17 5.27356e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull"/>
           <body name="r_shank_foot" pos="-2e-05 0 -0.2862" gravcomp="1">
-            <inertial pos="0.004686 0.016502 -0.217465" quat="0.591928 -0.0131037 -0.0256635 0.805475" mass="4.0893" diaginertia="0.0400763 0.039934 0.00654245"/>
+            <inertial pos="0.004674 0.016474 -0.217468" quat="0.584722 -0.013111 -0.0254331 0.810729" mass="4.0804" diaginertia="0.040039 0.0399022 0.00652876"/>
             <joint name="Knee_R" range="-1.74533 0" actuatorfrcrange="-222 222" armature="0.01" damping="0.1" axis="-1 0 0"/>
             <geom pos="-2.60209e-17 -2.08167e-17 5.27356e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="r_shank_foot_black"/>
-            <geom pos="-1.0842e-17 -6.93889e-17 8.32667e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="r_shank_foot_metal"/>
+            <geom pos="-1.38778e-17 -7.97973e-17 9.15934e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="r_shank_foot_metal"/>
             <geom pos="7.80626e-18 -2.77556e-17 4.71845e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="r_shank_foot_pearl"/>
-            <geom pos="1.30104e-17 -9.1073e-18 5.82867e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull"/>
+            <geom pos="-1.64799e-17 -1.99493e-17 6.38378e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull"/>
             <body name="r_ankle_cross" pos="0.00832 0 -0.39362" gravcomp="1">
               <inertial pos="-1e-06 0.001226 -0.011203" quat="0.713086 0.701076 1.10708e-05 1.11292e-05" mass="0.281" diaginertia="0.000229832 0.000198243 6.18139e-05"/>
               <joint name="Ankle_P_R" range="-0.523599 0.872665" actuatorfrcrange="-72 72" armature="0.01" damping="0.1" axis="1 0 0"/>
@@ -719,7 +719,7 @@
               <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="r_ankle_cross_metal"/>
               <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_ankle_cross_hull"/>
               <body name="r_foot" pos="0 0 -0.01796" gravcomp="1">
-                <inertial pos="-1.8e-05 -0.021214 -0.036994" quat="0.468429 0.529218 -0.529849 0.468788" mass="0.7541" diaginertia="0.00369985 0.00356662 0.00101242"/>
+                <inertial pos="-9e-06 -0.021262 -0.037025" quat="0.468231 0.528684 -0.530183 0.469212" mass="0.7535" diaginertia="0.0036958 0.00356369 0.00101013"/>
                 <joint name="Ankle_R_R" range="-0.261799 0.261799" actuatorfrcrange="-72 72" armature="0.01" damping="0.1" axis="0 -1 0"/>
                 <geom pos="-4.06915e-18 2.22045e-16 2.63678e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="r_foot_black"/>
                 <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="r_foot_metal"/>

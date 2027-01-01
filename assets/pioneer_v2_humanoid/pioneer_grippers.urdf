@@ -518,9 +518,9 @@
   </link>
   <link name="l_shank_foot">
     <inertial>
-      <origin xyz="-0.004669 0.016500 -0.217464" />
-      <mass value="4.0893" />
-      <inertia ixx="0.0398526" ixy="8.48274e-05" ixz="-0.00171387" iyy="0.0400383" iyz="0.000861932" izz="0.00665067" />
+      <origin xyz="-0.004654 0.016472 -0.217463" />
+      <mass value="4.0802" />
+      <inertia ixx="0.0398236" ixy="8.47215e-05" ixz="-0.00169653" iyy="0.0399997" iyz="0.000863567" izz="0.00663519" />
     </inertial>
     <visual>
       <geometry>
@@ -582,9 +582,9 @@
   </link>
   <link name="l_foot">
     <inertial>
-      <origin xyz="0.000028 -0.021209 -0.036997" />
-      <mass value="0.7541" />
-      <inertia ixx="0.00356464" ixy="8.04652e-07" ixz="2.80448e-07" iyy="0.00105241" iyz="-0.000324579" izz="0.0036583" />
+      <origin xyz="0.000020 -0.021256 -0.037029" />
+      <mass value="0.7535" />
+      <inertia ixx="0.00356172" ixy="1.17466e-06" ixz="5.23718e-07" iyy="0.00104982" iyz="-0.000323251" izz="0.00365458" />
     </inertial>
     <visual>
       <geometry>
@@ -962,9 +962,9 @@
   </link>
   <link name="r_shank_foot">
     <inertial>
-      <origin xyz="0.004686 0.016502 -0.217465" />
-      <mass value="4.0893" />
-      <inertia ixx="0.0398582" ixy="-8.49921e-05" ixz="0.00171613" iyy="0.0400413" iyz="0.000862321" izz="0.00665327" />
+      <origin xyz="0.004674 0.016474 -0.217468" />
+      <mass value="4.0804" />
+      <inertia ixx="0.039829" ixy="-8.5088e-05" ixz="0.00169894" iyy="0.0400029" iyz="0.000864264" izz="0.00663798" />
     </inertial>
     <visual>
       <geometry>
@@ -1026,9 +1026,9 @@
   </link>
   <link name="r_foot">
     <inertial>
-      <origin xyz="-0.000018 -0.021214 -0.036994" />
-      <mass value="0.7541" />
-      <inertia ixx="0.00356662" ixy="-5.17534e-07" ixz="-1.98339e-07" iyy="0.00105217" iyz="-0.000324433" izz="0.0036601" />
+      <origin xyz="-0.000009 -0.021262 -0.037025" />
+      <mass value="0.7535" />
+      <inertia ixx="0.00356369" ixy="-8.88367e-07" ixz="-4.42063e-07" iyy="0.00104958" iyz="-0.000323104" izz="0.00365635" />
     </inertial>
     <visual>
       <geometry>

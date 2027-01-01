@@ -8,7 +8,7 @@ The redesigned Pioneer as URDF and MuJoCo models (1 Jan 2027). It sits beside `a
 ![Hands](pictures/pioneer_hands-posed.jpg)
 ![Grippers](pictures/pioneer_grippers-posed.jpg)
 
-From the CAD as repaired on 31 Dec 2026. Two versions, one body: **pioneer_hands** (69 joints, 46.81 kg) and **pioneer_grippers** (33 joints, 45.88 kg).
+From the CAD as repaired on 31 Dec 2026. Two versions, one body: **pioneer_hands** (69 joints, 46.80 kg) and **pioneer_grippers** (33 joints, 45.86 kg).
 
 **Open:** drag `pioneer_hands.xml` or `pioneer_grippers.xml` into MuJoCo's viewer (`python -m mujoco.viewer --mjcf pioneer_grippers.xml`); every joint has a slider; key `stand` is the natural pose. The `.urdf` files are for everything else (Isaac, ROS, Pinocchio). Keep `meshes/` beside them.
 
@@ -95,7 +95,7 @@ Hands version, from the wrist on:
 | l_hip_pitch_link | 0.98 |
 | l_hip_roll_link | 1.79 |
 | l_thigh | 3.17 |
-| l_shank_foot | 4.09 |
+| l_shank_foot | 4.08 |
 | l_ankle_cross | 0.28 |
 | l_foot | 0.75 |
 | one hand, all its links | 0.24 |
