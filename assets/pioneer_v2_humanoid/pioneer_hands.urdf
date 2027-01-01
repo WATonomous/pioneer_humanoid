@@ -1,0 +1,2891 @@
+<?xml version="1.0"?>
+<!-- written by build_urdf.py: edit that, not this file -->
+<robot name="pioneer_hands">
+  <mujoco>
+    <compiler meshdir="." balanceinertia="true" discardvisual="false" />
+  </mujoco>
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0.000016 0.000459 0.867557" />
+      <mass value="5.7832" />
+      <inertia ixx="0.0173563" ixy="-2.30182e-05" ixz="-6.00606e-06" iyy="0.0274946" iyz="0.000105368" izz="0.0216847" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/base_link_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/base_link_dark.stl" />
+      </geometry>
+      <material name="dark">
+        <color rgba="0.100000 0.105000 0.110000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/base_link_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/base_link_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="torso">
+    <inertial>
+      <origin xyz="0.000001 -0.006413 0.322526" />
+      <mass value="7.5997" />
+      <inertia ixx="0.227066" ixy="-2.89969e-05" ixz="-1.98014e-05" iyy="0.272958" iyz="-0.00546333" izz="0.0731609" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/torso_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/torso_dark.stl" />
+      </geometry>
+      <material name="dark">
+        <color rgba="0.100000 0.105000 0.110000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/torso_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/torso_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="neck_link">
+    <inertial>
+      <origin xyz="-0.002615 -0.000096 0.097128" />
+      <mass value="0.3936" />
+      <inertia ixx="0.000372239" ixy="5.75903e-07" ixz="1.39346e-05" iyy="0.000362038" iyz="-3.06267e-06" izz="0.000169664" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/neck_link_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/neck_link_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/neck_link_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="head">
+    <inertial>
+      <origin xyz="-0.000077 -0.027646 0.055889" />
+      <mass value="0.8244" />
+      <inertia ixx="0.0034655" ixy="-1.16155e-05" ixz="-2.59171e-06" iyy="0.00328409" iyz="-0.000692229" izz="0.0032512" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/head_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/head_glass.stl" />
+      </geometry>
+      <material name="glass">
+        <color rgba="0.012000 0.016000 0.020000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/head_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/head_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_arm_link1">
+    <inertial>
+      <origin xyz="0.064179 -0.008345 0.001294" />
+      <mass value="1.0920" />
+      <inertia ixx="0.00160418" ixy="-2.30835e-07" ixz="4.07536e-06" iyy="0.00182866" iyz="-1.58374e-05" izz="0.0016709" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_dark.stl" />
+      </geometry>
+      <material name="dark">
+        <color rgba="0.100000 0.105000 0.110000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_arm_link2">
+    <inertial>
+      <origin xyz="0.001827 -0.011429 -0.085995" />
+      <mass value="0.7965" />
+      <inertia ixx="0.00254934" ixy="-2.06104e-05" ixz="-8.97997e-05" iyy="0.00237513" iyz="-0.00023317" izz="0.00151743" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_arm_link3">
+    <inertial>
+      <origin xyz="-0.001221 -0.021366 -0.161791" />
+      <mass value="0.8521" />
+      <inertia ixx="0.00481754" ixy="-1.0031e-05" ixz="-5.43726e-05" iyy="0.00452733" iyz="-0.000507332" izz="0.00103032" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_arm_link4">
+    <inertial>
+      <origin xyz="-0.002439 0.000176 -0.080015" />
+      <mass value="0.5944" />
+      <inertia ixx="0.000685322" ixy="1.2711e-06" ixz="1.53524e-05" iyy="0.000734605" iyz="-1.4202e-06" izz="0.000736085" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_forearm">
+    <inertial>
+      <origin xyz="0.000022 0.000004 -0.094247" />
+      <mass value="1.4580" />
+      <inertia ixx="0.00536578" ixy="1.31114e-08" ixz="4.50715e-06" iyy="0.00536058" iyz="1.10977e-06" izz="0.00167551" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_forearm_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_forearm_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_W">
+    <inertial>
+      <origin xyz="0.008685 -0.000190 -0.015554" />
+      <mass value="0.0486" />
+      <inertia ixx="5.4707e-05" ixy="-6.43887e-08" ixz="-7.02567e-06" iyy="1.92208e-05" iyz="-6.19997e-08" izz="5.35188e-05" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.280100 -0.007040 -0.643800" />
+      <geometry>
+        <mesh filename="meshes/l_hand_W_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.280100 -0.007040 -0.643800" />
+      <geometry>
+        <mesh filename="meshes/l_hand_W_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.012278 -0.000036 -0.010409" />
+      <geometry>
+        <box size="0.057561 0.090187 0.060237" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_H">
+    <inertial>
+      <origin xyz="0.004219 -0.003782 -0.062162" />
+      <mass value="0.0880" />
+      <inertia ixx="0.000172131" ixy="2.41613e-06" ixz="6.77612e-06" iyy="0.000130799" iyz="-6.9631e-06" izz="7.20626e-05" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.280100 -0.007040 -0.619800" />
+      <geometry>
+        <mesh filename="meshes/l_hand_H_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c18">
+        <color rgba="0.227 0.239 0.267 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.280100 -0.007040 -0.619800" />
+      <geometry>
+        <mesh filename="meshes/l_hand_H_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.280100 -0.007040 -0.619800" />
+      <geometry>
+        <mesh filename="meshes/l_hand_H_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.280100 -0.007040 -0.619800" />
+      <geometry>
+        <mesh filename="meshes/l_hand_H_3.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.003168 -0.012828 -0.060957" />
+      <geometry>
+        <box size="0.053174 0.133627 0.148854" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_U">
+    <inertial>
+      <origin xyz="0.002838 0.000868 -0.005218" />
+      <mass value="0.0050" />
+      <inertia ixx="2.51604e-07" ixy="1.22693e-08" ixz="-7.75759e-08" iyy="1.926e-07" iyz="4.87901e-09" izz="2.67581e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.287800 0.003160 -0.486700" />
+      <geometry>
+        <mesh filename="meshes/l_hand_U_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.287800 0.003160 -0.486700" />
+      <geometry>
+        <mesh filename="meshes/l_hand_U_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.003594 0.000118 -0.003800" />
+      <geometry>
+        <box size="0.019465 0.025164 0.020933" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_P">
+    <inertial>
+      <origin xyz="0.002195 -0.000140 -0.021433" />
+      <mass value="0.0084" />
+      <inertia ixx="2.02672e-06" ixy="2.21878e-09" ixz="-5.64651e-08" iyy="1.84935e-06" iyz="5.13243e-08" izz="5.07691e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.287770 0.001800 -0.479000" />
+      <geometry>
+        <mesh filename="meshes/l_hand_P_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.287770 0.001800 -0.479000" />
+      <geometry>
+        <mesh filename="meshes/l_hand_P_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.287770 0.001800 -0.479000" />
+      <geometry>
+        <mesh filename="meshes/l_hand_P_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.003328 -0.000361 -0.017332" />
+      <geometry>
+        <box size="0.019665 0.024038 0.050915" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_I">
+    <inertial>
+      <origin xyz="0.003369 0.000612 -0.015405" />
+      <mass value="0.0027" />
+      <inertia ixx="2.62043e-07" ixy="2.30645e-10" ixz="-5.48897e-09" iyy="2.49646e-07" iyz="4.49199e-09" izz="1.3744e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.288540 0.001370 -0.442740" />
+      <geometry>
+        <mesh filename="meshes/l_hand_I_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.288540 0.001370 -0.442740" />
+      <geometry>
+        <mesh filename="meshes/l_hand_I_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.002737 0.000574 -0.016561" />
+      <geometry>
+        <box size="0.017470 0.022552 0.043280" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_D">
+    <inertial>
+      <origin xyz="0.001007 0.000207 -0.005149" />
+      <mass value="0.0060" />
+      <inertia ixx="5.47685e-07" ixy="-1.60152e-09" ixz="4.23568e-08" iyy="4.42151e-07" iyz="9.47234e-09" izz="2.06459e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.289240 0.000050 -0.409610" />
+      <geometry>
+        <mesh filename="meshes/l_hand_D_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.289240 0.000050 -0.409610" />
+      <geometry>
+        <mesh filename="meshes/l_hand_D_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.289240 0.000050 -0.409610" />
+      <geometry>
+        <mesh filename="meshes/l_hand_D_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.001741 0.000249 -0.010803" />
+      <geometry>
+        <box size="0.015496 0.020585 0.034241" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_U_I">
+    <inertial>
+      <origin xyz="0.002838 0.000657 -0.005248" />
+      <mass value="0.0050" />
+      <inertia ixx="2.51623e-07" ixy="9.10575e-09" ixz="-7.79982e-08" iyy="1.93095e-07" iyz="7.92747e-09" izz="2.67068e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.287539 0.031872 -0.499024" />
+      <geometry>
+        <mesh filename="meshes/l_hand_U_I_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.287539 0.031872 -0.499024" />
+      <geometry>
+        <mesh filename="meshes/l_hand_U_I_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.003595 0.000022 -0.003593" />
+      <geometry>
+        <box size="0.019459 0.025000 0.020490" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_P_I">
+    <inertial>
+      <origin xyz="0.002194 -0.000999 -0.021410" />
+      <mass value="0.0084" />
+      <inertia ixx="2.02673e-06" ixy="-1.9124e-10" ixz="-5.64848e-08" iyy="1.85131e-06" iyz="-2.42968e-09" izz="5.05733e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.287510 0.030821 -0.491276" />
+      <geometry>
+        <mesh filename="meshes/l_hand_P_I_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.287510 0.030821 -0.491276" />
+      <geometry>
+        <mesh filename="meshes/l_hand_P_I_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.287510 0.030821 -0.491276" />
+      <geometry>
+        <mesh filename="meshes/l_hand_P_I_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.003327 -0.001029 -0.017253" />
+      <geometry>
+        <box size="0.019669 0.023240 0.050178" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_I_I">
+    <inertial>
+      <origin xyz="0.003369 -0.000007 -0.015417" />
+      <mass value="0.0027" />
+      <inertia ixx="2.62043e-07" ixy="4.597e-13" ixz="-5.49169e-09" iyy="2.49825e-07" iyz="-3.53882e-12" izz="1.37261e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.288279 0.031843 -0.455028" />
+      <geometry>
+        <mesh filename="meshes/l_hand_I_I_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.288279 0.031843 -0.455028" />
+      <geometry>
+        <mesh filename="meshes/l_hand_I_I_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.002739 -0.000007 -0.016574" />
+      <geometry>
+        <box size="0.017465 0.022000 0.043155" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_D_I">
+    <inertial>
+      <origin xyz="0.001006 0.000000 -0.005153" />
+      <mass value="0.0060" />
+      <inertia ixx="5.47684e-07" ixy="5.11761e-12" ixz="4.23928e-08" iyy="4.42531e-07" iyz="-1.66229e-11" izz="2.06081e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.288980 0.031850 -0.421872" />
+      <geometry>
+        <mesh filename="meshes/l_hand_D_I_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.288980 0.031850 -0.421872" />
+      <geometry>
+        <mesh filename="meshes/l_hand_D_I_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.288980 0.031850 -0.421872" />
+      <geometry>
+        <mesh filename="meshes/l_hand_D_I_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.001743 0.000000 -0.010930" />
+      <geometry>
+        <box size="0.015488 0.020601 0.033864" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_U_R">
+    <inertial>
+      <origin xyz="0.002837 0.001212 -0.005150" />
+      <mass value="0.0050" />
+      <inertia ixx="2.51563e-07" ixy="1.74068e-08" ixz="-7.66062e-08" iyy="1.92332e-07" iyz="-1.69459e-10" izz="2.6789e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.287499 -0.022520 -0.500846" />
+      <geometry>
+        <mesh filename="meshes/l_hand_U_R_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.287499 -0.022520 -0.500846" />
+      <geometry>
+        <mesh filename="meshes/l_hand_U_R_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.003587 0.000455 -0.004124" />
+      <geometry>
+        <box size="0.019481 0.025706 0.021588" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_P_R">
+    <inertial>
+      <origin xyz="0.002194 0.001268 -0.021396" />
+      <mass value="0.0084" />
+      <inertia ixx="2.02671e-06" ixy="6.17036e-09" ixz="-5.63225e-08" iyy="1.8369e-06" iyz="1.38498e-07" izz="5.20152e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.287467 -0.024381 -0.493252" />
+      <geometry>
+        <mesh filename="meshes/l_hand_P_R_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.287467 -0.024381 -0.493252" />
+      <geometry>
+        <mesh filename="meshes/l_hand_P_R_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.287467 -0.024381 -0.493252" />
+      <geometry>
+        <mesh filename="meshes/l_hand_P_R_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.003328 0.001199 -0.017373" />
+      <geometry>
+        <box size="0.019665 0.026362 0.052004" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_I_R">
+    <inertial>
+      <origin xyz="0.003368 0.001625 -0.015333" />
+      <mass value="0.0027" />
+      <inertia ixx="2.62042e-07" ixy="6.07882e-10" ixz="-5.47284e-09" iyy="2.48579e-07" iyz="1.17797e-08" izz="1.38508e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.288235 -0.027186 -0.457098" />
+      <geometry>
+        <mesh filename="meshes/l_hand_I_R_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.288235 -0.027186 -0.457098" />
+      <geometry>
+        <mesh filename="meshes/l_hand_I_R_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.002732 0.001524 -0.016483" />
+      <geometry>
+        <box size="0.017477 0.023380 0.043336" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_D_R">
+    <inertial>
+      <origin xyz="0.001006 0.000546 -0.005125" />
+      <mass value="0.0060" />
+      <inertia ixx="5.47693e-07" ixy="-4.22367e-09" ixz="4.21418e-08" iyy="4.39889e-07" iyz="2.48545e-08" izz="2.08713e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.288932 -0.030675 -0.424126" />
+      <geometry>
+        <mesh filename="meshes/l_hand_D_R_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.288932 -0.030675 -0.424126" />
+      <geometry>
+        <mesh filename="meshes/l_hand_D_R_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.288932 -0.030675 -0.424126" />
+      <geometry>
+        <mesh filename="meshes/l_hand_D_R_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.001736 0.000656 -0.010593" />
+      <geometry>
+        <box size="0.015508 0.020486 0.034809" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_U_L">
+    <inertial>
+      <origin xyz="0.002831 0.001968 -0.004913" />
+      <mass value="0.0050" />
+      <inertia ixx="2.51418e-07" ixy="2.87062e-08" ixz="-7.31657e-08" iyy="1.94207e-07" iyz="-1.14155e-08" izz="2.6616e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.287032 -0.041706 -0.522878" />
+      <geometry>
+        <mesh filename="meshes/l_hand_U_L_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.287032 -0.041706 -0.522878" />
+      <geometry>
+        <mesh filename="meshes/l_hand_U_L_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.003571 0.001344 -0.004488" />
+      <geometry>
+        <box size="0.019516 0.027032 0.023323" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_P_L">
+    <inertial>
+      <origin xyz="0.002185 0.004418 -0.020973" />
+      <mass value="0.0084" />
+      <inertia ixx="2.02665e-06" ixy="1.51524e-08" ixz="-5.54781e-08" iyy="1.76787e-06" iyz="3.24525e-07" izz="5.89253e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.286992 -0.044668 -0.515642" />
+      <geometry>
+        <mesh filename="meshes/l_hand_P_L_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.286992 -0.044668 -0.515642" />
+      <geometry>
+        <mesh filename="meshes/l_hand_P_L_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.286992 -0.044668 -0.515642" />
+      <geometry>
+        <mesh filename="meshes/l_hand_P_L_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.003316 0.003857 -0.017180" />
+      <geometry>
+        <box size="0.019666 0.032856 0.053650" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_I_L">
+    <inertial>
+      <origin xyz="0.003359 0.003880 -0.014923" />
+      <mass value="0.0027" />
+      <inertia ixx="2.62035e-07" ixy="1.46318e-09" ixz="-5.38146e-09" iyy="2.4275e-07" iyz="2.73191e-08" izz="1.44343e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.287742 -0.052781 -0.480298" />
+      <geometry>
+        <mesh filename="meshes/l_hand_I_L_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.287742 -0.052781 -0.480298" />
+      <geometry>
+        <mesh filename="meshes/l_hand_I_L_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.002715 0.003640 -0.016045" />
+      <geometry>
+        <box size="0.017495 0.024874 0.042777" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_D_L">
+    <inertial>
+      <origin xyz="0.001003 0.001299 -0.004987" />
+      <mass value="0.0060" />
+      <inertia ixx="5.47738e-07" ixy="-1.00345e-08" ixz="4.09523e-08" iyy="4.27531e-07" iyz="5.7647e-08" izz="2.21025e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.288420 -0.061100 -0.448202" />
+      <geometry>
+        <mesh filename="meshes/l_hand_D_L_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.288420 -0.061100 -0.448202" />
+      <geometry>
+        <mesh filename="meshes/l_hand_D_L_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.288420 -0.061100 -0.448202" />
+      <geometry>
+        <mesh filename="meshes/l_hand_D_L_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.001723 0.002119 -0.009950" />
+      <geometry>
+        <box size="0.015532 0.022741 0.035537" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_TC">
+    <inertial>
+      <origin xyz="-0.005572 -0.001065 -0.016558" />
+      <mass value="0.0066" />
+      <inertia ixx="1.82846e-06" ixy="-5.22562e-07" ixz="-3.46363e-07" iyy="2.06326e-06" iyz="-6.15604e-08" izz="1.44645e-06" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.283200 0.021260 -0.578800" />
+      <geometry>
+        <mesh filename="meshes/l_hand_TC_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.010885 -0.006681 -0.022601" />
+      <geometry>
+        <box size="0.051958 0.044804 0.052071" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_TF">
+    <inertial>
+      <origin xyz="0.010305 -0.012537 -0.004428" />
+      <mass value="0.0036" />
+      <inertia ixx="9.02153e-07" ixy="-2.66751e-07" ixz="-6.98067e-08" iyy="8.74151e-07" iyz="2.86176e-08" izz="6.27169e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.260900 0.038260 -0.554400" />
+      <geometry>
+        <mesh filename="meshes/l_hand_TF_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.010928 -0.008609 -0.003352" />
+      <geometry>
+        <box size="0.037996 0.042871 0.048102" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_TP">
+    <inertial>
+      <origin xyz="-0.011949 -0.007709 -0.014631" />
+      <mass value="0.0055" />
+      <inertia ixx="9.42385e-07" ixy="-2.0685e-07" ixz="-2.89655e-07" iyy="1.04942e-06" iyz="-1.86007e-07" izz="7.58725e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.260039 0.060601 -0.534490" />
+      <geometry>
+        <mesh filename="meshes/l_hand_TP_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.260039 0.060601 -0.534490" />
+      <geometry>
+        <mesh filename="meshes/l_hand_TP_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.010959 -0.006525 -0.013178" />
+      <geometry>
+        <box size="0.042830 0.036054 0.049866" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hand_TD">
+    <inertial>
+      <origin xyz="-0.008065 -0.005295 -0.009856" />
+      <mass value="0.0032" />
+      <inertia ixx="3.00204e-07" ixy="-3.89489e-08" ixz="-3.06991e-08" iyy="3.27686e-07" iyz="3.8334e-09" izz="2.7838e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.235884 0.076050 -0.505184" />
+      <geometry>
+        <mesh filename="meshes/l_hand_TD_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.235884 0.076050 -0.505184" />
+      <geometry>
+        <mesh filename="meshes/l_hand_TD_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.005569 -0.002879 -0.006077" />
+      <geometry>
+        <box size="0.030591 0.028036 0.035694" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hip_pitch_link">
+    <inertial>
+      <origin xyz="0.059712 0.000936 0.000765" />
+      <mass value="0.9796" />
+      <inertia ixx="0.0012826" ixy="-9.45557e-06" ixz="-2.52669e-05" iyy="0.00171148" iyz="2.92285e-07" izz="0.00129317" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hip_roll_link">
+    <inertial>
+      <origin xyz="0.002056 -0.003678 -0.091265" />
+      <mass value="1.7903" />
+      <inertia ixx="0.00554273" ixy="1.33782e-05" ixz="-0.0002229" iyy="0.00530389" iyz="0.000475358" izz="0.00349133" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_thigh">
+    <inertial>
+      <origin xyz="-0.003420 -0.000464 -0.211709" />
+      <mass value="3.1727" />
+      <inertia ixx="0.029641" ixy="2.67527e-05" ixz="-0.0020332" iyy="0.0306807" iyz="-5.63711e-05" izz="0.00566338" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_thigh_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_thigh_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_thigh_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_shank_foot">
+    <inertial>
+      <origin xyz="-0.004669 0.016500 -0.217464" />
+      <mass value="4.0893" />
+      <inertia ixx="0.0398526" ixy="8.48274e-05" ixz="-0.00171387" iyy="0.0400383" iyz="0.000861932" izz="0.00665067" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_ankle_cross">
+    <inertial>
+      <origin xyz="0.000001 0.001223 -0.011203" />
+      <mass value="0.2810" />
+      <inertia ixx="0.000229839" ixy="-5.2014e-09" ixz="1.9774e-10" iyy="6.1859e-05" iyz="2.3218e-06" izz="0.000198207" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_ankle_cross_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_ankle_cross_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_ankle_cross_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_foot">
+    <inertial>
+      <origin xyz="0.000028 -0.021209 -0.036997" />
+      <mass value="0.7541" />
+      <inertia ixx="0.00356464" ixy="8.04652e-07" ixz="2.80448e-07" iyy="0.00105241" iyz="-0.000324579" izz="0.0036583" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_foot_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_foot_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_foot_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_arm_link1">
+    <inertial>
+      <origin xyz="-0.064180 -0.008359 0.001297" />
+      <mass value="1.0922" />
+      <inertia ixx="0.00160537" ixy="1.99331e-07" ixz="-3.91929e-06" iyy="0.00182904" iyz="-1.56886e-05" izz="0.00167207" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_dark.stl" />
+      </geometry>
+      <material name="dark">
+        <color rgba="0.100000 0.105000 0.110000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_arm_link2">
+    <inertial>
+      <origin xyz="-0.001814 -0.011367 -0.086034" />
+      <mass value="0.7944" />
+      <inertia ixx="0.00255158" ixy="1.7698e-05" ixz="9.22266e-05" iyy="0.00236898" iyz="-0.000233308" izz="0.00151313" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_arm_link3">
+    <inertial>
+      <origin xyz="0.001023 -0.021405 -0.162061" />
+      <mass value="0.8587" />
+      <inertia ixx="0.00483618" ixy="9.18649e-06" ixz="4.83926e-05" iyy="0.00454889" iyz="-0.000509934" izz="0.00103614" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_arm_link4">
+    <inertial>
+      <origin xyz="0.002440 0.000177 -0.080005" />
+      <mass value="0.5944" />
+      <inertia ixx="0.000684308" ixy="-2.62625e-06" ixz="-1.53596e-05" iyy="0.000735652" iyz="-1.43089e-06" izz="0.000736443" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_forearm">
+    <inertial>
+      <origin xyz="-0.000022 0.000004 -0.094247" />
+      <mass value="1.4580" />
+      <inertia ixx="0.0053658" ixy="-1.31115e-08" ixz="-4.50716e-06" iyy="0.00536059" iyz="1.10977e-06" izz="0.00167551" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_forearm_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_forearm_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_W">
+    <inertial>
+      <origin xyz="-0.008685 -0.000190 -0.015554" />
+      <mass value="0.0486" />
+      <inertia ixx="5.4707e-05" ixy="6.43887e-08" ixz="7.02567e-06" iyy="1.92208e-05" iyz="-6.19997e-08" izz="5.35188e-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0.280100 -0.007040 -0.643800" />
+      <geometry>
+        <mesh filename="meshes/r_hand_W_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.280100 -0.007040 -0.643800" />
+      <geometry>
+        <mesh filename="meshes/r_hand_W_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.012278 -0.000036 -0.010409" />
+      <geometry>
+        <box size="0.057561 0.090187 0.060237" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_H">
+    <inertial>
+      <origin xyz="-0.004219 -0.003782 -0.062162" />
+      <mass value="0.0880" />
+      <inertia ixx="0.000172131" ixy="-2.41613e-06" ixz="-6.77612e-06" iyy="0.000130799" iyz="-6.9631e-06" izz="7.20626e-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0.280100 -0.007040 -0.619800" />
+      <geometry>
+        <mesh filename="meshes/r_hand_H_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c18">
+        <color rgba="0.227 0.239 0.267 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.280100 -0.007040 -0.619800" />
+      <geometry>
+        <mesh filename="meshes/r_hand_H_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.280100 -0.007040 -0.619800" />
+      <geometry>
+        <mesh filename="meshes/r_hand_H_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.280100 -0.007040 -0.619800" />
+      <geometry>
+        <mesh filename="meshes/r_hand_H_3.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.003168 -0.012828 -0.060957" />
+      <geometry>
+        <box size="0.053174 0.133627 0.148854" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_U">
+    <inertial>
+      <origin xyz="-0.002838 0.000868 -0.005218" />
+      <mass value="0.0050" />
+      <inertia ixx="2.51604e-07" ixy="-1.22693e-08" ixz="7.75759e-08" iyy="1.926e-07" iyz="4.87901e-09" izz="2.67581e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.287800 0.003160 -0.486700" />
+      <geometry>
+        <mesh filename="meshes/r_hand_U_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.287800 0.003160 -0.486700" />
+      <geometry>
+        <mesh filename="meshes/r_hand_U_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.003594 0.000118 -0.003800" />
+      <geometry>
+        <box size="0.019465 0.025164 0.020933" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_P">
+    <inertial>
+      <origin xyz="-0.002195 -0.000140 -0.021433" />
+      <mass value="0.0084" />
+      <inertia ixx="2.02672e-06" ixy="-2.21878e-09" ixz="5.64651e-08" iyy="1.84935e-06" iyz="5.13243e-08" izz="5.07691e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.287770 0.001800 -0.479000" />
+      <geometry>
+        <mesh filename="meshes/r_hand_P_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.287770 0.001800 -0.479000" />
+      <geometry>
+        <mesh filename="meshes/r_hand_P_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.287770 0.001800 -0.479000" />
+      <geometry>
+        <mesh filename="meshes/r_hand_P_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.003328 -0.000361 -0.017332" />
+      <geometry>
+        <box size="0.019665 0.024038 0.050915" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_I">
+    <inertial>
+      <origin xyz="-0.003369 0.000612 -0.015405" />
+      <mass value="0.0027" />
+      <inertia ixx="2.62043e-07" ixy="-2.30645e-10" ixz="5.48897e-09" iyy="2.49646e-07" iyz="4.49199e-09" izz="1.3744e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.288540 0.001370 -0.442740" />
+      <geometry>
+        <mesh filename="meshes/r_hand_I_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.288540 0.001370 -0.442740" />
+      <geometry>
+        <mesh filename="meshes/r_hand_I_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.002737 0.000574 -0.016561" />
+      <geometry>
+        <box size="0.017470 0.022552 0.043280" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_D">
+    <inertial>
+      <origin xyz="-0.001007 0.000207 -0.005149" />
+      <mass value="0.0060" />
+      <inertia ixx="5.47685e-07" ixy="1.60152e-09" ixz="-4.23568e-08" iyy="4.42151e-07" iyz="9.47234e-09" izz="2.06459e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.289240 0.000050 -0.409610" />
+      <geometry>
+        <mesh filename="meshes/r_hand_D_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.289240 0.000050 -0.409610" />
+      <geometry>
+        <mesh filename="meshes/r_hand_D_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.289240 0.000050 -0.409610" />
+      <geometry>
+        <mesh filename="meshes/r_hand_D_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.001741 0.000249 -0.010803" />
+      <geometry>
+        <box size="0.015496 0.020585 0.034241" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_U_I">
+    <inertial>
+      <origin xyz="-0.002838 0.000657 -0.005248" />
+      <mass value="0.0050" />
+      <inertia ixx="2.51623e-07" ixy="-9.10575e-09" ixz="7.79982e-08" iyy="1.93095e-07" iyz="7.92747e-09" izz="2.67068e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.287539 0.031872 -0.499024" />
+      <geometry>
+        <mesh filename="meshes/r_hand_U_I_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.287539 0.031872 -0.499024" />
+      <geometry>
+        <mesh filename="meshes/r_hand_U_I_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.003595 0.000022 -0.003593" />
+      <geometry>
+        <box size="0.019459 0.025000 0.020490" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_P_I">
+    <inertial>
+      <origin xyz="-0.002194 -0.000999 -0.021410" />
+      <mass value="0.0084" />
+      <inertia ixx="2.02673e-06" ixy="1.9124e-10" ixz="5.64848e-08" iyy="1.85131e-06" iyz="-2.42968e-09" izz="5.05733e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.287510 0.030821 -0.491276" />
+      <geometry>
+        <mesh filename="meshes/r_hand_P_I_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.287510 0.030821 -0.491276" />
+      <geometry>
+        <mesh filename="meshes/r_hand_P_I_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.287510 0.030821 -0.491276" />
+      <geometry>
+        <mesh filename="meshes/r_hand_P_I_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.003327 -0.001029 -0.017253" />
+      <geometry>
+        <box size="0.019669 0.023240 0.050178" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_I_I">
+    <inertial>
+      <origin xyz="-0.003369 -0.000007 -0.015417" />
+      <mass value="0.0027" />
+      <inertia ixx="2.62043e-07" ixy="-4.597e-13" ixz="5.49169e-09" iyy="2.49825e-07" iyz="-3.53882e-12" izz="1.37261e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.288279 0.031843 -0.455028" />
+      <geometry>
+        <mesh filename="meshes/r_hand_I_I_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.288279 0.031843 -0.455028" />
+      <geometry>
+        <mesh filename="meshes/r_hand_I_I_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.002739 -0.000007 -0.016574" />
+      <geometry>
+        <box size="0.017465 0.022000 0.043155" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_D_I">
+    <inertial>
+      <origin xyz="-0.001006 0.000000 -0.005153" />
+      <mass value="0.0060" />
+      <inertia ixx="5.47684e-07" ixy="-5.11761e-12" ixz="-4.23928e-08" iyy="4.42531e-07" iyz="-1.66229e-11" izz="2.06081e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.288980 0.031850 -0.421872" />
+      <geometry>
+        <mesh filename="meshes/r_hand_D_I_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.288980 0.031850 -0.421872" />
+      <geometry>
+        <mesh filename="meshes/r_hand_D_I_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.288980 0.031850 -0.421872" />
+      <geometry>
+        <mesh filename="meshes/r_hand_D_I_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.001743 0.000000 -0.010930" />
+      <geometry>
+        <box size="0.015488 0.020601 0.033864" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_U_R">
+    <inertial>
+      <origin xyz="-0.002837 0.001212 -0.005150" />
+      <mass value="0.0050" />
+      <inertia ixx="2.51563e-07" ixy="-1.74068e-08" ixz="7.66062e-08" iyy="1.92332e-07" iyz="-1.69459e-10" izz="2.6789e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.287499 -0.022520 -0.500846" />
+      <geometry>
+        <mesh filename="meshes/r_hand_U_R_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.287499 -0.022520 -0.500846" />
+      <geometry>
+        <mesh filename="meshes/r_hand_U_R_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.003587 0.000455 -0.004124" />
+      <geometry>
+        <box size="0.019481 0.025706 0.021588" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_P_R">
+    <inertial>
+      <origin xyz="-0.002194 0.001268 -0.021396" />
+      <mass value="0.0084" />
+      <inertia ixx="2.02671e-06" ixy="-6.17036e-09" ixz="5.63225e-08" iyy="1.8369e-06" iyz="1.38498e-07" izz="5.20152e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.287467 -0.024381 -0.493252" />
+      <geometry>
+        <mesh filename="meshes/r_hand_P_R_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.287467 -0.024381 -0.493252" />
+      <geometry>
+        <mesh filename="meshes/r_hand_P_R_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.287467 -0.024381 -0.493252" />
+      <geometry>
+        <mesh filename="meshes/r_hand_P_R_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.003328 0.001199 -0.017373" />
+      <geometry>
+        <box size="0.019665 0.026362 0.052004" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_I_R">
+    <inertial>
+      <origin xyz="-0.003368 0.001625 -0.015333" />
+      <mass value="0.0027" />
+      <inertia ixx="2.62042e-07" ixy="-6.07882e-10" ixz="5.47284e-09" iyy="2.48579e-07" iyz="1.17797e-08" izz="1.38508e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.288235 -0.027186 -0.457098" />
+      <geometry>
+        <mesh filename="meshes/r_hand_I_R_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.288235 -0.027186 -0.457098" />
+      <geometry>
+        <mesh filename="meshes/r_hand_I_R_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.002732 0.001524 -0.016483" />
+      <geometry>
+        <box size="0.017477 0.023380 0.043336" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_D_R">
+    <inertial>
+      <origin xyz="-0.001006 0.000546 -0.005125" />
+      <mass value="0.0060" />
+      <inertia ixx="5.47693e-07" ixy="4.22367e-09" ixz="-4.21418e-08" iyy="4.39889e-07" iyz="2.48545e-08" izz="2.08713e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.288932 -0.030675 -0.424126" />
+      <geometry>
+        <mesh filename="meshes/r_hand_D_R_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.288932 -0.030675 -0.424126" />
+      <geometry>
+        <mesh filename="meshes/r_hand_D_R_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.288932 -0.030675 -0.424126" />
+      <geometry>
+        <mesh filename="meshes/r_hand_D_R_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.001736 0.000656 -0.010593" />
+      <geometry>
+        <box size="0.015508 0.020486 0.034809" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_U_L">
+    <inertial>
+      <origin xyz="-0.002831 0.001968 -0.004913" />
+      <mass value="0.0050" />
+      <inertia ixx="2.51418e-07" ixy="-2.87062e-08" ixz="7.31657e-08" iyy="1.94207e-07" iyz="-1.14155e-08" izz="2.6616e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.287032 -0.041706 -0.522878" />
+      <geometry>
+        <mesh filename="meshes/r_hand_U_L_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.287032 -0.041706 -0.522878" />
+      <geometry>
+        <mesh filename="meshes/r_hand_U_L_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.003571 0.001344 -0.004488" />
+      <geometry>
+        <box size="0.019516 0.027032 0.023323" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_P_L">
+    <inertial>
+      <origin xyz="-0.002185 0.004418 -0.020973" />
+      <mass value="0.0084" />
+      <inertia ixx="2.02665e-06" ixy="-1.51524e-08" ixz="5.54781e-08" iyy="1.76787e-06" iyz="3.24525e-07" izz="5.89253e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.286992 -0.044668 -0.515642" />
+      <geometry>
+        <mesh filename="meshes/r_hand_P_L_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.286992 -0.044668 -0.515642" />
+      <geometry>
+        <mesh filename="meshes/r_hand_P_L_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.286992 -0.044668 -0.515642" />
+      <geometry>
+        <mesh filename="meshes/r_hand_P_L_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.003327 0.003857 -0.017180" />
+      <geometry>
+        <box size="0.019689 0.032856 0.053650" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_I_L">
+    <inertial>
+      <origin xyz="-0.003359 0.003880 -0.014923" />
+      <mass value="0.0027" />
+      <inertia ixx="2.62035e-07" ixy="-1.46318e-09" ixz="5.38146e-09" iyy="2.4275e-07" iyz="2.73191e-08" izz="1.44343e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.287742 -0.052781 -0.480298" />
+      <geometry>
+        <mesh filename="meshes/r_hand_I_L_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.287742 -0.052781 -0.480298" />
+      <geometry>
+        <mesh filename="meshes/r_hand_I_L_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.002715 0.003640 -0.016045" />
+      <geometry>
+        <box size="0.017495 0.024874 0.042777" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_D_L">
+    <inertial>
+      <origin xyz="-0.001003 0.001299 -0.004987" />
+      <mass value="0.0060" />
+      <inertia ixx="5.47738e-07" ixy="1.00345e-08" ixz="-4.09523e-08" iyy="4.27531e-07" iyz="5.7647e-08" izz="2.21025e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.288420 -0.061100 -0.448202" />
+      <geometry>
+        <mesh filename="meshes/r_hand_D_L_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="c21">
+        <color rgba="0.769 0.780 0.800 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.288420 -0.061100 -0.448202" />
+      <geometry>
+        <mesh filename="meshes/r_hand_D_L_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.288420 -0.061100 -0.448202" />
+      <geometry>
+        <mesh filename="meshes/r_hand_D_L_2.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.001723 0.002119 -0.009950" />
+      <geometry>
+        <box size="0.015532 0.022741 0.035537" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_TC">
+    <inertial>
+      <origin xyz="0.005572 -0.001065 -0.016558" />
+      <mass value="0.0066" />
+      <inertia ixx="1.82846e-06" ixy="5.22562e-07" ixz="3.46363e-07" iyy="2.06326e-06" iyz="-6.15604e-08" izz="1.44645e-06" />
+    </inertial>
+    <visual>
+      <origin xyz="0.283200 0.021260 -0.578800" />
+      <geometry>
+        <mesh filename="meshes/r_hand_TC_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.010885 -0.006681 -0.022601" />
+      <geometry>
+        <box size="0.051958 0.044804 0.052071" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_TF">
+    <inertial>
+      <origin xyz="-0.010305 -0.012537 -0.004428" />
+      <mass value="0.0036" />
+      <inertia ixx="9.02153e-07" ixy="2.66751e-07" ixz="6.98067e-08" iyy="8.74151e-07" iyz="2.86176e-08" izz="6.27169e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.260900 0.038260 -0.554400" />
+      <geometry>
+        <mesh filename="meshes/r_hand_TF_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.010928 -0.008609 -0.003352" />
+      <geometry>
+        <box size="0.037996 0.042871 0.048102" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_TP">
+    <inertial>
+      <origin xyz="0.011949 -0.007709 -0.014631" />
+      <mass value="0.0055" />
+      <inertia ixx="9.42385e-07" ixy="2.0685e-07" ixz="2.89655e-07" iyy="1.04942e-06" iyz="-1.86007e-07" izz="7.58725e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.260039 0.060601 -0.534490" />
+      <geometry>
+        <mesh filename="meshes/r_hand_TP_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.260039 0.060601 -0.534490" />
+      <geometry>
+        <mesh filename="meshes/r_hand_TP_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.010959 -0.006525 -0.013178" />
+      <geometry>
+        <box size="0.042830 0.036054 0.049866" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hand_TD">
+    <inertial>
+      <origin xyz="0.008065 -0.005295 -0.009856" />
+      <mass value="0.0032" />
+      <inertia ixx="3.00204e-07" ixy="3.89489e-08" ixz="3.06991e-08" iyy="3.27686e-07" iyz="3.8334e-09" izz="2.7838e-07" />
+    </inertial>
+    <visual>
+      <origin xyz="0.235884 0.076050 -0.505184" />
+      <geometry>
+        <mesh filename="meshes/r_hand_TD_0.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035 0.036 0.040 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.235884 0.076050 -0.505184" />
+      <geometry>
+        <mesh filename="meshes/r_hand_TD_1.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815 0.791 0.716 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.005569 -0.002879 -0.006077" />
+      <geometry>
+        <box size="0.030591 0.028036 0.035694" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hip_pitch_link">
+    <inertial>
+      <origin xyz="-0.059712 0.000936 0.000765" />
+      <mass value="0.9796" />
+      <inertia ixx="0.00128253" ixy="9.45532e-06" ixz="2.53269e-05" iyy="0.00171146" iyz="2.92225e-07" izz="0.0012932" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hip_roll_link">
+    <inertial>
+      <origin xyz="-0.002066 -0.003689 -0.091280" />
+      <mass value="1.7912" />
+      <inertia ixx="0.00554618" ixy="-1.40331e-05" ixz="0.000222349" iyy="0.00530882" iyz="0.000473992" izz="0.00349409" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_thigh">
+    <inertial>
+      <origin xyz="0.003421 -0.000465 -0.211709" />
+      <mass value="3.1726" />
+      <inertia ixx="0.0296397" ixy="-2.67351e-05" ixz="0.00203314" iyy="0.0306793" iyz="-5.65324e-05" izz="0.00566308" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_thigh_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_thigh_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_thigh_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_shank_foot">
+    <inertial>
+      <origin xyz="0.004686 0.016502 -0.217465" />
+      <mass value="4.0893" />
+      <inertia ixx="0.0398582" ixy="-8.49921e-05" ixz="0.00171613" iyy="0.0400413" iyz="0.000862321" izz="0.00665327" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_ankle_cross">
+    <inertial>
+      <origin xyz="-0.000001 0.001226 -0.011203" />
+      <mass value="0.2810" />
+      <inertia ixx="0.000229832" ixy="5.27413e-09" ixz="-7.85588e-11" iyy="6.18533e-05" iyz="2.31685e-06" izz="0.000198204" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_foot">
+    <inertial>
+      <origin xyz="-0.000018 -0.021214 -0.036994" />
+      <mass value="0.7541" />
+      <inertia ixx="0.00356662" ixy="-5.17534e-07" ixz="-1.98339e-07" iyy="0.00105217" iyz="-0.000324433" izz="0.0036601" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_foot_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_foot_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_foot_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="waist_yaw" type="revolute">
+    <parent link="base_link" />
+    <child link="torso" />
+    <origin xyz="0.000000 0.000600 0.936017" rpy="0 0 0" />
+    <axis xyz="0.000000 0.000000 1.000000" />
+    <limit lower="-1.570796" upper="1.570796" effort="60" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="neck_yaw" type="revolute">
+    <parent link="torso" />
+    <child link="neck_link" />
+    <origin xyz="0.000000 -0.000600 0.554000" rpy="0 0 0" />
+    <axis xyz="0.000000 0.000000 1.000000" />
+    <limit lower="-1.221730" upper="1.221730" effort="5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="neck_pitch" type="revolute">
+    <parent link="neck_link" />
+    <child link="head" />
+    <origin xyz="0.000000 0.000000 0.109000" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-0.349066" upper="0.523599" effort="5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_shoulder_pitch" type="revolute">
+    <parent link="torso" />
+    <child link="l_arm_link1" />
+    <origin xyz="0.163320 -0.000600 0.447400" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-3.141593" upper="1.570796" effort="53" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_shoulder_roll" type="revolute">
+    <parent link="l_arm_link1" />
+    <child link="l_arm_link2" />
+    <origin xyz="0.066040 0.000000 0.000000" rpy="0 0 0" />
+    <axis xyz="0.000000 -0.990068 0.140590" />
+    <limit lower="-0.349066" upper="2.792527" effort="53" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_upper_arm_yaw" type="revolute">
+    <parent link="l_arm_link2" />
+    <child link="l_arm_link3" />
+    <origin xyz="-0.000030 -0.016160 -0.110760" rpy="0 0 0" />
+    <axis xyz="0.000000 -0.135729 -0.990746" />
+    <limit lower="-2.094395" upper="2.094395" effort="22" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_elbow" type="revolute">
+    <parent link="l_arm_link3" />
+    <child link="l_arm_link4" />
+    <origin xyz="-0.000010 -0.027910 -0.202520" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-2.268928" upper="0.000000" effort="22" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_forearm_roll" type="revolute">
+    <parent link="l_arm_link4" />
+    <child link="l_forearm" />
+    <origin xyz="-0.001500 0.000000 -0.107000" rpy="0 0 0" />
+    <axis xyz="0.000000 0.000000 -1.000000" />
+    <limit lower="-1.919862" upper="1.919862" effort="22" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_wrist_dev" type="revolute">
+    <parent link="l_forearm" />
+    <child link="l_hand_W" />
+    <origin xyz="-0.001900 0.000040 -0.223200" rpy="0 0 0" />
+    <axis xyz="-1.000000 0.000000 0.000000" />
+    <limit lower="-0.349100" upper="0.523600" effort="2" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_wrist_flex" type="revolute">
+    <parent link="l_hand_W" />
+    <child link="l_hand_H" />
+    <origin xyz="0.000000 0.000000 -0.024000" rpy="0 0 0" />
+    <axis xyz="0.000000 1.000000 0.000000" />
+    <limit lower="-1.047200" upper="1.047200" effort="2" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_abd" type="revolute">
+    <parent link="l_hand_H" />
+    <child link="l_hand_U" />
+    <origin xyz="0.007700 -0.010200 -0.133100" rpy="0 0 0" />
+    <axis xyz="0.999800 0.000000 0.019996" />
+    <limit lower="-0.261800" upper="0.261800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_mcp" type="revolute">
+    <parent link="l_hand_U" />
+    <child link="l_hand_P" />
+    <origin xyz="-0.000030 0.001360 -0.007700" rpy="0 0 0" />
+    <axis xyz="0.000000 0.999201 0.039968" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_pip" type="revolute">
+    <parent link="l_hand_P" />
+    <child link="l_hand_I" />
+    <origin xyz="0.000770 0.000430 -0.036260" rpy="0 0 0" />
+    <axis xyz="0.000000 0.999201 0.039968" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_dip" type="revolute">
+    <parent link="l_hand_I" />
+    <child link="l_hand_D" />
+    <origin xyz="0.000700 0.001320 -0.033130" rpy="0 0 0" />
+    <axis xyz="0.000000 0.999201 0.039968" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+    <mimic joint="l_pip" multiplier="1" offset="0" />
+  </joint>
+  <joint name="l_i_abd" type="revolute">
+    <parent link="l_hand_H" />
+    <child link="l_hand_U_I" />
+    <origin xyz="0.007439 -0.038912 -0.120776" rpy="0 0 0" />
+    <axis xyz="0.999800 0.000000 0.019996" />
+    <limit lower="-0.261800" upper="0.261800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_i_mcp" type="revolute">
+    <parent link="l_hand_U_I" />
+    <child link="l_hand_P_I" />
+    <origin xyz="-0.000029 0.001051 -0.007748" rpy="0 0 0" />
+    <axis xyz="0.000899 1.000000 0.000000" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_i_pip" type="revolute">
+    <parent link="l_hand_P_I" />
+    <child link="l_hand_I_I" />
+    <origin xyz="0.000770 -0.001022 -0.036248" rpy="0 0 0" />
+    <axis xyz="0.000899 1.000000 0.000000" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_i_dip" type="revolute">
+    <parent link="l_hand_I_I" />
+    <child link="l_hand_D_I" />
+    <origin xyz="0.000701 -0.000007 -0.033156" rpy="0 0 0" />
+    <axis xyz="0.000899 1.000000 0.000000" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+    <mimic joint="l_i_pip" multiplier="1" offset="0" />
+  </joint>
+  <joint name="l_r_abd" type="revolute">
+    <parent link="l_hand_H" />
+    <child link="l_hand_U_R" />
+    <origin xyz="0.007399 0.015480 -0.118954" rpy="0 0 0" />
+    <axis xyz="0.999800 0.000100 0.019996" />
+    <limit lower="-0.261800" upper="0.261800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_r_mcp" type="revolute">
+    <parent link="l_hand_U_R" />
+    <child link="l_hand_P_R" />
+    <origin xyz="-0.000032 0.001861 -0.007594" rpy="0 0 0" />
+    <axis xyz="-0.001399 0.994437 0.105319" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_r_pip" type="revolute">
+    <parent link="l_hand_P_R" />
+    <child link="l_hand_I_R" />
+    <origin xyz="0.000768 0.002805 -0.036154" rpy="0 0 0" />
+    <axis xyz="-0.001399 0.994437 0.105319" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_r_dip" type="revolute">
+    <parent link="l_hand_I_R" />
+    <child link="l_hand_D_R" />
+    <origin xyz="0.000697 0.003488 -0.032972" rpy="0 0 0" />
+    <axis xyz="-0.001399 0.994437 0.105319" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+    <mimic joint="l_r_pip" multiplier="1" offset="0" />
+  </joint>
+  <joint name="l_l_abd" type="revolute">
+    <parent link="l_hand_H" />
+    <child link="l_hand_U_L" />
+    <origin xyz="0.006932 0.034666 -0.096922" rpy="0 0 0" />
+    <axis xyz="0.999800 0.000300 0.019996" />
+    <limit lower="-0.261800" upper="0.261800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_l_mcp" type="revolute">
+    <parent link="l_hand_U_L" />
+    <child link="l_hand_P_L" />
+    <origin xyz="-0.000040 0.002962 -0.007236" rpy="0 0 0" />
+    <axis xyz="-0.004496 0.967980 0.250987" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_l_pip" type="revolute">
+    <parent link="l_hand_P_L" />
+    <child link="l_hand_I_L" />
+    <origin xyz="0.000751 0.008113 -0.035344" rpy="0 0 0" />
+    <axis xyz="-0.004496 0.967980 0.250987" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_l_dip" type="revolute">
+    <parent link="l_hand_I_L" />
+    <child link="l_hand_D_L" />
+    <origin xyz="0.000678 0.008319 -0.032096" rpy="0 0 0" />
+    <axis xyz="-0.004496 0.967980 0.250987" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+    <mimic joint="l_l_pip" multiplier="1" offset="0" />
+  </joint>
+  <joint name="l_th_c" type="revolute">
+    <parent link="l_hand_H" />
+    <child link="l_hand_TC" />
+    <origin xyz="0.003100 -0.028300 -0.041000" rpy="0 0 0" />
+    <axis xyz="0.020699 0.229191 -0.973161" />
+    <limit lower="0.000000" upper="0.872700" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_th_f" type="revolute">
+    <parent link="l_hand_TC" />
+    <child link="l_hand_TF" />
+    <origin xyz="-0.022300 -0.017000 -0.024400" rpy="0 0 0" />
+    <axis xyz="-0.710388 0.688288 0.146997" />
+    <limit lower="0.000000" upper="1.047200" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_th_mcp" type="revolute">
+    <parent link="l_hand_TF" />
+    <child link="l_hand_TP" />
+    <origin xyz="-0.000861 -0.022341 -0.019910" rpy="0 0 0" />
+    <axis xyz="0.435917 0.594223 -0.675926" />
+    <limit lower="0.000000" upper="1.396300" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_th_ip" type="revolute">
+    <parent link="l_hand_TP" />
+    <child link="l_hand_TD" />
+    <origin xyz="-0.024155 -0.015449 -0.029306" rpy="0 0 0" />
+    <axis xyz="0.435917 0.594223 -0.675926" />
+    <limit lower="0.000000" upper="1.396300" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Hip_F_L" type="revolute">
+    <parent link="base_link" />
+    <child link="l_hip_pitch_link" />
+    <origin xyz="0.092000 0.000600 0.848017" rpy="0 0 0" />
+    <axis xyz="-1.000000 0.000000 0.000000" />
+    <limit lower="-0.349066" upper="1.570796" effort="222" velocity="3.6652" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Hip_A_L" type="revolute">
+    <parent link="l_hip_pitch_link" />
+    <child link="l_hip_roll_link" />
+    <origin xyz="0.060500 0.000000 0.000000" rpy="0 0 0" />
+    <axis xyz="0.000000 -1.000000 0.000000" />
+    <limit lower="-0.174533" upper="1.047198" effort="120" velocity="7.854" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Hip_R_L" type="revolute">
+    <parent link="l_hip_roll_link" />
+    <child link="l_thigh" />
+    <origin xyz="0.000000 0.000000 -0.105800" rpy="0 0 0" />
+    <axis xyz="0.000000 0.000000 1.000000" />
+    <limit lower="-0.523599" upper="1.570796" effort="120" velocity="7.854" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Knee_L" type="revolute">
+    <parent link="l_thigh" />
+    <child link="l_shank_foot" />
+    <origin xyz="0.000020 0.000000 -0.286200" rpy="0 0 0" />
+    <axis xyz="-1.000000 0.000000 0.000000" />
+    <limit lower="-1.745329" upper="0.000000" effort="222" velocity="3.6652" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Ankle_P_L" type="revolute">
+    <parent link="l_shank_foot" />
+    <child link="l_ankle_cross" />
+    <origin xyz="-0.008320 0.000000 -0.393620" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-0.523599" upper="0.872665" effort="72" velocity="10.262" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Ankle_R_L" type="revolute">
+    <parent link="l_ankle_cross" />
+    <child link="l_foot" />
+    <origin xyz="0.000000 0.000000 -0.017960" rpy="0 0 0" />
+    <axis xyz="0.000000 1.000000 0.000000" />
+    <limit lower="-0.261799" upper="0.261799" effort="72" velocity="10.262" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_shoulder_pitch" type="revolute">
+    <parent link="torso" />
+    <child link="r_arm_link1" />
+    <origin xyz="-0.163320 -0.000600 0.447400" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-3.141593" upper="1.570796" effort="53" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_shoulder_roll" type="revolute">
+    <parent link="r_arm_link1" />
+    <child link="r_arm_link2" />
+    <origin xyz="-0.066040 0.000000 0.000000" rpy="0 0 0" />
+    <axis xyz="0.000000 0.990068 -0.140590" />
+    <limit lower="-0.349066" upper="2.792527" effort="53" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_upper_arm_yaw" type="revolute">
+    <parent link="r_arm_link2" />
+    <child link="r_arm_link3" />
+    <origin xyz="0.000030 -0.016160 -0.110760" rpy="0 0 0" />
+    <axis xyz="0.000000 0.135729 0.990746" />
+    <limit lower="-2.094395" upper="2.094395" effort="22" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_elbow" type="revolute">
+    <parent link="r_arm_link3" />
+    <child link="r_arm_link4" />
+    <origin xyz="0.000010 -0.027910 -0.202520" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-2.268928" upper="0.000000" effort="22" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_forearm_roll" type="revolute">
+    <parent link="r_arm_link4" />
+    <child link="r_forearm" />
+    <origin xyz="0.001500 0.000000 -0.107000" rpy="0 0 0" />
+    <axis xyz="0.000000 0.000000 1.000000" />
+    <limit lower="-1.919862" upper="1.919862" effort="22" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_wrist_dev" type="revolute">
+    <parent link="r_forearm" />
+    <child link="r_hand_W" />
+    <origin xyz="0.001900 0.000040 -0.223200" rpy="0 0 0" />
+    <axis xyz="-1.000000 0.000000 0.000000" />
+    <limit lower="-0.349100" upper="0.523600" effort="2" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_wrist_flex" type="revolute">
+    <parent link="r_hand_W" />
+    <child link="r_hand_H" />
+    <origin xyz="0.000000 0.000000 -0.024000" rpy="0 0 0" />
+    <axis xyz="0.000000 -1.000000 0.000000" />
+    <limit lower="-1.047200" upper="1.047200" effort="2" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_abd" type="revolute">
+    <parent link="r_hand_H" />
+    <child link="r_hand_U" />
+    <origin xyz="-0.007700 -0.010200 -0.133100" rpy="0 0 0" />
+    <axis xyz="0.999800 0.000000 -0.019996" />
+    <limit lower="-0.261800" upper="0.261800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_mcp" type="revolute">
+    <parent link="r_hand_U" />
+    <child link="r_hand_P" />
+    <origin xyz="0.000030 0.001360 -0.007700" rpy="0 0 0" />
+    <axis xyz="0.000000 -0.999201 -0.039968" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_pip" type="revolute">
+    <parent link="r_hand_P" />
+    <child link="r_hand_I" />
+    <origin xyz="-0.000770 0.000430 -0.036260" rpy="0 0 0" />
+    <axis xyz="0.000000 -0.999201 -0.039968" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_dip" type="revolute">
+    <parent link="r_hand_I" />
+    <child link="r_hand_D" />
+    <origin xyz="-0.000700 0.001320 -0.033130" rpy="0 0 0" />
+    <axis xyz="0.000000 -0.999201 -0.039968" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+    <mimic joint="r_pip" multiplier="1" offset="0" />
+  </joint>
+  <joint name="r_i_abd" type="revolute">
+    <parent link="r_hand_H" />
+    <child link="r_hand_U_I" />
+    <origin xyz="-0.007439 -0.038912 -0.120776" rpy="0 0 0" />
+    <axis xyz="0.999800 0.000000 -0.019996" />
+    <limit lower="-0.261800" upper="0.261800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_i_mcp" type="revolute">
+    <parent link="r_hand_U_I" />
+    <child link="r_hand_P_I" />
+    <origin xyz="0.000029 0.001051 -0.007748" rpy="0 0 0" />
+    <axis xyz="0.000899 -1.000000 0.000000" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_i_pip" type="revolute">
+    <parent link="r_hand_P_I" />
+    <child link="r_hand_I_I" />
+    <origin xyz="-0.000770 -0.001022 -0.036248" rpy="0 0 0" />
+    <axis xyz="0.000899 -1.000000 0.000000" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_i_dip" type="revolute">
+    <parent link="r_hand_I_I" />
+    <child link="r_hand_D_I" />
+    <origin xyz="-0.000701 -0.000007 -0.033156" rpy="0 0 0" />
+    <axis xyz="0.000899 -1.000000 0.000000" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+    <mimic joint="r_i_pip" multiplier="1" offset="0" />
+  </joint>
+  <joint name="r_r_abd" type="revolute">
+    <parent link="r_hand_H" />
+    <child link="r_hand_U_R" />
+    <origin xyz="-0.007399 0.015480 -0.118954" rpy="0 0 0" />
+    <axis xyz="0.999800 -0.000100 -0.019996" />
+    <limit lower="-0.261800" upper="0.261800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_r_mcp" type="revolute">
+    <parent link="r_hand_U_R" />
+    <child link="r_hand_P_R" />
+    <origin xyz="0.000032 0.001861 -0.007594" rpy="0 0 0" />
+    <axis xyz="-0.001399 -0.994437 -0.105319" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_r_pip" type="revolute">
+    <parent link="r_hand_P_R" />
+    <child link="r_hand_I_R" />
+    <origin xyz="-0.000768 0.002805 -0.036154" rpy="0 0 0" />
+    <axis xyz="-0.001399 -0.994437 -0.105319" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_r_dip" type="revolute">
+    <parent link="r_hand_I_R" />
+    <child link="r_hand_D_R" />
+    <origin xyz="-0.000697 0.003488 -0.032972" rpy="0 0 0" />
+    <axis xyz="-0.001399 -0.994437 -0.105319" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+    <mimic joint="r_r_pip" multiplier="1" offset="0" />
+  </joint>
+  <joint name="r_l_abd" type="revolute">
+    <parent link="r_hand_H" />
+    <child link="r_hand_U_L" />
+    <origin xyz="-0.006932 0.034666 -0.096922" rpy="0 0 0" />
+    <axis xyz="0.999800 -0.000300 -0.019996" />
+    <limit lower="-0.261800" upper="0.261800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_l_mcp" type="revolute">
+    <parent link="r_hand_U_L" />
+    <child link="r_hand_P_L" />
+    <origin xyz="0.000040 0.002962 -0.007236" rpy="0 0 0" />
+    <axis xyz="-0.004496 -0.967980 -0.250987" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_l_pip" type="revolute">
+    <parent link="r_hand_P_L" />
+    <child link="r_hand_I_L" />
+    <origin xyz="-0.000751 0.008113 -0.035344" rpy="0 0 0" />
+    <axis xyz="-0.004496 -0.967980 -0.250987" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_l_dip" type="revolute">
+    <parent link="r_hand_I_L" />
+    <child link="r_hand_D_L" />
+    <origin xyz="-0.000678 0.008319 -0.032096" rpy="0 0 0" />
+    <axis xyz="-0.004496 -0.967980 -0.250987" />
+    <limit lower="0.000000" upper="1.570800" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+    <mimic joint="r_l_pip" multiplier="1" offset="0" />
+  </joint>
+  <joint name="r_th_c" type="revolute">
+    <parent link="r_hand_H" />
+    <child link="r_hand_TC" />
+    <origin xyz="-0.003100 -0.028300 -0.041000" rpy="0 0 0" />
+    <axis xyz="0.020699 -0.229191 0.973161" />
+    <limit lower="0.000000" upper="0.872700" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_th_f" type="revolute">
+    <parent link="r_hand_TC" />
+    <child link="r_hand_TF" />
+    <origin xyz="0.022300 -0.017000 -0.024400" rpy="0 0 0" />
+    <axis xyz="-0.710388 -0.688288 -0.146997" />
+    <limit lower="0.000000" upper="1.047200" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_th_mcp" type="revolute">
+    <parent link="r_hand_TF" />
+    <child link="r_hand_TP" />
+    <origin xyz="0.000861 -0.022341 -0.019910" rpy="0 0 0" />
+    <axis xyz="0.435917 -0.594223 0.675926" />
+    <limit lower="0.000000" upper="1.396300" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_th_ip" type="revolute">
+    <parent link="r_hand_TP" />
+    <child link="r_hand_TD" />
+    <origin xyz="0.024155 -0.015449 -0.029306" rpy="0 0 0" />
+    <axis xyz="0.435917 -0.594223 0.675926" />
+    <limit lower="0.000000" upper="1.396300" effort="0.5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Hip_F_R" type="revolute">
+    <parent link="base_link" />
+    <child link="r_hip_pitch_link" />
+    <origin xyz="-0.092000 0.000600 0.848017" rpy="0 0 0" />
+    <axis xyz="-1.000000 0.000000 0.000000" />
+    <limit lower="-0.349066" upper="1.570796" effort="222" velocity="3.6652" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Hip_A_R" type="revolute">
+    <parent link="r_hip_pitch_link" />
+    <child link="r_hip_roll_link" />
+    <origin xyz="-0.060500 0.000000 0.000000" rpy="0 0 0" />
+    <axis xyz="0.000000 1.000000 0.000000" />
+    <limit lower="-0.174533" upper="1.047198" effort="120" velocity="7.854" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Hip_R_R" type="revolute">
+    <parent link="r_hip_roll_link" />
+    <child link="r_thigh" />
+    <origin xyz="0.000000 0.000000 -0.105800" rpy="0 0 0" />
+    <axis xyz="0.000000 0.000000 -1.000000" />
+    <limit lower="-0.523599" upper="1.570796" effort="120" velocity="7.854" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Knee_R" type="revolute">
+    <parent link="r_thigh" />
+    <child link="r_shank_foot" />
+    <origin xyz="-0.000020 0.000000 -0.286200" rpy="0 0 0" />
+    <axis xyz="-1.000000 0.000000 0.000000" />
+    <limit lower="-1.745329" upper="0.000000" effort="222" velocity="3.6652" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Ankle_P_R" type="revolute">
+    <parent link="r_shank_foot" />
+    <child link="r_ankle_cross" />
+    <origin xyz="0.008320 0.000000 -0.393620" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-0.523599" upper="0.872665" effort="72" velocity="10.262" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Ankle_R_R" type="revolute">
+    <parent link="r_ankle_cross" />
+    <child link="r_foot" />
+    <origin xyz="0.000000 0.000000 -0.017960" rpy="0 0 0" />
+    <axis xyz="0.000000 -1.000000 0.000000" />
+    <limit lower="-0.261799" upper="0.261799" effort="72" velocity="10.262" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+</robot>
