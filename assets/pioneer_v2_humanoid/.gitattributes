@@ -1,0 +1,2 @@
+# exported meshes: data, not text to review
+meshes/*.obj -text -diff linguist-generated
