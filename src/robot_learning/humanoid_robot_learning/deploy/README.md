@@ -29,9 +29,8 @@ Scripted demos through `joint_command`, v2's left arm, one run per layout. Each 
 | Gains | Scene (seed) | Result |
 |---|---|---|
 | Shipped | peg_insert (1), zip_tie (1), drawer_stow (3) | Runaway fault in all three |
-| `--gravity-ff` | drawer_stow (1), duplo (0), peg_insert (0), zip_tie (1) | **Solved** |
-| `--gravity-ff` | peg_insert (1) | No fault, peg missed the hole: the demo is played back blind |
-| `--gravity-ff` | duplo (1), peg_insert (5, 6), zip_tie (3) | Fault: runaway, or tracking error over 6 deg |
+| `--gravity-ff` | drawer_stow (1), duplo (0), peg_insert (0, 5, 6), zip_tie (1) | **Solved** |
+| `--gravity-ff` | duplo (1), peg_insert (1), zip_tie (3) | Fault: runaway, or tracking error over 6 deg |
 
 - `joint_command`'s gravity model is still the old arm's. In sim it is at most 0.6 N.m off v2's estimated masses.
 - Calibrate the gripper's `lower_limit` a little below 0. At exactly 0, an open gripper reading -0.0 deg is outside its limits, and
