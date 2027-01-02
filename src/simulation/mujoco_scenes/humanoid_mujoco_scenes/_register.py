@@ -2,7 +2,7 @@
 ``humanoid_mujoco_scenes/<name>/scene.py``.
 
 A scene is one function that adds world geometry to an ``mujoco.MjSpec``; ``make_model``
-builds it into the Pioneer rig's spec (pioneer_humanoid.mujoco_bimanual_arm_8dof), rig at ``robot_pos``, and compiles.
+builds it into the robot's spec (pioneer_humanoid.mujoco_pioneer_v2, or the old rig's mujoco_bimanual_arm_8dof) and compiles.
 CPU only: no Isaac imports anywhere in this package.
 """
 from __future__ import annotations
@@ -24,6 +24,7 @@ TIMESTEP = 0.001
 # Contact time constant 4 ms (>= 2 x TIMESTEP), solimp near 1: ~0.5 mm penetration under a grasp.
 CONTACT_SOLREF = [0.004, 1.0]
 CONTACT_SOLIMP = [0.95, 0.99, 0.001, 0.5, 2.0]
+NOSLIP_ITERATIONS = 5
 _DEFAULT_SOLREF = [0.02, 1.0]
 _DEFAULT_SOLIMP = [0.9, 0.95, 0.001, 0.5, 2.0]
 
@@ -135,12 +136,29 @@ def add_floor(spec: mujoco.MjSpec, light: bool = True) -> None:
         spec.worldbody.add_light(pos=[0.5, 0, 3.0], dir=[0, 0, -1], diffuse=[0.8, 0.8, 0.8], castshadow=True)
 
 
-def make_model(name: str, cameras: dict[str, tuple[int, int]] | None = None) -> mujoco.MjModel:
-    """Compile scene ``name`` around the arms (pioneer_bimanual_arm_8dof: 7-DoF + 1-DoF gripper each); joint/actuator
-    names are the URDF joint names.
+def _lower_ground(spec: mujoco.MjSpec, drop: float) -> None:
+    """Floor ``drop`` lower, the table on a riser: a taller robot stands on it with its shoulders, and so every task, unmoved."""
+    from .workcell import TABLE_CENTER, TABLE_HALF_Y, TABLE_X
+    if spec.geom("floor") is not None:
+        spec.geom("floor").pos = [0, 0, -drop]
+    if spec.geom("table") is not None:
+        spec.worldbody.add_geom(name="table_riser", type=mujoco.mjtGeom.mjGEOM_BOX, size=[(TABLE_X[1] - TABLE_X[0]) / 2, TABLE_HALF_Y, drop / 2],
+                                pos=[*TABLE_CENTER, -drop / 2], rgba=[0.3, 0.3, 0.32, 1], contype=0, conaffinity=0, group=1)
+
+
+def make_model(name: str, cameras: dict[str, tuple[int, int]] | None = None, robot: str = "v2", visuals: bool = True) -> mujoco.MjModel:
+    """Compile scene ``name`` around the robot (7-DoF arms + 1-DoF grippers); joint/actuator names are
+    pioneer_bimanual_arm_8dof's URDF joint names.
 
     ``cameras``: robot cameras to mount, {name: (height, width)} (arm_8dof_params.CAMERAS).
+    ``robot``: "v2", the whole humanoid (pioneer_humanoid.mujoco_pioneer_v2), or "8dof", the old arm rig. Same joint names and arm
+    angles; v2's gripper turns (rad), the old one slides (m). ``visuals=False`` leaves out v2's detailed meshes (1 GB). Its shoulders
+    are 15 cm higher, so the table is raised.
     """
+    if robot == "v2":
+        from pioneer_humanoid import mujoco_pioneer_v2 as v2
+    elif robot != "8dof":
+        raise ValueError(f"robot must be 8dof or v2, not {robot!r}")
     from pioneer_humanoid.mujoco_bimanual_arm_8dof import arm_spec
 
     _discover()
@@ -149,8 +167,11 @@ def make_model(name: str, cameras: dict[str, tuple[int, int]] | None = None) -> 
     # pattern): nothing is attached, so no name prefix is needed and joint/actuator names stay the URDF's. Its
     # compiler stays in the URDF's radians: switching to MuJoCo's default degrees rescales every joint limit, and a
     # scene that sets euler/axisangle angles must give them in radians.
-    spec = arm_spec(cameras)
-    spec.body("base_link").pos = list(entry.robot_pos)
+    if robot == "v2":
+        spec = v2.arm_spec(cameras, visuals, entry.robot_pos)
+    else:
+        spec = arm_spec(cameras)
+        spec.body("base_link").pos = list(entry.robot_pos)
     spec.modelname = name
     spec.option.timestep = TIMESTEP
     # Implicit damping keeps the stiff arm PD (kp up to 2270) stable at this step.
@@ -162,6 +183,11 @@ def make_model(name: str, cameras: dict[str, tuple[int, int]] | None = None) -> 
     spec.visual.global_.offwidth = 1280
     spec.visual.global_.offheight = 960
     entry.build(spec)
+    if robot == "v2":
+        # v2's jaws are parallel only when closed, so a held object is always loaded sideways, and MuJoCo's soft friction lets it creep
+        # out (about 1 deg and 0.7 mm a second). The no-slip pass stops that.
+        spec.option.noslip_iterations = NOSLIP_ITERATIONS
+        _lower_ground(spec, v2.GROUND_BELOW_BASE - entry.robot_pos[2])
     for geom in spec.geoms:
         # Stiffer than MuJoCo's default contact (0.02 s, 0.9-0.95), which lets a 50 g peg sink mm
         # into the fingers and eats a 1 mm insertion clearance. Geoms a scene tuned are left alone.

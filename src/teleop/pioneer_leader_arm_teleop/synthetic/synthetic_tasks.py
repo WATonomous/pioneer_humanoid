@@ -165,23 +165,33 @@ def peg_plan(op, model, data, notes) -> None:
     def tilt_deg():
         return float(np.degrees(np.arccos(np.clip(data.xmat[peg][8], -1, 1))))
 
+    def to_hole():
+        """From the peg's bottom to the hole, by eye. Not from its middle: held 3 deg crooked, the bottom is 2.6 mm off, more than the gap."""
+        return op.see_offset("peg", "hole_block")[:2] + data.xmat[peg].reshape(3, 3)[:2, 2] * S.PEG_HEIGHT / 2
+
     def in_hole():
         hole = data.xpos[model.body("hole_block").id]
         return (np.all(np.abs(data.xpos[peg][:2] - hole[:2]) < (S.PEG_SIZE + S.CLEARANCE) / 2) and tilt_deg() < 10
                 and peg_bottom() < block_top - 0.01)
+
+    def let_go():
+        """Open wide: half open, v2's turning jaws still touch the peg near the palm, and the hand pulls it back out of the hole."""
+        op.set_grip(rng.uniform(0.0, 0.08))
 
     def grasp():
         for attempt in range(3):
             p = op.see("peg")
             op.arc((p[0], p[1], T + S.PEG_HEIGHT + op.jaw_half + 0.015), max(high, T + S.PEG_HEIGHT + op.jaw_half + 0.03),
                    R=op.down(jaw_yaw), grip=rng.uniform(0.0, 0.08), tol=0.004, axes=(1, 1, 0), via=True)   # on down, no stop above it
+            if np.linalg.norm(op.follower_tcp()[:2] - p[:2]) > 0.01:          # not over it: coming down now would knock it over
+                op.move((p[0], p[1], T + S.PEG_HEIGHT + op.jaw_half + 0.015), tol=0.004, axes=(1, 1, 0))
             op.move((p[0], p[1], T + grip_z), tol=0.003)
             op.set_grip(1.0)
             op.move((p[0], p[1], T + grip_z + 0.04), tol=0.01, via=True)   # up off the table, on into the carry
             if peg_bottom() > T + 0.01:
                 return
             notes.append("regrasp peg")
-            op.set_grip(0.4)
+            let_go()
         raise TaskFailed("grasp peg")
 
     def set_down():
@@ -191,7 +201,7 @@ def peg_plan(op, model, data, notes) -> None:
         off = op.follower_tcp() - p
         op.move((x + off[0], y + off[1], high), tol=0.01, axes=(1, 1, 0))
         op.move((x + off[0], y + off[1], T + S.PEG_HEIGHT / 2 + off[2] + 0.003), tol=0.004, corrections=0, speed=0.6)
-        op.set_grip(0.35)
+        let_go()
         tcp = op.follower_tcp()
         op.move((tcp[0], tcp[1], high), tol=0.02, via=True)
         grasp()
@@ -199,7 +209,7 @@ def peg_plan(op, model, data, notes) -> None:
     def align(tol=0.001, tries=6):
         """Line the peg up over the hole by eye: peg against hole, side by side, not the hand."""
         for _ in range(tries):
-            err = op.see_offset("peg", "hole_block")[:2]
+            err = to_hole()
             if np.linalg.norm(err) < tol:
                 return
             op.nudge((err[0], err[1], 0.0))
@@ -232,7 +242,7 @@ def peg_plan(op, model, data, notes) -> None:
         # Push it in a bit at a time, feeling for it: if it stops going down it's caught on the rim, so ease off
         # (don't lean on it, it twists in the jaws) and nudge it towards the hole.
         for _ in range(10):
-            if in_hole():
+            if in_hole() or tilt_deg() > 6:          # crooked: taken again below
                 break
             before = peg_bottom()
             x, y = op.pos.goal()[:2]
@@ -241,7 +251,7 @@ def peg_plan(op, model, data, notes) -> None:
             if peg_bottom() > before - 0.003:
                 tcp = op.follower_tcp()
                 op.move((x, y, tcp[2] + 0.002), tol=0.003, corrections=0)
-                err = op.see_offset("peg", "hole_block")[:2]
+                err = to_hole()
                 d = err / (np.linalg.norm(err) + 1e-9) * min(np.linalg.norm(err), 0.0015) + rng.normal(0, 0.0005, 2)
                 op.nudge((d[0], d[1], 0.0))
         if in_hole():
@@ -252,7 +262,7 @@ def peg_plan(op, model, data, notes) -> None:
         if attempts:
             raise TaskFailed("insert")
     # It's in: let go and it slides down the hole; push it home with the closed jaws if it sticks.
-    op.set_grip(rng.uniform(0.3, 0.45))
+    let_go()
     tcp = op.follower_tcp()
     op.move((tcp[0], tcp[1], tcp[2] + 0.06), tol=0.02, via=True)
     op.settle(limit=0.3)

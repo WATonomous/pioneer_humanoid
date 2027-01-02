@@ -3,8 +3,8 @@
     python synthetic/synthetic_teleop.py --scene drawer_stow --record --num_episodes 10
     python synthetic/synthetic_teleop.py --scene peg_insert --num_episodes 3 --preview peg.mp4   # look first, no dataset
 
-The robot is always pioneer_bimanual_arm_8dof's left arm (7 joints + gripper, the 8-servo leader's mapping,
-pioneer_8dof_dataset_schema.yaml). Its grasp pitch and IK null-space pull (the 7th joint kept off the limits) are per
+The robot is the whole humanoid's left arm, or the old pioneer_bimanual_arm_8dof's with ``--robot 8dof`` (7 joints + gripper, the
+8-servo leader's mapping, pioneer_8dof_dataset_schema.yaml). Its grasp pitch and IK null-space pull (the 7th joint kept off the limits) are per
 task (synthetic_tasks.Task). SYNTH_GRASP_PITCH_DEG / SYNTH_LIMIT_AVOID_GAIN override them for tuning runs.
 
 Same pipeline as ``pioneer_leader_arm_teleop.py --target mujoco --record``: the operator's leader angles
@@ -40,16 +40,20 @@ from arm_limits import GRIPPER_OPEN_DEG  # noqa: E402
 from leader_mapping import CONTROL_DT, SIDE_SIGNS, LeaderMapping  # noqa: E402
 from servo_leader import LAYOUT, parse_signs  # noqa: E402
 
-ROBOT = "8dof"   # pioneer_bimanual_arm_8dof, the only robot synthetic demos use
-# The operator's hand (the left arm's last link) and its fingers.
-HAND, FINGERS = "left_link7", ("left_finger_a", "left_finger_b")
+# The operator's hand (the left arm's last link) and its fingers, on each robot (humanoid_mujoco_scenes.make_model).
+HANDS = {"8dof": ("left_link7", ("left_finger_a", "left_finger_b")), "v2": ("l_gripper", ("l_jaw_b", "l_jaw_a"))}
+# The plans' claw amounts (0 open .. 1 closed) are the 8dof gripper's. v2's jaws turn and are narrower towards the palm, so the same
+# amount leaves less room around an object: 0.4 lets a 4 cm peg go on the 8dof and still holds it on v2. Matched by gap: the 8dof's at
+# the tool point to v2's 20 mm nearer the palm, where a 4 cm object's near edge is.
+CLAW = {"8dof": ((0.0, 1.0), (0.0, 1.0)), "v2": ((0.0, 0.25, 0.5, 0.9, 1.0), (0.0, 0.0, 0.37, 0.95, 1.0))}
 GRASP_PITCH_DEG = 20.0   # with no task plan (the bare scene of --self-test); a task sets its own
 
 
 class TeleopSim:
     """mujoco_sim.py's control/record loop, driven by leader angles instead of the serial leader."""
 
-    def __init__(self, scene: str, seed: int, cameras: dict[str, tuple[int, int]] | None = None, filter_alpha: float = 0.35):
+    def __init__(self, scene: str, seed: int, cameras: dict[str, tuple[int, int]] | None = None, filter_alpha: float = 0.35,
+                 robot: str = "v2"):
         """``cameras``: {name: (height, width)} to render with ``render_at`` (the recording's render workers)."""
         import mujoco
         import numpy as np
@@ -58,17 +62,16 @@ class TeleopSim:
         from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
 
         LEFT_ARM_JOINTS, LEFT_GRIPPER_JOINTS = params.LEFT_ARM_JOINTS, params.LEFT_GRIPPER_JOINTS
-        LEFT_GRIPPER_OPEN, LEFT_GRIPPER_CLOSED = params.LEFT_GRIPPER_OPEN, params.LEFT_GRIPPER_CLOSED
         self.mujoco, self.np = mujoco, np
-        self.scene = scene
-        self.model = model = make_model(scene, cameras=cameras)
+        self.scene, self.robot = scene, robot
+        self.model = model = make_model(scene, cameras=cameras, robot=robot, visuals=bool(cameras))
         self.data = data = mujoco.MjData(model)
         self.hook, self.progress = scene_step(scene), scene_progress(scene)
         self.joints = LEFT_ARM_JOINTS
         self.arm_acts = [model.actuator(j).id for j in LEFT_ARM_JOINTS]
         self.grip_acts = [model.actuator(j).id for j in LEFT_GRIPPER_JOINTS]
-        self.grip_open = [LEFT_GRIPPER_OPEN[j] for j in LEFT_GRIPPER_JOINTS]
-        self.grip_closed = [LEFT_GRIPPER_CLOSED[j] for j in LEFT_GRIPPER_JOINTS]
+        self.grip_open = [model.joint(j).range[0] for j in LEFT_GRIPPER_JOINTS]
+        self.grip_closed = [model.joint(j).range[1] for j in LEFT_GRIPPER_JOINTS]
         self.arm_qpos = [model.joint(j).qposadr[0] for j in LEFT_ARM_JOINTS]
         self.grip_qpos = [model.joint(j).qposadr[0] for j in LEFT_GRIPPER_JOINTS]
         set_home(model, data)
@@ -145,13 +148,13 @@ _WORKER_SIMS: dict = {}
 
 def _render_job(job):
     """Render pool worker: images of episode (scene, seed) at one recorded frame's qpos."""
-    scene, seed, cameras, qpos = job
+    scene, seed, cameras, robot, qpos = job
     key = (scene, seed)
     if key not in _WORKER_SIMS:
         for old in _WORKER_SIMS.values():
             old.close()
         _WORKER_SIMS.clear()
-        _WORKER_SIMS[key] = TeleopSim(scene, seed, cameras)   # same seed: same layout (e.g. peg_insert's block)
+        _WORKER_SIMS[key] = TeleopSim(scene, seed, cameras, robot=robot)   # same seed: same layout (e.g. peg_insert's block)
     return _WORKER_SIMS[key].render_at(qpos)
 
 
@@ -159,8 +162,8 @@ class _Recording:
     """Feeds one take's frames into the recorder in order, rendering the cameras on a process pool while the
     simulation runs (CPU rendering is the slow part; physics and the operator stay on this process)."""
 
-    def __init__(self, recorder, pool, scene: str, seed: int, cameras):
-        self.recorder, self.pool, self.job = recorder, pool, (scene, seed, cameras)
+    def __init__(self, recorder, pool, scene: str, seed: int, cameras, robot: str):
+        self.recorder, self.pool, self.job = recorder, pool, (scene, seed, cameras, robot)
         self.pending = []
 
     def __call__(self, action, state, task, extras, qpos) -> None:
@@ -174,7 +177,7 @@ class _Recording:
             block = block and len(self.pending) > 32
 
 
-def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, on_frame=None, pace: float = 1.0):
+def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, on_frame=None, pace: float = 1.0, robot: str = "v2"):
     """Play one synthetic take; returns (success, sim seconds, notes, the operator's style as a dict)."""
     import dataclasses
 
@@ -183,7 +186,7 @@ def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, o
     from humanoid_mujoco_scenes import scene_success
     from synthetic_tasks import TASKS, TaskFailed
 
-    sim = TeleopSim(scene, seed)
+    sim = TeleopSim(scene, seed, robot=robot)
     sim.frame_sink, sim.record_every, sim.on_frame = frame_sink, record_every, on_frame
     rng = np.random.default_rng([seed, 1])
     op = make_operator(sim, rng, style=Style.sample(rng, pace))
@@ -210,8 +213,10 @@ def make_operator(sim: TeleopSim, rng, style=None):
     pitch, avoid = (task.grasp_pitch_deg, task.limit_avoid) if task is not None else (GRASP_PITCH_DEG, 0.0)
     pitch = float(os.environ.get("SYNTH_GRASP_PITCH_DEG", pitch))   # overrides for tuning runs
     avoid = float(os.environ.get("SYNTH_LIMIT_AVOID_GAIN", avoid))
+    hand, fingers = HANDS[sim.robot]
     return HumanOperator(sim.model, lambda: sim.data, sim.tick, sim.joints, sim.home, sim.control_dt, rng, style=style,
-                         fingers=FINGERS, hand=HAND, grasp_pitch=math.radians(pitch), limit_avoid=avoid)
+                         fingers=fingers, hand=hand, grasp_pitch=math.radians(pitch), limit_avoid=avoid,
+                         claw=CLAW[sim.robot])
 
 
 # egl is Linux-only; macOS renders headless through cgl.
@@ -219,19 +224,19 @@ _DEFAULT_GL = "cgl" if sys.platform == "darwin" else "egl"
 
 
 def _probe(job):
-    scene, seed, pace = job
+    scene, seed, pace, robot = job
     os.environ.setdefault("MUJOCO_GL", _DEFAULT_GL)
     t0 = time.time()
-    ok, sim_t, notes, _ = run_episode(scene, seed, pace=pace)
+    ok, sim_t, notes, _ = run_episode(scene, seed, pace=pace, robot=robot)
     return seed, ok, sim_t, time.time() - t0, notes
 
 
-def self_test() -> None:
+def self_test(robot: str) -> None:
     """Check the virtual leader without recording: angle math, motion model, a short reach."""
     import numpy as np
     from human_operator import _Channel, minimum_jerk
 
-    sim = TeleopSim("bare", 0, filter_alpha=1.0)   # no low-pass: targets must equal the leader exactly
+    sim = TeleopSim("bare", 0, filter_alpha=1.0, robot=robot)   # no low-pass: targets must equal the leader exactly
     sim.mapping.update(sim.leader_angles(sim.home, 0.0))
     assert sim.mapping.engaged
     q = np.array(sim.home) + 0.1
@@ -244,17 +249,19 @@ def self_test() -> None:
     ch.add(0.5, 1.0, [0.0, 2.0])
     assert np.allclose(ch.goal(), [1.0, 2.0]) and np.allclose(ch.at(2.0), [1.0, 2.0])
 
-    sim = TeleopSim("bare", 0)
+    sim = TeleopSim("bare", 0, robot=robot)
     op = make_operator(sim, np.random.default_rng(0))
     goal = op.follower_tcp() + (0.05, -0.05, 0.0)
     err = op.move(goal, tol=0.005)
     assert err < 0.01, f"reach missed by {err * 1000:.1f} mm"
-    print(f"self-test ok, {ROBOT} (reach error {err * 1000:.1f} mm in {sim.data.time:.1f} s)")
+    print(f"self-test ok, {robot} (reach error {err * 1000:.1f} mm in {sim.data.time:.1f} s)")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Synthetic human-like leader-arm teleop demos (MuJoCo, headless).")
     parser.add_argument("--scene", default=None, help="scene with a plan in synthetic_tasks.py")
+    parser.add_argument("--robot", choices=sorted(HANDS), default="v2",
+                        help="v2: the whole humanoid, with the new gripper; 8dof: the old arm rig")
     parser.add_argument("--seed", type=int, default=0, help="first episode seed (episodes use seed, seed+1, ...)")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     parser.add_argument("--max_tries", type=int, default=0, help="seeds to try at most (default: 3 x num_episodes)")
@@ -265,7 +272,7 @@ def main() -> None:
     add_record_args(parser, task_description="")
     args = parser.parse_args()
     if args.self_test:
-        return self_test()
+        return self_test(args.robot)
     record = load_record_schema(parser, args, arms=["left"])
     os.environ.setdefault("MUJOCO_GL", _DEFAULT_GL)
 
@@ -275,11 +282,13 @@ def main() -> None:
     args.task_description = args.task_description or TASKS[args.scene].instruction
     if args.record and args.dataset_root is None:   # never mixed into the human recordings under <root>/sim
         from humanoid_robot_learning.recording.record_utils import resolve_dataset_root
-        args.dataset_root = str(resolve_dataset_root(record.cfg, subdir=f"sim_synthetic/{args.scene}"))
+        args.dataset_root = str(resolve_dataset_root(record.cfg, subdir=f"sim_synthetic{'_v2' if args.robot == 'v2' else ''}/{args.scene}"))
 
     # Takes already in the dataset (an interrupted run picks up where it stopped).
     done = _recorded_takes(args.dataset_root) if args.record else []
     done_seeds = {t["seed"] for t in done}
+    if any(t["robot"] != args.robot for t in done):
+        raise SystemExit(f"{args.dataset_root} holds takes of another robot: pass another --dataset_root")
     if done:
         print(f"[SYNTH] {len(done)} takes already in {args.dataset_root}: seeds {sorted(done_seeds)}")
 
@@ -288,7 +297,7 @@ def main() -> None:
     if want <= 0:
         return
     kept, takes = [], {}
-    jobs = [(args.scene, args.seed + i, args.pace) for i in range(tries) if args.seed + i not in done_seeds]
+    jobs = [(args.scene, args.seed + i, args.pace, args.robot) for i in range(tries) if args.seed + i not in done_seeds]
     ctx = multiprocessing.get_context("fork")
     with ctx.Pool(args.workers) as pool:
         for seed, ok, sim_t, wall, notes in pool.imap(_probe, jobs):
@@ -327,7 +336,7 @@ def main() -> None:
                     raise SystemExit(f"seed {seed} succeeded without cameras but failed on its camera replay: not deterministic")
                 print(f"[SYNTH] seed {seed}: saved ({sim_t:.1f} s, {time.time() - t0:.0f} s wall)", flush=True)
             if preview is not None:
-                run_episode(args.scene, seed, record_every=4, on_frame=preview.frame, pace=args.pace)
+                run_episode(args.scene, seed, record_every=4, on_frame=preview.frame, pace=args.pace, robot=args.robot)
     finally:
         if preview is not None:
             preview.close()
@@ -352,7 +361,7 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     from concurrent.futures import ProcessPoolExecutor
 
     cameras = {n: (int(s["height"]), int(s["width"])) for n, s in record.images.items()}
-    probe = TeleopSim(args.scene, seed, None)
+    probe = TeleopSim(args.scene, seed, None, robot=args.robot)
     # Frame buffers sized to this take (not the default 120 s): ~0.9 GB per 10 s with two 640x480 cameras.
     recorder, record_every = make_sim_recorder(args, record, device="cpu", sim_dt=probe.control_dt,
                                                extra_features={"subtask_index": ["subtask_index"]} if probe.progress else None,
@@ -362,8 +371,8 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
     # CPU rendering is the slow part: 2 spawned render workers (~1.3 GB each with osmesa).
     pool = ProcessPoolExecutor(max_workers=min(args.workers, 2), mp_context=multiprocessing.get_context("spawn"))
     try:
-        rec = _Recording(recorder, pool, args.scene, seed, cameras)
-        ok, sim_t, notes, style = run_episode(args.scene, seed, rec, record_every, pace=args.pace)
+        rec = _Recording(recorder, pool, args.scene, seed, cameras, args.robot)
+        ok, sim_t, notes, style = run_episode(args.scene, seed, rec, record_every, pace=args.pace, robot=args.robot)
         rec.drain(block=True)
     finally:
         pool.shutdown(cancel_futures=True)
@@ -371,7 +380,7 @@ def _record_take(args, record, seed: int, take_s: float, result) -> None:
         recorder.save_episode()
         recorder.wait_saved()
         with open(Path(recorder.dataset_root) / TAKES_FILE, "a") as f:
-            f.write(json.dumps({"episode_index": episode, "scene": args.scene, "robot": ROBOT, "seed": seed,
+            f.write(json.dumps({"episode_index": episode, "scene": args.scene, "robot": args.robot, "seed": seed,
                                 "pace": args.pace, "take_s": round(sim_t, 2),
                                 "notes": notes, "operator": style}) + "\n")
     else:   # physics is deterministic, so this would be a bug; never save a failed take

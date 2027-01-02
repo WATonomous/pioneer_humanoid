@@ -106,14 +106,15 @@ Scenes: `bare`, `peg_insert`, `zip_tie`, `drawer_stow`, `matcha`, `duplo`, or an
   Its window's top-left corner shows whether you are recording (and for how long), the key to press next, and
   `SAVED` / `take discarded` for 3 s after 8 / 9. Until the arm follows (with or without `--record`) it also lists each
   joint's offset from home (the gripper as % open) under `bring to position`, `<` marking the ones still out of range.
+- **Robot:** in MuJoCo the whole humanoid (`pioneer_v2_humanoid`); `--robot 8dof` for the old arm rig. Isaac still has the old rig.
 - **Arm:** the right arm by default (`--arms right`): the leader's left arm doesn't register its servos. `--arms left` once it does.
-- **`--record`** → `<repo>/datasets/pioneer_8dof_right_arm/sim/` · cameras `ego` + the driven arm's wrist (`--cameras` to change, `none` for none).
+- **`--record`** → `<repo>/datasets/pioneer_8dof_right_arm/sim_v2/` (`sim/` for the old rig; don't mix the two, the grippers differ) · cameras `ego` + the driven arm's wrist (`--cameras` to change, `none` for none).
 - **Multi-step scenes** (`drawer_stow`, `matcha`, `duplo`): the terminal prints `[TASK] step k/n: <instruction>` as each step is done and
   `all steps done -- 8 to save` at the end. Recorded frames carry the current step's instruction as their `task` and a
   `subtask_index`, so a take is labelled step by step with no hand annotation.
 - **Both arms:** `--arms bimanual`, once both boards are calibrated (`calibrate_leader.py --side left` / `right`).
   Recording waits for every leader at home; frames are the left arm's 7 values then the right's, into
-  `<repo>/datasets/pioneer_8dof_bimanual/sim/` (`pioneer_8dof_left_arm` for the left arm alone), with both wrist cameras.
+  `<repo>/datasets/pioneer_8dof_bimanual/sim_v2/` (`pioneer_8dof_left_arm` for the left arm alone), with both wrist cameras.
 - Other flags: `--baud`, `--leader-arm` (default `leader_arm_8dof.json` here), `--filter-alpha` (target smoothing, default 0.35).
   `"lock_wrist": true` under an arm in `leader_arm_8dof.json` freezes that arm's wrist (F and G) rigidly at home (MuJoCo: motor off, joint pinned every physics step; Isaac: its joint limits closed onto home) and ignores the leader's wrist; `false` lets it follow the leader. `--lock-wrist` / `--no-lock-wrist` override it for one run. Recalibrating keeps the setting.
 
@@ -123,15 +124,27 @@ Targets are clamped to the arm's URDF limits.
 
 A simulated person "uses" the leader arm, so you get teleop demos without a human. Demos go through the same
 `LeaderMapping` and recorder as `--target mujoco --record`, so the dataset format is identical (same features,
-per-step `task` and `subtask_index`). Always the 8dof arm (`pioneer_bimanual_arm_8dof`), left arm. Output:
-`<repo>/datasets/pioneer_8dof_left_arm/sim_synthetic/<scene>/`, kept apart from human takes (`--dataset_root` to override).
+per-step `task` and `subtask_index`). Left arm of the whole humanoid (`pioneer_v2_humanoid`), or of the old rig with `--robot 8dof`. Output:
+`<repo>/datasets/pioneer_8dof_left_arm/sim_synthetic_v2/<scene>/` (`sim_synthetic/` for the old rig), kept apart from human takes (`--dataset_root` to override).
 
 ```bash
 python synthetic/synthetic_teleop.py --scene peg_insert --num_episodes 3 --preview peg.mp4   # watch, no dataset
 MUJOCO_GL=egl python synthetic/synthetic_teleop.py --scene duplo --record --num_episodes 100  # CPU only: MUJOCO_GL=osmesa
 ```
 
-Scenes: `drawer_stow`, `peg_insert`, `zip_tie`, `duplo`, `matcha`.
+Takes that succeed, plain sim, layouts not used for tuning. Failed takes are thrown away.
+
+| Scene | v2 | Old rig |
+|---|---|---|
+| `zip_tie` | 12 of 12 | 12 of 12 |
+| `drawer_stow` | 15 of 16 | 9 of 16 |
+| `duplo` | 15 of 16 | 5 of 16 |
+| `peg_insert` (75 s limit) | 88 of 100 (the palm starts 3-5 mm into the peg and can knock it over) | 100 of 100 |
+| `matcha` | **0 of 6** | **0 of 6** |
+
+`matcha` gives up at the first pour on both: the arm can't tip a held tool far enough there within its joint limits. It needs a new plan.
+
+**Before recording for training on v2:** its camera mounts are estimates, and a policy learns the exact viewpoint. Measure them first.
 
 ### How it works
 

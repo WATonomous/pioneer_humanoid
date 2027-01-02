@@ -159,6 +159,7 @@ def run() -> None:
     parser.add_argument("--lock-wrist", action=argparse.BooleanOptionalAction, default=None,
                         help="freeze the wrist (F and G) rigidly at home: no motor, no physics, leader's wrist ignored "
                              "(default: each arm's lock_wrist in leader_arm_8dof.json)")
+    parser.add_argument("--robot", choices=("v2", "8dof"), default="v2", help="v2: the whole humanoid; 8dof: the old arm rig")
     add_record_args(parser, task_description="sim leader teleop demonstration")
     args = parser.parse_args()
     sides = list(ARM_SETS[args.arms])  # in ARM_ORDER: a recorded frame is the left arm's values, then the right's
@@ -183,7 +184,7 @@ def run() -> None:
     if unknown:
         raise SystemExit(f"{record.path}: unknown images {unknown}; available: {list(camera_names)}")
     cameras = {name: (int(spec["height"]), int(spec["width"])) for name, spec in record.images.items()}
-    model = make_model(args.scene, cameras=cameras)
+    model = make_model(args.scene, cameras=cameras, robot=args.robot)
     scene_hook = scene_step(args.scene)  # per-step scene mechanics (e.g. zip_tie's ratchet), or None
     scene_randomise = scene_reset(args.scene)  # new layout per episode, or None
     scene_steps = scene_progress(args.scene)  # multi-step task: (index, total, instruction), or None
@@ -193,17 +194,14 @@ def run() -> None:
     if scene_randomise is not None:
         scene_randomise(model, data, rng)
     mujoco.mj_forward(model, data)
-    # side -> (arm joints, gripper fingers, finger positions open, closed)
     side_joints = {
-        "left": (params.LEFT_ARM_JOINTS, params.LEFT_GRIPPER_JOINTS,
-                 params.LEFT_GRIPPER_OPEN, params.LEFT_GRIPPER_CLOSED),
-        "right": (params.RIGHT_ARM_JOINTS, params.RIGHT_GRIPPER_JOINTS,
-                  params.RIGHT_GRIPPER_OPEN, params.RIGHT_GRIPPER_CLOSED),
+        "left": (params.LEFT_ARM_JOINTS, params.LEFT_GRIPPER_JOINTS),
+        "right": (params.RIGHT_ARM_JOINTS, params.RIGHT_GRIPPER_JOINTS),
     }
     arms: list[Arm] = []
     frozen: list[tuple[int, int, float]] = []  # --lock-wrist: (qpos index, dof index, home angle) per wrist joint
     for side in sides:
-        joints, fingers, grip_open, grip_closed = side_joints[side]
+        joints, fingers = side_joints[side]
         lock_wrist = boards[side].lock_wrist if args.lock_wrist is None else args.lock_wrist
         arm_acts = [model.actuator(j).id for j in joints]
         mapping = LeaderMapping(
@@ -217,8 +215,8 @@ def run() -> None:
             grip_acts=[model.actuator(j).id for j in fingers],
             arm_qpos=[model.joint(j).qposadr[0] for j in joints],
             grip_qpos=[model.joint(j).qposadr[0] for j in fingers],
-            grip_open=np.array([grip_open[j] for j in fingers]),
-            grip_closed=np.array([grip_closed[j] for j in fingers]),
+            grip_open=np.array([model.joint(j).range[0] for j in fingers]),      # the joint's range: open .. closed
+            grip_closed=np.array([model.joint(j).range[1] for j in fingers]),
         ))
         wrist_joints = joints[len(joints) - len(boards[side].layout.wrist_servos):]
         if lock_wrist:
@@ -241,7 +239,8 @@ def run() -> None:
     control_dt = substeps * model.opt.timestep
     # Multi-step scenes record the current step's instruction as each frame's task, plus its index.
     extra = {"subtask_index": ["subtask_index"]} if scene_steps is not None else None
-    recorder, record_every = make_sim_recorder(args, record, device="cpu", sim_dt=control_dt, extra_features=extra)
+    recorder, record_every = make_sim_recorder(args, record, device="cpu", sim_dt=control_dt, extra_features=extra,
+                                               subdir="sim_v2" if args.robot == "v2" else "sim")
     if recorder is not None:
         print("[RECORD] Keys: 7=start, 8=save episode (then reset), 9=discard, 6=reset")
         recorder.start_keyboard(**RECORD_KEYS)

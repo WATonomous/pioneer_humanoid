@@ -102,6 +102,7 @@ python -m humanoid_robot_learning.train --dataset.repo_id=humanoid/<dataset> --d
 Success rate of any checkpoint on a MuJoCo scene that defines `success` (or multi-step `progress`), left arm, as recorded by the leader-arm teleop. It prints a 95% interval: 40 episodes tell 35% from 65% (about ±15 points); comparing 60% with 70% needs about 400. Use layout seeds the training demos did not (`--seed`; the synthetic demos start at 0).
 
 ```bash
+# Runs on the whole humanoid (v2). A policy trained on the old arm rig's data needs --robot 8dof.
 python -m humanoid_robot_learning.sim.evaluate --scene peg_insert --policy <run>/checkpoints/last/pretrained_model \
   --episodes 40 --seed 1000 --video_dir eval_videos
 ```
@@ -113,9 +114,11 @@ Sim rollout for a flow-matching policy (pi0 / pi0.5 / SmolVLA) on the push-block
   --policy_path <checkpoint> --num_episodes 10
 ```
 
-## 4. Real arm (planned)
+## 4. Real arm
 
-Not runnable yet. The plan is the same leader arm and the same schema, saved under `datasets/pioneer_8dof_left_arm/real/`:
+**Running a policy:** [`humanoid_robot_learning/deploy/README.md`](humanoid_robot_learning/deploy/README.md). Not run on hardware yet.
+
+**Recording:** not runnable yet. The plan is the same leader arm and the same schema, saved under `datasets/pioneer_8dof_left_arm/real/`:
 
 - [#327](https://github.com/WATonomous/pioneer_humanoid/issues/327) — `pioneer_leader_arm_teleop.py --target real`: dry-run by default, `--live` to command the arm; adds the gripper command path.
 - [#328](https://github.com/WATonomous/pioneer_humanoid/issues/328) — real demo recording (cameras, state from motor feedback). Still open there: a separate `humanoid-record` process, or `--target real --record`.

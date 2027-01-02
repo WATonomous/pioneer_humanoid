@@ -54,6 +54,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Quest Touch controller teleoperation in MuJoCo (both arms).")
     parser.add_argument("--scene", default="bimanual_sorting",
                         help="scene registered in humanoid_mujoco_scenes (an unknown name lists them)")
+    parser.add_argument("--robot", choices=("v2", "8dof"), default="v2", help="v2: the whole humanoid; 8dof: the old arm rig")
     parser.add_argument("--headless", action="store_true", help="no window (e.g. recording only)")
     add_controller_args(parser)
     add_record_args(parser, task_description="Quest VR teleop demonstration")
@@ -112,9 +113,9 @@ class Recording:
 def arm_ids(model, side: str) -> ArmIds:
     from pioneer_humanoid import arm_8dof_params as p
 
-    joints, fingers, grip_open, grip_closed = {
-        "left": (p.LEFT_ARM_JOINTS, p.LEFT_GRIPPER_JOINTS, p.LEFT_GRIPPER_OPEN, p.LEFT_GRIPPER_CLOSED),
-        "right": (p.RIGHT_ARM_JOINTS, p.RIGHT_GRIPPER_JOINTS, p.RIGHT_GRIPPER_OPEN, p.RIGHT_GRIPPER_CLOSED),
+    joints, fingers = {
+        "left": (p.LEFT_ARM_JOINTS, p.LEFT_GRIPPER_JOINTS),
+        "right": (p.RIGHT_ARM_JOINTS, p.RIGHT_GRIPPER_JOINTS),
     }[side]
     return ArmIds(
         qpos=[model.joint(j).qposadr[0] for j in joints],
@@ -122,8 +123,8 @@ def arm_ids(model, side: str) -> ArmIds:
         arm_acts=[model.actuator(j).id for j in joints],
         grip_acts=[model.actuator(j).id for j in fingers],
         grip_qpos=[model.joint(j).qposadr[0] for j in fingers],
-        grip_open=np.array([grip_open[j] for j in fingers]),
-        grip_closed=np.array([grip_closed[j] for j in fingers]),
+        grip_open=np.array([model.joint(j).range[0] for j in fingers]),      # the joint's range: open .. closed
+        grip_closed=np.array([model.joint(j).range[1] for j in fingers]),
     )
 
 
@@ -140,22 +141,25 @@ def arm_ctrl(model, data, ids: ArmIds, command, velocity) -> np.ndarray:
 
 
 def ego_frame(model, data) -> np.ndarray:
-    """Ego camera orientation in base_link: the frame the headset image is seen in.
+    """Ego camera orientation in base_link (parallel to the world: both robots face +x): the frame the headset image is seen in.
 
     MuJoCo and WebXR cameras share axes (+X right, +Y up, looking along -Z), so this is the
     same calibration the Isaac backend reads from its stereo camera prim.
     """
-    base = data.xmat[model.body("base_link").id].reshape(3, 3)
-    camera = data.cam_xmat[model.camera("ego").id].reshape(3, 3)
-    return base.T @ camera
+    return data.cam_xmat[model.camera("ego").id].reshape(3, 3).copy()
 
 
 def make_driver(args, model, data) -> ControllerSceneDriver:
     from pioneer_humanoid.arm_8dof_params import LEFT_ARM_JOINTS, RIGHT_ARM_JOINTS
 
     frame = ego_frame(model, data) if args.controller_frame == "camera" else None
-    return ControllerSceneDriver.from_args(args, {"left": LEFT_ARM_JOINTS, "right": RIGHT_ARM_JOINTS},
-                                           frame_calibration=frame)
+    joints = {"left": LEFT_ARM_JOINTS, "right": RIGHT_ARM_JOINTS}
+    driver = ControllerSceneDriver.from_args(args, joints, frame_calibration=frame)
+    for side, solver in driver.solvers.items():   # the IK knows the old rig's limits; v2's elbow and shoulder pitch stop earlier
+        ranges = np.array([model.joint(j).range for j in joints[side]])
+        solver.set_teleop_limits(np.column_stack([np.maximum(solver.limits[:, 0], ranges[:, 0]),
+                                                  np.minimum(solver.limits[:, 1], ranges[:, 1])]))
+    return driver
 
 
 def run() -> None:
@@ -166,7 +170,7 @@ def run() -> None:
 
     if args.scene not in list_scenes():
         raise SystemExit(f"unknown --scene {args.scene!r}; available: {list_scenes()}")
-    model = make_model(args.scene, cameras={name: CameraWindow.SIZE for name in CameraWindow.CAMERAS})
+    model = make_model(args.scene, cameras={name: CameraWindow.SIZE for name in CameraWindow.CAMERAS}, robot=args.robot)
     data = mujoco.MjData(model)
     scene_hook, randomise = scene_step(args.scene), scene_reset(args.scene)
     steps = scene_progress(args.scene)   # multi-step task: (index, total, instruction), or None
@@ -191,7 +195,8 @@ def run() -> None:
     # Multi-step scenes record the current step's instruction as each frame's task, plus its index (as the leader
     # teleop does): sim evaluation prompts the policy with the same per-step instruction.
     extra = {"subtask_index": ["subtask_index"]} if steps is not None else None
-    recorder, every = make_sim_recorder(args, record, device="cpu", sim_dt=dt, extra_features=extra)
+    recorder, every = make_sim_recorder(args, record, device="cpu", sim_dt=dt, extra_features=extra,
+                                        subdir="sim_v2" if args.robot == "v2" else "sim")
     sizes = {name: (int(spec["height"]), int(spec["width"])) for name, spec in record.images.items()}
     window = None if args.headless and recorder is None else CameraWindow(model, sizes, recorder)
     recording = Recording(recorder, window, every, driver, ARM_SETS[args.record_arms]) if recorder is not None else None
