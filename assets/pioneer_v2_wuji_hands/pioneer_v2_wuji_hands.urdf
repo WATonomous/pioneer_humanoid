@@ -2685,8 +2685,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_wrist.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -2712,8 +2712,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_thumb_proximal.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -2742,8 +2742,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_thumb_proximal_abd.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -2757,8 +2757,8 @@
       <geometry>
         <cylinder radius="0.00929221" length="0.0165" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -2781,8 +2781,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_thumb_middle.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -2796,8 +2796,8 @@
       <geometry>
         <cylinder radius="0.0093" length="0.01925" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -2820,8 +2820,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_thumb_distal_black_remainder.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -2835,8 +2835,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_thumb_distal_nail_cap.stl" />
       </geometry>
-      <material name="c_1e_21_23">
-        <color rgba="0.12 0.13 0.14 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -2865,8 +2865,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_thumb_tip_sensor_frame.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -2892,8 +2892,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_thumb_middle_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -2919,8 +2919,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_thumb_palm_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -2946,8 +2946,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_index_finger_proximal.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -2976,8 +2976,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_index_finger_proximal_abd.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -2991,8 +2991,8 @@
       <geometry>
         <cylinder radius="0.00779532" length="0.02525" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -3015,8 +3015,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_index_finger_middle.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3030,8 +3030,8 @@
       <geometry>
         <cylinder radius="0.00779633" length="0.01525" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -3054,8 +3054,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_index_finger_distal_black_remainder.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3069,8 +3069,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_index_finger_distal_nail_cap.stl" />
       </geometry>
-      <material name="c_1e_21_23">
-        <color rgba="0.12 0.13 0.14 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -3099,8 +3099,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_index_finger_tip_sensor_frame.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3126,8 +3126,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_index_finger_middle_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3153,8 +3153,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_index_finger_proximal_abd_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3180,8 +3180,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_index_palm_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3207,8 +3207,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_middle_finger_proximal.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3237,8 +3237,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_middle_finger_proximal_abd.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3252,8 +3252,8 @@
       <geometry>
         <cylinder radius="0.00779532" length="0.02525" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -3276,8 +3276,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_middle_finger_middle.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3291,8 +3291,8 @@
       <geometry>
         <cylinder radius="0.00779633" length="0.01525" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -3315,8 +3315,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_middle_finger_distal_black_remainder.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3330,8 +3330,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_middle_finger_distal_nail_cap.stl" />
       </geometry>
-      <material name="c_1e_21_23">
-        <color rgba="0.12 0.13 0.14 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -3360,8 +3360,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_middle_finger_tip_sensor_frame.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3387,8 +3387,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_middle_finger_middle_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3414,8 +3414,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_middle_finger_proximal_abd_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3441,8 +3441,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_middle_palm_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3468,8 +3468,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_ring_finger_proximal.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3498,8 +3498,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_ring_finger_proximal_abd.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3513,8 +3513,8 @@
       <geometry>
         <cylinder radius="0.00779532" length="0.02525" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -3537,8 +3537,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_ring_finger_middle.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3552,8 +3552,8 @@
       <geometry>
         <cylinder radius="0.00779633" length="0.01525" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -3576,8 +3576,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_ring_finger_distal_black_remainder.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3591,8 +3591,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_ring_finger_distal_nail_cap.stl" />
       </geometry>
-      <material name="c_1e_21_23">
-        <color rgba="0.12 0.13 0.14 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -3621,8 +3621,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_ring_finger_tip_sensor_frame.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3648,8 +3648,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_ring_finger_middle_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3675,8 +3675,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_ring_finger_proximal_abd_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3702,8 +3702,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_ring_palm_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3729,8 +3729,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_pinky_proximal.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3759,8 +3759,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_pinky_proximal_abd.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3774,8 +3774,8 @@
       <geometry>
         <cylinder radius="0.0077951" length="0.0215" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -3798,8 +3798,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_pinky_middle.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3813,8 +3813,8 @@
       <geometry>
         <cylinder radius="0.0077967" length="0.0135" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -3837,8 +3837,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_pinky_distal_black_remainder.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3852,8 +3852,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_pinky_distal_nail_cap.stl" />
       </geometry>
-      <material name="c_1e_21_23">
-        <color rgba="0.12 0.13 0.14 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -3882,8 +3882,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_pinky_tip_sensor_frame.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3909,8 +3909,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_pinky_middle_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3936,8 +3936,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_pinky_proximal_abd_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3963,8 +3963,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_pinky_proximal_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -3990,8 +3990,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_adductor_pollicis_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4017,8 +4017,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_thenar_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4044,8 +4044,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_midpalm_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4071,8 +4071,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_hypothenar_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4098,8 +4098,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_palm_index_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4125,8 +4125,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_palm_middle_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4152,8 +4152,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_l_palm_ring_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4255,8 +4255,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_wrist.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4282,8 +4282,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_thumb_proximal.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4312,8 +4312,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_thumb_proximal_abd.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4327,8 +4327,8 @@
       <geometry>
         <cylinder radius="0.00929221" length="0.0165" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -4351,8 +4351,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_thumb_middle.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4366,8 +4366,8 @@
       <geometry>
         <cylinder radius="0.0093" length="0.01925" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -4390,8 +4390,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_thumb_distal_black_remainder.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4405,8 +4405,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_thumb_distal_nail_cap.stl" />
       </geometry>
-      <material name="c_1e_21_23">
-        <color rgba="0.12 0.13 0.14 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -4435,8 +4435,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_thumb_tip_sensor_frame.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4462,8 +4462,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_thumb_middle_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4489,8 +4489,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_thumb_palm_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4516,8 +4516,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_index_finger_proximal.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4546,8 +4546,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_index_finger_proximal_abd.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4561,8 +4561,8 @@
       <geometry>
         <cylinder radius="0.00779532" length="0.02525" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -4585,8 +4585,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_index_finger_middle.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4600,8 +4600,8 @@
       <geometry>
         <cylinder radius="0.00779633" length="0.01525" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -4624,8 +4624,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_index_finger_distal_black_remainder.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4639,8 +4639,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_index_finger_distal_nail_cap.stl" />
       </geometry>
-      <material name="c_1e_21_23">
-        <color rgba="0.12 0.13 0.14 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -4669,8 +4669,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_index_finger_tip_sensor_frame.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4696,8 +4696,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_index_finger_middle_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4723,8 +4723,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_index_finger_proximal_abd_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4750,8 +4750,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_index_palm_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4777,8 +4777,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_middle_finger_proximal.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4807,8 +4807,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_middle_finger_proximal_abd.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4822,8 +4822,8 @@
       <geometry>
         <cylinder radius="0.00779532" length="0.02525" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -4846,8 +4846,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_middle_finger_middle.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4861,8 +4861,8 @@
       <geometry>
         <cylinder radius="0.00779633" length="0.01525" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -4885,8 +4885,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_middle_finger_distal_black_remainder.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4900,8 +4900,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_middle_finger_distal_nail_cap.stl" />
       </geometry>
-      <material name="c_1e_21_23">
-        <color rgba="0.12 0.13 0.14 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -4930,8 +4930,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_middle_finger_tip_sensor_frame.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4957,8 +4957,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_middle_finger_middle_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -4984,8 +4984,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_middle_finger_proximal_abd_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5011,8 +5011,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_middle_palm_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5038,8 +5038,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_ring_finger_proximal.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5068,8 +5068,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_ring_finger_proximal_abd.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5083,8 +5083,8 @@
       <geometry>
         <cylinder radius="0.00779532" length="0.02525" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -5107,8 +5107,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_ring_finger_middle.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5122,8 +5122,8 @@
       <geometry>
         <cylinder radius="0.00779633" length="0.01525" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -5146,8 +5146,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_ring_finger_distal_black_remainder.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5161,8 +5161,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_ring_finger_distal_nail_cap.stl" />
       </geometry>
-      <material name="c_1e_21_23">
-        <color rgba="0.12 0.13 0.14 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -5191,8 +5191,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_ring_finger_tip_sensor_frame.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5218,8 +5218,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_ring_finger_middle_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5245,8 +5245,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_ring_finger_proximal_abd_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5272,8 +5272,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_ring_palm_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5299,8 +5299,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_pinky_proximal.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5329,8 +5329,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_pinky_proximal_abd.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5344,8 +5344,8 @@
       <geometry>
         <cylinder radius="0.0077951" length="0.0215" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -5368,8 +5368,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_pinky_middle.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5383,8 +5383,8 @@
       <geometry>
         <cylinder radius="0.0077967" length="0.0135" />
       </geometry>
-      <material name="c_05_05_05">
-        <color rgba="0.02 0.02 0.02 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -5407,8 +5407,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_pinky_distal_black_remainder.stl" />
       </geometry>
-      <material name="c_a3_a8_af">
-        <color rgba="0.63999999 0.66000003 0.69 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5422,8 +5422,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_pinky_distal_nail_cap.stl" />
       </geometry>
-      <material name="c_1e_21_23">
-        <color rgba="0.12 0.13 0.14 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
   </link>
@@ -5452,8 +5452,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_pinky_tip_sensor_frame.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5479,8 +5479,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_pinky_middle_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5506,8 +5506,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_pinky_proximal_abd_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5533,8 +5533,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_pinky_proximal_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5560,8 +5560,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_adductor_pollicis_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5587,8 +5587,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_thenar_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5614,8 +5614,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_midpalm_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5641,8 +5641,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_hypothenar_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5668,8 +5668,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_palm_index_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5695,8 +5695,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_palm_middle_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>
@@ -5722,8 +5722,8 @@
       <geometry>
         <mesh filename="../pioneer_v2_wuji_hands/meshes/wuji_r_palm_ring_cover.stl" />
       </geometry>
-      <material name="c_00_00_00">
-        <color rgba="0 0 0 1" />
+      <material name="c_07_07_08">
+        <color rgba="0.03 0.03 0.033 1" />
       </material>
     </visual>
     <collision>

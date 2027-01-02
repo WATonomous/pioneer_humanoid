@@ -1,5 +1,5 @@
 <mujoco model="pioneer_v2_wuji_hands">
-  <compiler angle="radian" meshdir=".." />
+  <compiler angle="radian" meshdir=".." texturedir=".." />
   <option integrator="implicitfast" />
   <size nkey="1" />
   <visual>
@@ -570,6 +570,8 @@
     <mesh name="r_bracket_black" file="pioneer_v2_wuji_hands/meshes/r_bracket_black.stl" />
     <mesh name="r_bh0" file="pioneer_v2_wuji_hands/meshes/r_bracket_hull_00.stl" />
     <mesh name="r_bh1" file="pioneer_v2_wuji_hands/meshes/r_bracket_hull_01.stl" />
+    <texture name="glove" type="2d" file="pioneer_v2_wuji_hands/meshes/glove.png" />
+    <material name="glove" texture="glove" specular=".08" shininess=".1" />
   </asset>
   <worldbody>
     <light pos="1.5 -2.5 3.2" dir="-0.324443 0.486664 -0.811107" diffuse="0.75 0.75 0.75" />
@@ -755,276 +757,276 @@
                       <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_mount" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                       <body name="wl_wrist" pos="-0.00300092 -1.66772e-05 -0.0285013" quat="1 0 -0 2.23623e-05" gravcomp="0">
                         <inertial pos="0.00232585 -0.00324149 -0.0364615" quat="0.685403 -0.152054 0.0867864 -0.706803" mass="0.2393" diaginertia="0.000154898 9.66532e-05 8.01541e-05" />
-                        <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_wrist" />
+                        <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_wrist" />
                         <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_wrist" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         <body name="wl_thumb_proximal" pos="-0.0177344 0.00842975 -0.0158964" quat="0.617658 -0.0654177 0.73015 -0.284782" gravcomp="0">
                           <inertial pos="0.000476592 -0.00100055 -0.00724498" quat="0.964075 0.0811411 0.213258 -0.136001" mass="0.0111" diaginertia="8.36084e-07 7.80866e-07 6.3204e-07" />
                           <joint name="wl_thumb_cmc_flex" range="-1.187 1.291" actuatorfrcrange="-0.6 0.6" axis="1 -0 -0" damping=".02" armature=".0005" />
-                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_thumb_proximal" />
+                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_thumb_proximal" />
                           <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_thumb_proximal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           <body name="wl_thumb_proximal_abd" pos="-0.000247878 -0.000536583 -0.0147535" quat="0.934711 0.0919298 -0.342518 0.023367" gravcomp="0">
                             <inertial pos="0.000162754 -0.000313449 -0.0130867" quat="0.503838 0.017724 -0.00544306 -0.863599" mass="0.0331" diaginertia="4.1002e-06 3.97223e-06 1.26118e-06" />
                             <joint name="wl_thumb_cmc_abd" range="-1.484 0.698" actuatorfrcrange="-0.6 0.6" axis="0 -1 -0" damping=".02" armature=".0005" />
-                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_thumb_proximal_abd" />
+                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_thumb_proximal_abd" />
                             <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_thumb_proximal_abd" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                            <geom name="wl_visual_cylinder_r_thumb_proximal_abd" size="0.00929221 0.00825" pos="-6.39543e-07 1.21957e-07 -0.0157913" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                            <geom name="wl_visual_cylinder_r_thumb_proximal_abd" size="0.00929221 0.00825" pos="-6.39543e-07 1.21957e-07 -0.0157913" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                             <body name="wl_thumb_middle" pos="4.20091e-05 -2.67627e-05 -0.0324956" quat="0.959136 -0.012206 -0.0418768 -0.279563" gravcomp="0">
                               <inertial pos="-3.98776e-05 -2.6488e-08 -0.0174999" quat="0.999797 4.76177e-05 -0.0201547 -0.000624096" mass="0.0401" diaginertia="6.73928e-06 6.70153e-06 1.35168e-06" />
                               <joint name="wl_thumb_mcp" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 -0 -0" damping=".02" armature=".0005" />
-                              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_thumb_middle" />
+                              <geom type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_thumb_middle" />
                               <geom type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_thumb_middle" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                              <geom name="wl_visual_cylinder_r_thumb_middle" size="0.0093 0.009625" pos="-4.99999e-05 0 -0.0175" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                              <geom name="wl_visual_cylinder_r_thumb_middle" size="0.0093 0.009625" pos="-4.99999e-05 0 -0.0175" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                               <body name="wl_thumb_distal" pos="-4.95664e-05 0 -0.035" quat="1 0 -0 -0" gravcomp="0">
                                 <inertial pos="-0.000844301 -0.00383786 -0.00853028" quat="0.689079 -0.0716902 -0.175679 -0.699406" mass="0.0071" diaginertia="7.5524e-07 6.47942e-07 2.45124e-07" />
                                 <joint name="wl_thumb_ip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 -0 -0" damping=".02" armature=".0005" />
-                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_thumb_distal_black_remainder" />
+                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_thumb_distal_black_remainder" />
                                 <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_thumb_distal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                                <geom name="wl_visual_nail_r_thumb_distal" quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.12 0.13 0.14 1" density="0" mesh="wl_thumb_distal_nail_cap" />
+                                <geom name="wl_visual_nail_r_thumb_distal" quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.12 0.13 0.14 1" density="0" mesh="wl_thumb_distal_nail_cap" />
                                 <body name="wl_thumb_tip" pos="-1.67233e-13 -0.0014378 -0.029267" quat="0.999699 -0.0245412 -0 -0" gravcomp="0" />
                                 <body name="wl_thumb_tip_sensor_frame" gravcomp="0">
                                   <inertial pos="-6.22932e-09 -0.000369401 -0.0175462" quat="0.690033 -0.154937 -0.155185 -0.689758" mass="0.0042" diaginertia="2.32316e-07 1.8636e-07 1.45113e-07" />
-                                  <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_thumb_tip_sensor_frame" />
+                                  <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_thumb_tip_sensor_frame" />
                                   <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_thumb_tip_sensor_frame" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                                 </body>
                               </body>
                               <body name="wl_thumb_middle_cover" gravcomp="0">
                                 <inertial pos="-5.2196e-05 0.00805396 -0.0123926" quat="0.706096 -0.0338198 -0.0338459 -0.706498" mass="0.004" diaginertia="5.35494e-07 4.38861e-07 1.66169e-07" />
-                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_thumb_middle_cover" />
+                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_thumb_middle_cover" />
                                 <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_thumb_middle_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                               </body>
                             </body>
                           </body>
                           <body name="wl_thumb_palm_cover" gravcomp="0">
                             <inertial pos="-0.00366764 0.0146002 -0.00661509" quat="0.637701 0.434729 -0.399678 -0.494577" mass="0.01365" diaginertia="5.30849e-06 3.82129e-06 1.94262e-06" />
-                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_thumb_palm_cover" />
+                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_thumb_palm_cover" />
                             <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_thumb_palm_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           </body>
                         </body>
                         <body name="wl_index_finger_proximal" pos="-0.024918 -0.00306012 -0.0692035" quat="0.995008 -0.0174243 0.0855002 -0.0484347" gravcomp="0">
                           <inertial pos="-0.000868199 -0.00162498 -0.00715558" quat="0.977724 -0.0863518 -0.159234 0.106036" mass="0.0103" diaginertia="8.35758e-07 7.9147e-07 6.46545e-07" />
                           <joint name="wl_index_finger_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-2 2" axis="1 -0 -0" damping=".02" armature=".0005" />
-                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_index_finger_proximal" />
+                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_index_finger_proximal" />
                           <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_index_finger_proximal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           <body name="wl_index_finger_proximal_abd" pos="5.51499e-11 -0.0012 -0.0145" quat="1 0 -5.26616e-10 -2.20125e-09" gravcomp="0">
                             <inertial pos="1.58464e-07 -2.46765e-07 -0.0187975" quat="0.585254 -5.42815e-06 -1.46583e-05 -0.81085" mass="0.034" diaginertia="7.04029e-06 7.03996e-06 9.1842e-07" />
                             <joint name="wl_index_finger_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" axis="0 -1 -0" damping=".02" armature=".0005" />
-                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_index_finger_proximal_abd" />
+                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_index_finger_proximal_abd" />
                             <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_index_finger_proximal_abd" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                            <geom name="wl_visual_cylinder_r_index_finger_proximal_abd" size="0.00779532 0.012625" pos="2.8513e-07 1.07203e-07 -0.0186" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                            <geom name="wl_visual_cylinder_r_index_finger_proximal_abd" size="0.00779532 0.012625" pos="2.8513e-07 1.07203e-07 -0.0186" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                             <body name="wl_index_finger_middle" pos="-3.90123e-11 2.63128e-12 -0.0376" quat="1 0 5.26616e-10 2.20125e-09" gravcomp="0">
                               <inertial pos="-5.75274e-07 -0.000248541 -0.0190302" quat="0.706765 0.0108274 0.0108064 -0.707283" mass="0.0211" diaginertia="2.46965e-06 2.39705e-06 6.50107e-07" />
                               <joint name="wl_index_finger_pip" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" axis="1 -0 -0" damping=".02" armature=".0005" />
-                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_index_finger_middle" />
+                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_index_finger_middle" />
                               <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_index_finger_middle" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                              <geom name="wl_visual_cylinder_r_index_finger_middle" size="0.00779633 0.007625" pos="-3.22697e-07 8.72349e-07 -0.01575" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                              <geom name="wl_visual_cylinder_r_index_finger_middle" size="0.00779633 0.007625" pos="-3.22697e-07 8.72349e-07 -0.01575" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                               <body name="wl_index_finger_distal" pos="3.17834e-11 0 -0.0295" gravcomp="0">
                                 <inertial pos="-5.95577e-06 -0.00222924 -0.00902482" quat="0.700111 -0.0798629 -0.0810636 -0.704908" mass="0.0063" diaginertia="4.86181e-07 3.98463e-07 2.00908e-07" />
                                 <joint name="wl_index_finger_dip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 -0 -0" damping=".02" armature=".0005" />
-                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_index_finger_distal_black_remainder" />
+                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_index_finger_distal_black_remainder" />
                                 <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_index_finger_distal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                                <geom name="wl_visual_nail_r_index_finger_distal" quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.12 0.13 0.14 1" density="0" mesh="wl_index_finger_distal_nail_cap" />
+                                <geom name="wl_visual_nail_r_index_finger_distal" quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.12 0.13 0.14 1" density="0" mesh="wl_index_finger_distal_nail_cap" />
                                 <body name="wl_index_finger_tip" pos="-2.4996e-07 -2.77506e-07 -0.0258532" gravcomp="0" />
                                 <body name="wl_index_finger_tip_sensor_frame" gravcomp="0">
                                   <inertial pos="-2.04813e-07 0.00128523 -0.0170725" quat="0.685233 -0.17456 -0.174422 -0.685246" mass="0.0024" diaginertia="1.04705e-07 7.61162e-08 6.3128e-08" />
-                                  <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_index_finger_tip_sensor_frame" />
+                                  <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_index_finger_tip_sensor_frame" />
                                   <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_index_finger_tip_sensor_frame" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                                 </body>
                               </body>
                               <body name="wl_index_finger_middle_cover" gravcomp="0">
                                 <inertial pos="-0.000152692 0.00567705 -0.0142994" quat="0.52351 0.482434 -0.517315 -0.474952" mass="0.0018" diaginertia="1.03224e-07 8.8539e-08 5.92573e-08" />
-                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_index_finger_middle_cover" />
+                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_index_finger_middle_cover" />
                                 <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_index_finger_middle_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                               </body>
                             </body>
                             <body name="wl_index_finger_proximal_abd_cover" gravcomp="0">
                               <inertial pos="-9.85356e-05 0.00680411 -0.0140248" quat="0.710079 -0.0147292 -0.012296 -0.703861" mass="0.0047" diaginertia="5.19081e-07 3.97267e-07 2.5034e-07" />
-                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_index_finger_proximal_abd_cover" />
+                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_index_finger_proximal_abd_cover" />
                               <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_index_finger_proximal_abd_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                             </body>
                           </body>
                           <body name="wl_index_palm_cover" gravcomp="0">
                             <inertial pos="-0.0037129 0.00912093 -0.00171689" quat="0.646124 0.585797 -0.397428 -0.285337" mass="0.00245" diaginertia="2.10717e-07 1.49087e-07 1.08846e-07" />
-                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_index_palm_cover" />
+                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_index_palm_cover" />
                             <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_index_palm_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           </body>
                         </body>
                         <body name="wl_middle_finger_proximal" pos="-0.00334819 -0.00803994 -0.0738429" quat="0.999795 -0.0171969 0.010689 0.000544336" gravcomp="0">
                           <inertial pos="-0.000868199 -0.00162498 -0.00715558" quat="0.977724 -0.0863518 -0.159234 0.106036" mass="0.0103" diaginertia="8.35758e-07 7.9147e-07 6.46545e-07" />
                           <joint name="wl_middle_finger_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-2 2" axis="1 -0 -0" damping=".02" armature=".0005" />
-                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_middle_finger_proximal" />
+                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_middle_finger_proximal" />
                           <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_middle_finger_proximal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           <body name="wl_middle_finger_proximal_abd" pos="5.51499e-11 -0.0012 -0.0145" quat="1 0 -5.26958e-10 -2.20125e-09" gravcomp="0">
                             <inertial pos="1.58464e-07 -2.46765e-07 -0.0187975" quat="0.585254 -5.42815e-06 -1.46583e-05 -0.81085" mass="0.034" diaginertia="7.04029e-06 7.03996e-06 9.1842e-07" />
                             <joint name="wl_middle_finger_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" axis="0 -1 -0" damping=".02" armature=".0005" />
-                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_middle_finger_proximal_abd" />
+                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_middle_finger_proximal_abd" />
                             <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_middle_finger_proximal_abd" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                            <geom name="wl_visual_cylinder_r_middle_finger_proximal_abd" size="0.00779532 0.012625" pos="2.8513e-07 1.07203e-07 -0.0186" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                            <geom name="wl_visual_cylinder_r_middle_finger_proximal_abd" size="0.00779532 0.012625" pos="2.8513e-07 1.07203e-07 -0.0186" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                             <body name="wl_middle_finger_middle" pos="-3.90381e-11 2.63105e-12 -0.0376" quat="1 0 5.26958e-10 2.20125e-09" gravcomp="0">
                               <inertial pos="-5.75274e-07 -0.000248541 -0.0190302" quat="0.706765 0.0108274 0.0108064 -0.707283" mass="0.0211" diaginertia="2.46965e-06 2.39705e-06 6.50107e-07" />
                               <joint name="wl_middle_finger_pip" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" axis="1 -0 -0" damping=".02" armature=".0005" />
-                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_middle_finger_middle" />
+                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_middle_finger_middle" />
                               <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_middle_finger_middle" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                              <geom name="wl_visual_cylinder_r_middle_finger_middle" size="0.00779633 0.007625" pos="-3.22697e-07 8.72349e-07 -0.01575" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                              <geom name="wl_visual_cylinder_r_middle_finger_middle" size="0.00779633 0.007625" pos="-3.22697e-07 8.72349e-07 -0.01575" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                               <body name="wl_middle_finger_distal" pos="3.17835e-11 0 -0.0295" quat="1 0 -0 -0" gravcomp="0">
                                 <inertial pos="-5.95577e-06 -0.00222924 -0.00902482" quat="0.700111 -0.0798629 -0.0810636 -0.704908" mass="0.0063" diaginertia="4.86181e-07 3.98463e-07 2.00908e-07" />
                                 <joint name="wl_middle_finger_dip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 -0 -0" damping=".02" armature=".0005" />
-                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_middle_finger_distal_black_remainder" />
+                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_middle_finger_distal_black_remainder" />
                                 <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_middle_finger_distal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                                <geom name="wl_visual_nail_r_middle_finger_distal" quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.12 0.13 0.14 1" density="0" mesh="wl_middle_finger_distal_nail_cap" />
+                                <geom name="wl_visual_nail_r_middle_finger_distal" quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.12 0.13 0.14 1" density="0" mesh="wl_middle_finger_distal_nail_cap" />
                                 <body name="wl_middle_finger_tip" pos="-2.4996e-07 -2.77505e-07 -0.0258532" gravcomp="0" />
                                 <body name="wl_middle_finger_tip_sensor_frame" gravcomp="0">
                                   <inertial pos="-2.04813e-07 0.00128523 -0.0170725" quat="0.685233 -0.17456 -0.174422 -0.685246" mass="0.0024" diaginertia="1.04705e-07 7.61162e-08 6.3128e-08" />
-                                  <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_middle_finger_tip_sensor_frame" />
+                                  <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_middle_finger_tip_sensor_frame" />
                                   <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_middle_finger_tip_sensor_frame" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                                 </body>
                               </body>
                               <body name="wl_middle_finger_middle_cover" gravcomp="0">
                                 <inertial pos="-0.000152692 0.00567705 -0.0142994" quat="0.52351 0.482434 -0.517315 -0.474952" mass="0.0018" diaginertia="1.03224e-07 8.8539e-08 5.92573e-08" />
-                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_middle_finger_middle_cover" />
+                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_middle_finger_middle_cover" />
                                 <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_middle_finger_middle_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                               </body>
                             </body>
                             <body name="wl_middle_finger_proximal_abd_cover" gravcomp="0">
                               <inertial pos="-9.85356e-05 0.00680411 -0.0140248" quat="0.710079 -0.0147292 -0.012296 -0.703861" mass="0.0047" diaginertia="5.19081e-07 3.97267e-07 2.5034e-07" />
-                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_middle_finger_proximal_abd_cover" />
+                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_middle_finger_proximal_abd_cover" />
                               <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_middle_finger_proximal_abd_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                             </body>
                           </body>
                           <body name="wl_middle_palm_cover" gravcomp="0">
                             <inertial pos="-0.000231874 0.0132099 -0.0017496" quat="0.668117 0.120143 -0.219317 -0.700775" mass="0.0021" diaginertia="1.33484e-07 8.26132e-08 7.84756e-08" />
-                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_middle_palm_cover" />
+                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_middle_palm_cover" />
                             <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_middle_palm_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           </body>
                         </body>
                         <body name="wl_ring_finger_proximal" pos="0.0176129 -0.0053256 -0.0660044" quat="0.997916 -0.00559006 -0.0548155 0.0335903" gravcomp="0">
                           <inertial pos="-0.000868199 -0.00162498 -0.00715558" quat="0.977724 -0.0863518 -0.159234 0.106036" mass="0.0103" diaginertia="8.35758e-07 7.9147e-07 6.46545e-07" />
                           <joint name="wl_ring_finger_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-2 2" axis="1 -0 -0" damping=".02" armature=".0005" />
-                          <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_ring_finger_proximal" />
+                          <geom type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_ring_finger_proximal" />
                           <geom type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_ring_finger_proximal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           <body name="wl_ring_finger_proximal_abd" pos="5.51498e-11 -0.0012 -0.0145" quat="1 0 -5.26915e-10 -2.20125e-09" gravcomp="0">
                             <inertial pos="1.58464e-07 -2.46765e-07 -0.0187975" quat="0.585254 -5.42816e-06 -1.46583e-05 -0.81085" mass="0.034" diaginertia="7.04029e-06 7.03996e-06 9.1842e-07" />
                             <joint name="wl_ring_finger_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" axis="0 -1 -0" damping=".02" armature=".0005" />
-                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_ring_finger_proximal_abd" />
+                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_ring_finger_proximal_abd" />
                             <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_ring_finger_proximal_abd" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                            <geom name="wl_visual_cylinder_r_ring_finger_proximal_abd" size="0.00779532 0.012625" pos="2.8513e-07 1.07203e-07 -0.0186" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                            <geom name="wl_visual_cylinder_r_ring_finger_proximal_abd" size="0.00779532 0.012625" pos="2.8513e-07 1.07203e-07 -0.0186" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                             <body name="wl_ring_finger_middle" pos="-3.90349e-11 2.63123e-12 -0.0376" quat="1 0 5.26915e-10 2.20125e-09" gravcomp="0">
                               <inertial pos="-5.75274e-07 -0.000248541 -0.0190302" quat="0.706765 0.0108274 0.0108064 -0.707283" mass="0.0211" diaginertia="2.46965e-06 2.39705e-06 6.50107e-07" />
                               <joint name="wl_ring_finger_pip" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" axis="1 -0 -0" damping=".02" armature=".0005" />
-                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_ring_finger_middle" />
+                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_ring_finger_middle" />
                               <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_ring_finger_middle" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                              <geom name="wl_visual_cylinder_r_ring_finger_middle" size="0.00779633 0.007625" pos="-3.22697e-07 8.72349e-07 -0.01575" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                              <geom name="wl_visual_cylinder_r_ring_finger_middle" size="0.00779633 0.007625" pos="-3.22697e-07 8.72349e-07 -0.01575" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                               <body name="wl_ring_finger_distal" pos="-2.49955e-07 1.02779e-12 -0.0295" gravcomp="0">
                                 <inertial pos="-5.70615e-06 -0.00222924 -0.00902482" quat="0.700111 -0.0798628 -0.0810637 -0.704908" mass="0.0063" diaginertia="4.86181e-07 3.98463e-07 2.00908e-07" />
                                 <joint name="wl_ring_finger_dip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 -0 -0" damping=".02" armature=".0005" />
-                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_ring_finger_distal_black_remainder" />
+                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_ring_finger_distal_black_remainder" />
                                 <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_ring_finger_distal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                                <geom name="wl_visual_nail_r_ring_finger_distal" quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.12 0.13 0.14 1" density="0" mesh="wl_ring_finger_distal_nail_cap" />
+                                <geom name="wl_visual_nail_r_ring_finger_distal" quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.12 0.13 0.14 1" density="0" mesh="wl_ring_finger_distal_nail_cap" />
                                 <body name="wl_ring_finger_tip" pos="2.72448e-11 -2.77505e-07 -0.0258532" gravcomp="0" />
                                 <body name="wl_ring_finger_tip_sensor_frame" gravcomp="0">
                                   <inertial pos="4.50812e-08 0.00128523 -0.0170725" quat="0.685233 -0.17456 -0.174422 -0.685246" mass="0.0024" diaginertia="1.04705e-07 7.61162e-08 6.3128e-08" />
-                                  <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_ring_finger_tip_sensor_frame" />
+                                  <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_ring_finger_tip_sensor_frame" />
                                   <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_ring_finger_tip_sensor_frame" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                                 </body>
                               </body>
                               <body name="wl_ring_finger_middle_cover" gravcomp="0">
                                 <inertial pos="-0.000152692 0.00567705 -0.0142994" quat="0.52351 0.482434 -0.517315 -0.474952" mass="0.0018" diaginertia="1.03224e-07 8.8539e-08 5.92573e-08" />
-                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_ring_finger_middle_cover" />
+                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_ring_finger_middle_cover" />
                                 <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_ring_finger_middle_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                               </body>
                             </body>
                             <body name="wl_ring_finger_proximal_abd_cover" gravcomp="0">
                               <inertial pos="-9.85356e-05 0.00680411 -0.0140248" quat="0.710079 -0.0147292 -0.012296 -0.703861" mass="0.0047" diaginertia="5.19081e-07 3.97267e-07 2.5034e-07" />
-                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_ring_finger_proximal_abd_cover" />
+                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_ring_finger_proximal_abd_cover" />
                               <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_ring_finger_proximal_abd_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                             </body>
                           </body>
                           <body name="wl_ring_palm_cover" gravcomp="0">
                             <inertial pos="0.000729014 0.0126151 -0.0020833" quat="0.735896 0.024179 -0.0804372 -0.671864" mass="0.0015" diaginertia="9.41116e-08 6.57261e-08 4.85502e-08" />
-                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_ring_palm_cover" />
+                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_ring_palm_cover" />
                             <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_ring_palm_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           </body>
                         </body>
                         <body name="wl_pinky_proximal" pos="0.0355379 -0.000461381 -0.0564793" quat="0.991882 -0.00553488 -0.108728 0.0657055" gravcomp="0">
                           <inertial pos="-0.000882378 -0.00163473 -0.00715198" quat="0.977341 -0.0871775 -0.158121 0.110468" mass="0.0103" diaginertia="8.36863e-07 7.91582e-07 6.46208e-07" />
                           <joint name="wl_pinky_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-2 2" axis="1 -0 -0" damping=".02" armature=".0005" />
-                          <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_pinky_proximal" />
+                          <geom type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_pinky_proximal" />
                           <geom type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_pinky_proximal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           <body name="wl_pinky_proximal_abd" pos="3.35696e-11 -0.0012 -0.0145" quat="1 0 -5.38703e-10 -1.69299e-09" gravcomp="0">
                             <inertial pos="3.71539e-07 -7.17256e-07 -0.0167851" quat="0.73302 -1.51098e-05 -1.92734e-05 -0.680207" mass="0.0301" diaginertia="5.33012e-06 5.32918e-06 8.10306e-07" />
                             <joint name="wl_pinky_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" axis="0 -1 -0" damping=".02" armature=".0005" />
-                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_pinky_proximal_abd" />
+                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_pinky_proximal_abd" />
                             <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_pinky_proximal_abd" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                            <geom name="wl_visual_cylinder_r_pinky_proximal_abd" size="0.0077951 0.01075" pos="1.81765e-07 8.45252e-08 -0.016475" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                            <geom name="wl_visual_cylinder_r_pinky_proximal_abd" size="0.0077951 0.01075" pos="1.81765e-07 8.45252e-08 -0.016475" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                             <body name="wl_pinky_middle" pos="-1.83425e-11 -4.8137e-11 -0.0336" quat="1 0 9.42888e-10 -1.48003e-09" gravcomp="0">
                               <inertial pos="-5.64545e-07 -0.000265607 -0.0178805" quat="0.706647 0.0113251 0.0113092 -0.707386" mass="0.019" diaginertia="2.0841e-06 2.01013e-06 5.9183e-07" />
                               <joint name="wl_pinky_pip" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" axis="1 -0 -0" damping=".02" armature=".0005" />
-                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_pinky_middle" />
+                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_pinky_middle" />
                               <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_pinky_middle" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                              <geom name="wl_visual_cylinder_r_pinky_middle" size="0.0077967 0.00675" pos="-1.43508e-07 1.29852e-06 -0.014875" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                              <geom name="wl_visual_cylinder_r_pinky_middle" size="0.0077967 0.00675" pos="-1.43508e-07 1.29852e-06 -0.014875" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                               <body name="wl_pinky_distal" pos="5.18588e-11 9.6274e-11 -0.0275" gravcomp="0">
                                 <inertial pos="-5.70613e-06 -0.00240964 -0.00897786" quat="0.699275 -0.0868848 -0.0881336 -0.704059" mass="0.0063" diaginertia="4.86181e-07 3.98463e-07 2.00908e-07" />
                                 <joint name="wl_pinky_dip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 -0 -0" damping=".02" armature=".0005" />
-                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_pinky_distal_black_remainder" />
+                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wl_pinky_distal_black_remainder" />
                                 <geom quat="1 0 -0 -0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wl_pinky_distal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                                <geom name="wl_visual_nail_r_pinky_distal" quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.12 0.13 0.14 1" density="0" mesh="wl_pinky_distal_nail_cap" />
+                                <geom name="wl_visual_nail_r_pinky_distal" quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.12 0.13 0.14 1" density="0" mesh="wl_pinky_distal_nail_cap" />
                                 <body name="wl_pinky_tip" pos="5.18648e-11 -0.000518863 -0.0258476" quat="0.99995 -0.0100355 -0 -0" gravcomp="0" />
                                 <body name="wl_pinky_tip_sensor_frame" gravcomp="0">
                                   <inertial pos="4.50619e-08 0.000942611 -0.0170945" quat="0.683446 -0.181428 -0.18129 -0.683461" mass="0.0024" diaginertia="1.04705e-07 7.61162e-08 6.3128e-08" />
-                                  <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_pinky_tip_sensor_frame" />
+                                  <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_pinky_tip_sensor_frame" />
                                   <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_pinky_tip_sensor_frame" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                                 </body>
                               </body>
                               <body name="wl_pinky_middle_cover" gravcomp="0">
                                 <inertial pos="0.00010028 0.00558092 -0.013394" quat="0.525012 0.474046 -0.524015 -0.474396" mass="0.0013" diaginertia="6.68742e-08 6.20794e-08 3.58207e-08" />
-                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_pinky_middle_cover" />
+                                <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_pinky_middle_cover" />
                                 <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_pinky_middle_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                               </body>
                             </body>
                             <body name="wl_pinky_proximal_abd_cover" gravcomp="0">
                               <inertial pos="-8.26504e-07 0.00668945 -0.0121113" quat="0.706875 -0.0197441 -0.0193889 -0.706797" mass="0.0036" diaginertia="3.27146e-07 2.37094e-07 1.82742e-07" />
-                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_pinky_proximal_abd_cover" />
+                              <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_pinky_proximal_abd_cover" />
                               <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_pinky_proximal_abd_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                             </body>
                           </body>
                           <body name="wl_pinky_proximal_cover" gravcomp="0">
                             <inertial pos="0.00354574 0.010422 -0.00293228" quat="0.375957 0.335579 -0.63264 -0.588056" mass="0.0026" diaginertia="2.16925e-07 1.7307e-07 9.40987e-08" />
-                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_pinky_proximal_cover" />
+                            <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_pinky_proximal_cover" />
                             <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_pinky_proximal_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           </body>
                         </body>
                         <body name="wl_adductor_pollicis_cover" gravcomp="0">
                           <inertial pos="-0.0376462 0.000681149 -0.0307064" quat="0.396107 0.000990146 -0.040898 -0.917292" mass="0.0043" diaginertia="4.54255e-07 3.62089e-07 1.51366e-07" />
-                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_adductor_pollicis_cover" />
+                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_adductor_pollicis_cover" />
                           <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_adductor_pollicis_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         </body>
                         <body name="wl_thenar_cover" gravcomp="0">
                           <inertial pos="-0.014819 0.0232337 -0.0189999" quat="0.634528 -0.198427 -0.000819008 -0.746994" mass="0.01365" diaginertia="4.98271e-06 4.05556e-06 1.38821e-06" />
-                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_thenar_cover" />
+                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_thenar_cover" />
                           <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_thenar_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         </body>
                         <body name="wl_midpalm_cover" gravcomp="0">
                           <inertial pos="0.0038663 0.012129 -0.0424898" quat="0.659584 -0.269912 0.0826021 -0.696616" mass="0.003" diaginertia="3.00542e-07 2.18522e-07 1.21369e-07" />
-                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_midpalm_cover" />
+                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_midpalm_cover" />
                           <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_midpalm_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         </body>
                         <body name="wl_hypothenar_cover" gravcomp="0">
                           <inertial pos="0.0273139 0.0163956 -0.0216709" quat="0.559127 0.0697411 -0.193111 -0.803257" mass="0.0181" diaginertia="5.63123e-06 4.46024e-06 2.00562e-06" />
-                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_hypothenar_cover" />
+                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_hypothenar_cover" />
                           <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_hypothenar_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         </body>
                         <body name="wl_palm_index_cover" gravcomp="0">
                           <inertial pos="-0.0287376 0.00775149 -0.0642049" quat="0.795222 0.367961 -0.36006 -0.320287" mass="0.00245" diaginertia="2.43283e-07 1.81776e-07 1.20786e-07" />
-                          <geom pos="1.66533e-16 -4.16334e-17 3.747e-16" quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_palm_index_cover" />
+                          <geom pos="1.66533e-16 -4.16334e-17 3.747e-16" quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_palm_index_cover" />
                           <geom pos="1.66533e-16 -4.16334e-17 3.747e-16" quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_palm_index_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         </body>
                         <body name="wl_palm_middle_cover" gravcomp="0">
                           <inertial pos="-0.0040218 0.0102938 -0.0636204" quat="0.410549 0.530738 -0.536919 -0.511356" mass="0.0021" diaginertia="1.08335e-07 6.95757e-08 5.23392e-08" />
-                          <geom pos="2.25514e-17 -6.07153e-17 3.46945e-16" quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_palm_middle_cover" />
+                          <geom pos="2.25514e-17 -6.07153e-17 3.46945e-16" quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_palm_middle_cover" />
                           <geom pos="2.25514e-17 -6.07153e-17 3.46945e-16" quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_palm_middle_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         </body>
                         <body name="wl_palm_ring_cover" gravcomp="0">
                           <inertial pos="0.0172112 0.00775735 -0.0664276" quat="0.749216 0.0381846 -0.199681 -0.630353" mass="0.0015" diaginertia="1.04128e-07 7.79711e-08 4.68183e-08" />
-                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wl_palm_ring_cover" />
+                          <geom quat="1 0 -0 -0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wl_palm_ring_cover" />
                           <geom quat="1 0 -0 -0" type="mesh" rgba="0 0 0 1" mesh="wl_palm_ring_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         </body>
                         <body name="wl_wrist_imu_frame" pos="0.0159855 -0.000611736 -0.0328574" quat="0.173217 -0.102603 0.693744 -0.691511" gravcomp="0" />
@@ -1142,276 +1144,276 @@
                       <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_mount" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                       <body name="wr_wrist" pos="0.00300092 -1.66772e-05 -0.0285013" quat="1 0 0 -2.23623e-05" gravcomp="0">
                         <inertial pos="-0.00232585 -0.00324149 -0.0364615" quat="0.685403 -0.152054 -0.0867864 0.706803" mass="0.2393" diaginertia="0.000154898 9.66532e-05 8.01541e-05" />
-                        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_wrist" />
+                        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_wrist" />
                         <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_wrist" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         <body name="wr_thumb_proximal" pos="0.0177344 0.00842975 -0.0158964" quat="0.617658 -0.0654177 -0.73015 0.284782" gravcomp="0">
                           <inertial pos="-0.000476592 -0.00100055 -0.00724498" quat="0.964075 0.0811411 -0.213258 0.136001" mass="0.0111" diaginertia="8.36084e-07 7.80866e-07 6.3204e-07" />
                           <joint name="wr_thumb_cmc_flex" range="-1.187 1.291" actuatorfrcrange="-0.6 0.6" axis="1 0 0" damping=".02" armature=".0005" />
-                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_thumb_proximal" />
+                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_thumb_proximal" />
                           <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_thumb_proximal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           <body name="wr_thumb_proximal_abd" pos="0.000247878 -0.000536583 -0.0147535" quat="0.934711 0.0919298 0.342518 -0.023367" gravcomp="0">
                             <inertial pos="-0.000162754 -0.000313449 -0.0130867" quat="0.503838 0.017724 0.00544306 0.863599" mass="0.0331" diaginertia="4.1002e-06 3.97223e-06 1.26118e-06" />
                             <joint name="wr_thumb_cmc_abd" range="-1.484 0.698" actuatorfrcrange="-0.6 0.6" axis="0 1 0" damping=".02" armature=".0005" />
-                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_thumb_proximal_abd" />
+                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_thumb_proximal_abd" />
                             <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_thumb_proximal_abd" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                            <geom name="wr_visual_cylinder_r_thumb_proximal_abd" size="0.00929221 0.00825" pos="6.39543e-07 1.21957e-07 -0.0157913" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                            <geom name="wr_visual_cylinder_r_thumb_proximal_abd" size="0.00929221 0.00825" pos="6.39543e-07 1.21957e-07 -0.0157913" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                             <body name="wr_thumb_middle" pos="-4.20091e-05 -2.67627e-05 -0.0324956" quat="0.959136 -0.012206 0.0418768 0.279563" gravcomp="0">
                               <inertial pos="3.98776e-05 -2.6488e-08 -0.0174999" quat="0.999797 4.76177e-05 0.0201547 0.000624096" mass="0.0401" diaginertia="6.73928e-06 6.70153e-06 1.35168e-06" />
                               <joint name="wr_thumb_mcp" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 0 0" damping=".02" armature=".0005" />
-                              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_thumb_middle" />
+                              <geom type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_thumb_middle" />
                               <geom type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_thumb_middle" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                              <geom name="wr_visual_cylinder_r_thumb_middle" size="0.0093 0.009625" pos="4.99999e-05 0 -0.0175" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                              <geom name="wr_visual_cylinder_r_thumb_middle" size="0.0093 0.009625" pos="4.99999e-05 0 -0.0175" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                               <body name="wr_thumb_distal" pos="4.95664e-05 0 -0.035" quat="1 0 0 0" gravcomp="0">
                                 <inertial pos="0.000844301 -0.00383786 -0.00853028" quat="0.689079 -0.0716902 0.175679 0.699406" mass="0.0071" diaginertia="7.5524e-07 6.47942e-07 2.45124e-07" />
                                 <joint name="wr_thumb_ip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 0 0" damping=".02" armature=".0005" />
-                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_thumb_distal_black_remainder" />
+                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_thumb_distal_black_remainder" />
                                 <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_thumb_distal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                                <geom name="wr_visual_nail_r_thumb_distal" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.12 0.13 0.14 1" density="0" mesh="wr_thumb_distal_nail_cap" />
+                                <geom name="wr_visual_nail_r_thumb_distal" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.12 0.13 0.14 1" density="0" mesh="wr_thumb_distal_nail_cap" />
                                 <body name="wr_thumb_tip" pos="1.67233e-13 -0.0014378 -0.029267" quat="0.999699 -0.0245412 0 0" gravcomp="0" />
                                 <body name="wr_thumb_tip_sensor_frame" gravcomp="0">
                                   <inertial pos="6.22932e-09 -0.000369401 -0.0175462" quat="0.690033 -0.154937 0.155185 0.689758" mass="0.0042" diaginertia="2.32316e-07 1.8636e-07 1.45113e-07" />
-                                  <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_thumb_tip_sensor_frame" />
+                                  <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_thumb_tip_sensor_frame" />
                                   <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_thumb_tip_sensor_frame" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                                 </body>
                               </body>
                               <body name="wr_thumb_middle_cover" gravcomp="0">
                                 <inertial pos="5.2196e-05 0.00805396 -0.0123926" quat="0.706096 -0.0338198 0.0338459 0.706498" mass="0.004" diaginertia="5.35494e-07 4.38861e-07 1.66169e-07" />
-                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_thumb_middle_cover" />
+                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_thumb_middle_cover" />
                                 <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_thumb_middle_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                               </body>
                             </body>
                           </body>
                           <body name="wr_thumb_palm_cover" gravcomp="0">
                             <inertial pos="0.00366764 0.0146002 -0.00661509" quat="0.637701 0.434729 0.399678 0.494577" mass="0.01365" diaginertia="5.30849e-06 3.82129e-06 1.94262e-06" />
-                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_thumb_palm_cover" />
+                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_thumb_palm_cover" />
                             <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_thumb_palm_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           </body>
                         </body>
                         <body name="wr_index_finger_proximal" pos="0.024918 -0.00306012 -0.0692035" quat="0.995008 -0.0174243 -0.0855002 0.0484347" gravcomp="0">
                           <inertial pos="0.000868199 -0.00162498 -0.00715558" quat="0.977724 -0.0863518 0.159234 -0.106036" mass="0.0103" diaginertia="8.35758e-07 7.9147e-07 6.46545e-07" />
                           <joint name="wr_index_finger_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-2 2" axis="1 0 0" damping=".02" armature=".0005" />
-                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_index_finger_proximal" />
+                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_index_finger_proximal" />
                           <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_index_finger_proximal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           <body name="wr_index_finger_proximal_abd" pos="-5.51499e-11 -0.0012 -0.0145" quat="1 0 5.26616e-10 2.20125e-09" gravcomp="0">
                             <inertial pos="-1.58464e-07 -2.46765e-07 -0.0187975" quat="0.585254 -5.42815e-06 1.46583e-05 0.81085" mass="0.034" diaginertia="7.04029e-06 7.03996e-06 9.1842e-07" />
                             <joint name="wr_index_finger_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" axis="0 1 0" damping=".02" armature=".0005" />
-                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_index_finger_proximal_abd" />
+                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_index_finger_proximal_abd" />
                             <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_index_finger_proximal_abd" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                            <geom name="wr_visual_cylinder_r_index_finger_proximal_abd" size="0.00779532 0.012625" pos="-2.8513e-07 1.07203e-07 -0.0186" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                            <geom name="wr_visual_cylinder_r_index_finger_proximal_abd" size="0.00779532 0.012625" pos="-2.8513e-07 1.07203e-07 -0.0186" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                             <body name="wr_index_finger_middle" pos="3.90123e-11 2.63128e-12 -0.0376" quat="1 0 -5.26616e-10 -2.20125e-09" gravcomp="0">
                               <inertial pos="5.75274e-07 -0.000248541 -0.0190302" quat="0.706765 0.0108274 -0.0108064 0.707283" mass="0.0211" diaginertia="2.46965e-06 2.39705e-06 6.50107e-07" />
                               <joint name="wr_index_finger_pip" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" axis="1 0 0" damping=".02" armature=".0005" />
-                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_index_finger_middle" />
+                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_index_finger_middle" />
                               <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_index_finger_middle" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                              <geom name="wr_visual_cylinder_r_index_finger_middle" size="0.00779633 0.007625" pos="3.22697e-07 8.72349e-07 -0.01575" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                              <geom name="wr_visual_cylinder_r_index_finger_middle" size="0.00779633 0.007625" pos="3.22697e-07 8.72349e-07 -0.01575" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                               <body name="wr_index_finger_distal" pos="-3.17834e-11 0 -0.0295" gravcomp="0">
                                 <inertial pos="5.95577e-06 -0.00222924 -0.00902482" quat="0.700111 -0.0798629 0.0810636 0.704908" mass="0.0063" diaginertia="4.86181e-07 3.98463e-07 2.00908e-07" />
                                 <joint name="wr_index_finger_dip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 0 0" damping=".02" armature=".0005" />
-                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_index_finger_distal_black_remainder" />
+                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_index_finger_distal_black_remainder" />
                                 <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_index_finger_distal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                                <geom name="wr_visual_nail_r_index_finger_distal" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.12 0.13 0.14 1" density="0" mesh="wr_index_finger_distal_nail_cap" />
+                                <geom name="wr_visual_nail_r_index_finger_distal" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.12 0.13 0.14 1" density="0" mesh="wr_index_finger_distal_nail_cap" />
                                 <body name="wr_index_finger_tip" pos="2.4996e-07 -2.77506e-07 -0.0258532" gravcomp="0" />
                                 <body name="wr_index_finger_tip_sensor_frame" gravcomp="0">
                                   <inertial pos="2.04813e-07 0.00128523 -0.0170725" quat="0.685233 -0.17456 0.174422 0.685246" mass="0.0024" diaginertia="1.04705e-07 7.61162e-08 6.3128e-08" />
-                                  <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_index_finger_tip_sensor_frame" />
+                                  <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_index_finger_tip_sensor_frame" />
                                   <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_index_finger_tip_sensor_frame" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                                 </body>
                               </body>
                               <body name="wr_index_finger_middle_cover" gravcomp="0">
                                 <inertial pos="0.000152692 0.00567705 -0.0142994" quat="0.52351 0.482434 0.517315 0.474952" mass="0.0018" diaginertia="1.03224e-07 8.8539e-08 5.92573e-08" />
-                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_index_finger_middle_cover" />
+                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_index_finger_middle_cover" />
                                 <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_index_finger_middle_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                               </body>
                             </body>
                             <body name="wr_index_finger_proximal_abd_cover" gravcomp="0">
                               <inertial pos="9.85356e-05 0.00680411 -0.0140248" quat="0.710079 -0.0147292 0.012296 0.703861" mass="0.0047" diaginertia="5.19081e-07 3.97267e-07 2.5034e-07" />
-                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_index_finger_proximal_abd_cover" />
+                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_index_finger_proximal_abd_cover" />
                               <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_index_finger_proximal_abd_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                             </body>
                           </body>
                           <body name="wr_index_palm_cover" gravcomp="0">
                             <inertial pos="0.0037129 0.00912093 -0.00171689" quat="0.646124 0.585797 0.397428 0.285337" mass="0.00245" diaginertia="2.10717e-07 1.49087e-07 1.08846e-07" />
-                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_index_palm_cover" />
+                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_index_palm_cover" />
                             <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_index_palm_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           </body>
                         </body>
                         <body name="wr_middle_finger_proximal" pos="0.00334819 -0.00803994 -0.0738429" quat="0.999795 -0.0171969 -0.010689 -0.000544336" gravcomp="0">
                           <inertial pos="0.000868199 -0.00162498 -0.00715558" quat="0.977724 -0.0863518 0.159234 -0.106036" mass="0.0103" diaginertia="8.35758e-07 7.9147e-07 6.46545e-07" />
                           <joint name="wr_middle_finger_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-2 2" axis="1 0 0" damping=".02" armature=".0005" />
-                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_middle_finger_proximal" />
+                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_middle_finger_proximal" />
                           <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_middle_finger_proximal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           <body name="wr_middle_finger_proximal_abd" pos="-5.51499e-11 -0.0012 -0.0145" quat="1 0 5.26958e-10 2.20125e-09" gravcomp="0">
                             <inertial pos="-1.58464e-07 -2.46765e-07 -0.0187975" quat="0.585254 -5.42815e-06 1.46583e-05 0.81085" mass="0.034" diaginertia="7.04029e-06 7.03996e-06 9.1842e-07" />
                             <joint name="wr_middle_finger_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" axis="0 1 0" damping=".02" armature=".0005" />
-                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_middle_finger_proximal_abd" />
+                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_middle_finger_proximal_abd" />
                             <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_middle_finger_proximal_abd" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                            <geom name="wr_visual_cylinder_r_middle_finger_proximal_abd" size="0.00779532 0.012625" pos="-2.8513e-07 1.07203e-07 -0.0186" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                            <geom name="wr_visual_cylinder_r_middle_finger_proximal_abd" size="0.00779532 0.012625" pos="-2.8513e-07 1.07203e-07 -0.0186" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                             <body name="wr_middle_finger_middle" pos="3.90381e-11 2.63105e-12 -0.0376" quat="1 0 -5.26958e-10 -2.20125e-09" gravcomp="0">
                               <inertial pos="5.75274e-07 -0.000248541 -0.0190302" quat="0.706765 0.0108274 -0.0108064 0.707283" mass="0.0211" diaginertia="2.46965e-06 2.39705e-06 6.50107e-07" />
                               <joint name="wr_middle_finger_pip" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" axis="1 0 0" damping=".02" armature=".0005" />
-                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_middle_finger_middle" />
+                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_middle_finger_middle" />
                               <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_middle_finger_middle" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                              <geom name="wr_visual_cylinder_r_middle_finger_middle" size="0.00779633 0.007625" pos="3.22697e-07 8.72349e-07 -0.01575" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                              <geom name="wr_visual_cylinder_r_middle_finger_middle" size="0.00779633 0.007625" pos="3.22697e-07 8.72349e-07 -0.01575" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                               <body name="wr_middle_finger_distal" pos="-3.17835e-11 0 -0.0295" quat="1 0 0 0" gravcomp="0">
                                 <inertial pos="5.95577e-06 -0.00222924 -0.00902482" quat="0.700111 -0.0798629 0.0810636 0.704908" mass="0.0063" diaginertia="4.86181e-07 3.98463e-07 2.00908e-07" />
                                 <joint name="wr_middle_finger_dip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 0 0" damping=".02" armature=".0005" />
-                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_middle_finger_distal_black_remainder" />
+                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_middle_finger_distal_black_remainder" />
                                 <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_middle_finger_distal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                                <geom name="wr_visual_nail_r_middle_finger_distal" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.12 0.13 0.14 1" density="0" mesh="wr_middle_finger_distal_nail_cap" />
+                                <geom name="wr_visual_nail_r_middle_finger_distal" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.12 0.13 0.14 1" density="0" mesh="wr_middle_finger_distal_nail_cap" />
                                 <body name="wr_middle_finger_tip" pos="2.4996e-07 -2.77505e-07 -0.0258532" gravcomp="0" />
                                 <body name="wr_middle_finger_tip_sensor_frame" gravcomp="0">
                                   <inertial pos="2.04813e-07 0.00128523 -0.0170725" quat="0.685233 -0.17456 0.174422 0.685246" mass="0.0024" diaginertia="1.04705e-07 7.61162e-08 6.3128e-08" />
-                                  <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_middle_finger_tip_sensor_frame" />
+                                  <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_middle_finger_tip_sensor_frame" />
                                   <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_middle_finger_tip_sensor_frame" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                                 </body>
                               </body>
                               <body name="wr_middle_finger_middle_cover" gravcomp="0">
                                 <inertial pos="0.000152692 0.00567705 -0.0142994" quat="0.52351 0.482434 0.517315 0.474952" mass="0.0018" diaginertia="1.03224e-07 8.8539e-08 5.92573e-08" />
-                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_middle_finger_middle_cover" />
+                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_middle_finger_middle_cover" />
                                 <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_middle_finger_middle_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                               </body>
                             </body>
                             <body name="wr_middle_finger_proximal_abd_cover" gravcomp="0">
                               <inertial pos="9.85356e-05 0.00680411 -0.0140248" quat="0.710079 -0.0147292 0.012296 0.703861" mass="0.0047" diaginertia="5.19081e-07 3.97267e-07 2.5034e-07" />
-                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_middle_finger_proximal_abd_cover" />
+                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_middle_finger_proximal_abd_cover" />
                               <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_middle_finger_proximal_abd_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                             </body>
                           </body>
                           <body name="wr_middle_palm_cover" gravcomp="0">
                             <inertial pos="0.000231874 0.0132099 -0.0017496" quat="0.668117 0.120143 0.219317 0.700775" mass="0.0021" diaginertia="1.33484e-07 8.26132e-08 7.84756e-08" />
-                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_middle_palm_cover" />
+                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_middle_palm_cover" />
                             <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_middle_palm_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           </body>
                         </body>
                         <body name="wr_ring_finger_proximal" pos="-0.0176129 -0.0053256 -0.0660044" quat="0.997916 -0.00559006 0.0548155 -0.0335903" gravcomp="0">
                           <inertial pos="0.000868199 -0.00162498 -0.00715558" quat="0.977724 -0.0863518 0.159234 -0.106036" mass="0.0103" diaginertia="8.35758e-07 7.9147e-07 6.46545e-07" />
                           <joint name="wr_ring_finger_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-2 2" axis="1 0 0" damping=".02" armature=".0005" />
-                          <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_ring_finger_proximal" />
+                          <geom type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_ring_finger_proximal" />
                           <geom type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_ring_finger_proximal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           <body name="wr_ring_finger_proximal_abd" pos="-5.51498e-11 -0.0012 -0.0145" quat="1 0 5.26915e-10 2.20125e-09" gravcomp="0">
                             <inertial pos="-1.58464e-07 -2.46765e-07 -0.0187975" quat="0.585254 -5.42816e-06 1.46583e-05 0.81085" mass="0.034" diaginertia="7.04029e-06 7.03996e-06 9.1842e-07" />
                             <joint name="wr_ring_finger_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" axis="0 1 0" damping=".02" armature=".0005" />
-                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_ring_finger_proximal_abd" />
+                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_ring_finger_proximal_abd" />
                             <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_ring_finger_proximal_abd" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                            <geom name="wr_visual_cylinder_r_ring_finger_proximal_abd" size="0.00779532 0.012625" pos="-2.8513e-07 1.07203e-07 -0.0186" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                            <geom name="wr_visual_cylinder_r_ring_finger_proximal_abd" size="0.00779532 0.012625" pos="-2.8513e-07 1.07203e-07 -0.0186" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                             <body name="wr_ring_finger_middle" pos="3.90349e-11 2.63123e-12 -0.0376" quat="1 0 -5.26915e-10 -2.20125e-09" gravcomp="0">
                               <inertial pos="5.75274e-07 -0.000248541 -0.0190302" quat="0.706765 0.0108274 -0.0108064 0.707283" mass="0.0211" diaginertia="2.46965e-06 2.39705e-06 6.50107e-07" />
                               <joint name="wr_ring_finger_pip" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" axis="1 0 0" damping=".02" armature=".0005" />
-                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_ring_finger_middle" />
+                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_ring_finger_middle" />
                               <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_ring_finger_middle" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                              <geom name="wr_visual_cylinder_r_ring_finger_middle" size="0.00779633 0.007625" pos="3.22697e-07 8.72349e-07 -0.01575" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                              <geom name="wr_visual_cylinder_r_ring_finger_middle" size="0.00779633 0.007625" pos="3.22697e-07 8.72349e-07 -0.01575" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                               <body name="wr_ring_finger_distal" pos="2.49955e-07 1.02779e-12 -0.0295" gravcomp="0">
                                 <inertial pos="5.70615e-06 -0.00222924 -0.00902482" quat="0.700111 -0.0798628 0.0810637 0.704908" mass="0.0063" diaginertia="4.86181e-07 3.98463e-07 2.00908e-07" />
                                 <joint name="wr_ring_finger_dip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 0 0" damping=".02" armature=".0005" />
-                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_ring_finger_distal_black_remainder" />
+                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_ring_finger_distal_black_remainder" />
                                 <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_ring_finger_distal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                                <geom name="wr_visual_nail_r_ring_finger_distal" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.12 0.13 0.14 1" density="0" mesh="wr_ring_finger_distal_nail_cap" />
+                                <geom name="wr_visual_nail_r_ring_finger_distal" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.12 0.13 0.14 1" density="0" mesh="wr_ring_finger_distal_nail_cap" />
                                 <body name="wr_ring_finger_tip" pos="-2.72448e-11 -2.77505e-07 -0.0258532" gravcomp="0" />
                                 <body name="wr_ring_finger_tip_sensor_frame" gravcomp="0">
                                   <inertial pos="-4.50812e-08 0.00128523 -0.0170725" quat="0.685233 -0.17456 0.174422 0.685246" mass="0.0024" diaginertia="1.04705e-07 7.61162e-08 6.3128e-08" />
-                                  <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_ring_finger_tip_sensor_frame" />
+                                  <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_ring_finger_tip_sensor_frame" />
                                   <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_ring_finger_tip_sensor_frame" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                                 </body>
                               </body>
                               <body name="wr_ring_finger_middle_cover" gravcomp="0">
                                 <inertial pos="0.000152692 0.00567705 -0.0142994" quat="0.52351 0.482434 0.517315 0.474952" mass="0.0018" diaginertia="1.03224e-07 8.8539e-08 5.92573e-08" />
-                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_ring_finger_middle_cover" />
+                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_ring_finger_middle_cover" />
                                 <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_ring_finger_middle_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                               </body>
                             </body>
                             <body name="wr_ring_finger_proximal_abd_cover" gravcomp="0">
                               <inertial pos="9.85356e-05 0.00680411 -0.0140248" quat="0.710079 -0.0147292 0.012296 0.703861" mass="0.0047" diaginertia="5.19081e-07 3.97267e-07 2.5034e-07" />
-                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_ring_finger_proximal_abd_cover" />
+                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_ring_finger_proximal_abd_cover" />
                               <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_ring_finger_proximal_abd_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                             </body>
                           </body>
                           <body name="wr_ring_palm_cover" gravcomp="0">
                             <inertial pos="-0.000729014 0.0126151 -0.0020833" quat="0.735896 0.024179 0.0804372 0.671864" mass="0.0015" diaginertia="9.41116e-08 6.57261e-08 4.85502e-08" />
-                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_ring_palm_cover" />
+                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_ring_palm_cover" />
                             <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_ring_palm_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           </body>
                         </body>
                         <body name="wr_pinky_proximal" pos="-0.0355379 -0.000461381 -0.0564793" quat="0.991882 -0.00553488 0.108728 -0.0657055" gravcomp="0">
                           <inertial pos="0.000882378 -0.00163473 -0.00715198" quat="0.977341 -0.0871775 0.158121 -0.110468" mass="0.0103" diaginertia="8.36863e-07 7.91582e-07 6.46208e-07" />
                           <joint name="wr_pinky_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-2 2" axis="1 0 0" damping=".02" armature=".0005" />
-                          <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_pinky_proximal" />
+                          <geom type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_pinky_proximal" />
                           <geom type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_pinky_proximal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           <body name="wr_pinky_proximal_abd" pos="-3.35696e-11 -0.0012 -0.0145" quat="1 0 5.38703e-10 1.69299e-09" gravcomp="0">
                             <inertial pos="-3.71539e-07 -7.17256e-07 -0.0167851" quat="0.73302 -1.51098e-05 1.92734e-05 0.680207" mass="0.0301" diaginertia="5.33012e-06 5.32918e-06 8.10306e-07" />
                             <joint name="wr_pinky_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" axis="0 1 0" damping=".02" armature=".0005" />
-                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_pinky_proximal_abd" />
+                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_pinky_proximal_abd" />
                             <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_pinky_proximal_abd" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                            <geom name="wr_visual_cylinder_r_pinky_proximal_abd" size="0.0077951 0.01075" pos="-1.81765e-07 8.45252e-08 -0.016475" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                            <geom name="wr_visual_cylinder_r_pinky_proximal_abd" size="0.0077951 0.01075" pos="-1.81765e-07 8.45252e-08 -0.016475" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                             <body name="wr_pinky_middle" pos="1.83425e-11 -4.8137e-11 -0.0336" quat="1 0 -9.42888e-10 1.48003e-09" gravcomp="0">
                               <inertial pos="5.64545e-07 -0.000265607 -0.0178805" quat="0.706647 0.0113251 -0.0113092 0.707386" mass="0.019" diaginertia="2.0841e-06 2.01013e-06 5.9183e-07" />
                               <joint name="wr_pinky_pip" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" axis="1 0 0" damping=".02" armature=".0005" />
-                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_pinky_middle" />
+                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_pinky_middle" />
                               <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_pinky_middle" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                              <geom name="wr_visual_cylinder_r_pinky_middle" size="0.0077967 0.00675" pos="1.43508e-07 1.29852e-06 -0.014875" type="cylinder" contype="0" conaffinity="0" group="1" rgba="0.02 0.02 0.02 1" density="0" />
+                              <geom name="wr_visual_cylinder_r_pinky_middle" size="0.0077967 0.00675" pos="1.43508e-07 1.29852e-06 -0.014875" type="cylinder" contype="0" conaffinity="0" group="4" rgba="0.02 0.02 0.02 1" density="0" />
                               <body name="wr_pinky_distal" pos="-5.18588e-11 9.6274e-11 -0.0275" gravcomp="0">
                                 <inertial pos="5.70613e-06 -0.00240964 -0.00897786" quat="0.699275 -0.0868848 0.0881336 0.704059" mass="0.0063" diaginertia="4.86181e-07 3.98463e-07 2.00908e-07" />
                                 <joint name="wr_pinky_dip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 0 0" damping=".02" armature=".0005" />
-                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_pinky_distal_black_remainder" />
+                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.64 0.66 0.69 1" density="0" mesh="wr_pinky_distal_black_remainder" />
                                 <geom quat="1 0 0 0" type="mesh" rgba="0.64 0.66 0.69 1" mesh="wr_pinky_distal" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
-                                <geom name="wr_visual_nail_r_pinky_distal" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.12 0.13 0.14 1" density="0" mesh="wr_pinky_distal_nail_cap" />
+                                <geom name="wr_visual_nail_r_pinky_distal" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0.12 0.13 0.14 1" density="0" mesh="wr_pinky_distal_nail_cap" />
                                 <body name="wr_pinky_tip" pos="-5.18648e-11 -0.000518863 -0.0258476" quat="0.99995 -0.0100355 0 0" gravcomp="0" />
                                 <body name="wr_pinky_tip_sensor_frame" gravcomp="0">
                                   <inertial pos="-4.50619e-08 0.000942611 -0.0170945" quat="0.683446 -0.181428 0.18129 0.683461" mass="0.0024" diaginertia="1.04705e-07 7.61162e-08 6.3128e-08" />
-                                  <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_pinky_tip_sensor_frame" />
+                                  <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_pinky_tip_sensor_frame" />
                                   <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_pinky_tip_sensor_frame" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                                 </body>
                               </body>
                               <body name="wr_pinky_middle_cover" gravcomp="0">
                                 <inertial pos="-0.00010028 0.00558092 -0.013394" quat="0.525012 0.474046 0.524015 0.474396" mass="0.0013" diaginertia="6.68742e-08 6.20794e-08 3.58207e-08" />
-                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_pinky_middle_cover" />
+                                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_pinky_middle_cover" />
                                 <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_pinky_middle_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                               </body>
                             </body>
                             <body name="wr_pinky_proximal_abd_cover" gravcomp="0">
                               <inertial pos="8.26504e-07 0.00668945 -0.0121113" quat="0.706875 -0.0197441 0.0193889 0.706797" mass="0.0036" diaginertia="3.27146e-07 2.37094e-07 1.82742e-07" />
-                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_pinky_proximal_abd_cover" />
+                              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_pinky_proximal_abd_cover" />
                               <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_pinky_proximal_abd_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                             </body>
                           </body>
                           <body name="wr_pinky_proximal_cover" gravcomp="0">
                             <inertial pos="-0.00354574 0.010422 -0.00293228" quat="0.375957 0.335579 0.63264 0.588056" mass="0.0026" diaginertia="2.16925e-07 1.7307e-07 9.40987e-08" />
-                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_pinky_proximal_cover" />
+                            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_pinky_proximal_cover" />
                             <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_pinky_proximal_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                           </body>
                         </body>
                         <body name="wr_adductor_pollicis_cover" gravcomp="0">
                           <inertial pos="0.0376462 0.000681149 -0.0307064" quat="0.396107 0.000990146 0.040898 0.917292" mass="0.0043" diaginertia="4.54255e-07 3.62089e-07 1.51366e-07" />
-                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_adductor_pollicis_cover" />
+                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_adductor_pollicis_cover" />
                           <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_adductor_pollicis_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         </body>
                         <body name="wr_thenar_cover" gravcomp="0">
                           <inertial pos="0.014819 0.0232337 -0.0189999" quat="0.634528 -0.198427 0.000819008 0.746994" mass="0.01365" diaginertia="4.98271e-06 4.05556e-06 1.38821e-06" />
-                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_thenar_cover" />
+                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_thenar_cover" />
                           <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_thenar_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         </body>
                         <body name="wr_midpalm_cover" gravcomp="0">
                           <inertial pos="-0.0038663 0.012129 -0.0424898" quat="0.659584 -0.269912 -0.0826021 0.696616" mass="0.003" diaginertia="3.00542e-07 2.18522e-07 1.21369e-07" />
-                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_midpalm_cover" />
+                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_midpalm_cover" />
                           <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_midpalm_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         </body>
                         <body name="wr_hypothenar_cover" gravcomp="0">
                           <inertial pos="-0.0273139 0.0163956 -0.0216709" quat="0.559127 0.0697411 0.193111 0.803257" mass="0.0181" diaginertia="5.63123e-06 4.46024e-06 2.00562e-06" />
-                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_hypothenar_cover" />
+                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_hypothenar_cover" />
                           <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_hypothenar_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         </body>
                         <body name="wr_palm_index_cover" gravcomp="0">
                           <inertial pos="0.0287376 0.00775149 -0.0642049" quat="0.795222 0.367961 0.36006 0.320287" mass="0.00245" diaginertia="2.43283e-07 1.81776e-07 1.20786e-07" />
-                          <geom pos="-1.66533e-16 -4.16334e-17 3.747e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_palm_index_cover" />
+                          <geom pos="-1.66533e-16 -4.16334e-17 3.747e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_palm_index_cover" />
                           <geom pos="-1.66533e-16 -4.16334e-17 3.747e-16" quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_palm_index_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         </body>
                         <body name="wr_palm_middle_cover" gravcomp="0">
                           <inertial pos="0.0040218 0.0102938 -0.0636204" quat="0.410549 0.530738 0.536919 0.511356" mass="0.0021" diaginertia="1.08335e-07 6.95757e-08 5.23392e-08" />
-                          <geom pos="-2.25514e-17 -6.07153e-17 3.46945e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_palm_middle_cover" />
+                          <geom pos="-2.25514e-17 -6.07153e-17 3.46945e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_palm_middle_cover" />
                           <geom pos="-2.25514e-17 -6.07153e-17 3.46945e-16" quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_palm_middle_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         </body>
                         <body name="wr_palm_ring_cover" gravcomp="0">
                           <inertial pos="-0.0172112 0.00775735 -0.0664276" quat="0.749216 0.0381846 0.199681 0.630353" mass="0.0015" diaginertia="1.04128e-07 7.79711e-08 4.68183e-08" />
-                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0 0 0 1" density="0" mesh="wr_palm_ring_cover" />
+                          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="4" rgba="0 0 0 1" density="0" mesh="wr_palm_ring_cover" />
                           <geom quat="1 0 0 0" type="mesh" rgba="0 0 0 1" mesh="wr_palm_ring_cover" group="3" friction="1 .01 .001" condim="4" contype="2" conaffinity="1" />
                         </body>
                         <body name="wr_wrist_imu_frame" pos="-0.0159855 -0.000611736 -0.0328574" quat="0.173217 -0.102603 -0.693744 0.691511" gravcomp="0" />
@@ -1796,4 +1798,8 @@
     <position name="wr_pinky_pip" joint="wr_pinky_pip" kp="1.8" kv="0.045" ctrlrange="-1.047 2.094" forcerange="-0.3 0.3" />
     <position name="wr_pinky_dip" joint="wr_pinky_dip" kp="1.8" kv="0.045" ctrlrange="-1.047 1.57" forcerange="-0.3 0.3" />
   </actuator>
+  <deformable>
+    <skin name="glove_l" file="pioneer_v2_wuji_hands/meshes/glove_l.skn" material="glove" />
+    <skin name="glove_r" file="pioneer_v2_wuji_hands/meshes/glove_r.skn" material="glove" />
+  </deformable>
 </mujoco>
