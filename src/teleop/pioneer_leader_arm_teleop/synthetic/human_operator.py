@@ -169,9 +169,10 @@ class HumanOperator:
                  joints: list[str], q_home, dt: float, rng: np.random.Generator, style: Style | None = None,
                  fingers: tuple[str, str] = ("left_finger_a", "left_finger_b"), hand: str = "left_link7",
                  grasp_pitch: float = GRASP_PITCH,
-                 limit_avoid: float = LIMIT_AVOID_GAIN):
+                 limit_avoid: float = LIMIT_AVOID_GAIN, claw: tuple[tuple, tuple] = ((0.0, 1.0), (0.0, 1.0))):
         self.m, self.observe, self._tick, self.dt, self.rng = model, observe, tick, dt, rng
         self.style = style or Style.sample(rng)
+        self.claw = claw                                 # a plan's claw closure -> this gripper's (interpolated)
         self.hand = model.body(hand).id
         self.qadr = [model.joint(j).qposadr[0] for j in joints]
         self.vadr = [model.joint(j).dofadr[0] for j in joints]
@@ -477,7 +478,7 @@ class HumanOperator:
             rv = self.rot.at(self.t) + self._rn
             R = Rotation.from_rotvec(rv).as_matrix() @ self.R_home
             g = float(np.clip(self.grip.at(self.t)[0] + self._gn, 0.0, 1.0))
-            self._tick(self._ik(p, R), g)
+            self._tick(self._ik(p, R), float(np.interp(g, *self.claw)))
 
     def _moving(self) -> bool:
         """The hand is on the leader: a stroke is under way or just ended."""

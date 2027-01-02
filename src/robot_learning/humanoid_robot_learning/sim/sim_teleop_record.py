@@ -100,11 +100,13 @@ def make_sim_recorder(
     sim_dt: float,
     extra_features: dict[str, list[str]] | None = None,
     buffer_capacity_s: float = 120.0,
+    subdir: str = "sim",
 ):
     """Return (recorder, record_every): record one frame every `record_every` physics steps.
 
     ``extra_features``: extra float32 per-frame features, {name: [component names]} (see SimLeRobotRecorder).
     ``buffer_capacity_s``: longest episode the frame buffers hold (they are allocated at that size).
+    ``subdir``: folder under the schema's root, unless --dataset_root is given.
     """
     if not args.record:
         return None, 0
@@ -125,7 +127,7 @@ def make_sim_recorder(
     record_every = round(physics_hz / fps)
     if record_every < 1 or abs(record_every * fps - physics_hz) > 1e-6:
         raise ValueError(f"{schema.path}: fps={fps} must divide the physics rate ({physics_hz:g} Hz)")
-    dataset_root = resolve_dataset_root(cfg, args.dataset_root, subdir="sim")
+    dataset_root = resolve_dataset_root(cfg, args.dataset_root, subdir=subdir)
     cameras = {name: {"height": spec["height"], "width": spec["width"]} for name, spec in schema.images.items()}
     recorder = SimLeRobotRecorder(
         task_name=args.task_description,

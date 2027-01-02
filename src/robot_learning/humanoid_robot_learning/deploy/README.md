@@ -20,29 +20,27 @@ scripted demo, played back blind.
 
 ```bash
 export PYTHONPATH=src/simulation/mujoco_scenes:$PYTHONPATH   # and scipy, for `expert`
-python3 -m humanoid_robot_learning.deploy.rehearse --out /tmp/rehearsal3 --scene peg_insert --seed 6 --policy expert --gravity-ff \
+python3 -m humanoid_robot_learning.deploy.rehearse --out /tmp/rehearsal3 --scene peg_insert --seed 0 --policy expert --gravity-ff \
     --max-s 17 --max-speed 120 --box 0
 ```
 
-Scripted demos through `joint_command`, v2's left arm, one run each. Each solves its task in plain sim:
+Scripted demos through `joint_command`, v2's left arm, one run per layout. Each solves its layout in plain sim:
 
-| Gains | Scene, seed | Result |
+| Gains | Scene (seed) | Result |
 |---|---|---|
-| Shipped | peg_insert 6 | Runaway fault within a second |
-| Shipped | drawer_stow 5 | Runaway fault within a second |
-| `--gravity-ff` | peg_insert 6 | **Solved** |
-| `--gravity-ff` | drawer_stow 5 | Runaway fault after 8 s |
+| Shipped | peg_insert (1), zip_tie (1), drawer_stow (3) | Runaway fault in all three |
+| `--gravity-ff` | drawer_stow (1), duplo (0), peg_insert (0), zip_tie (1) | **Solved** |
+| `--gravity-ff` | peg_insert (1) | No fault, peg missed the hole: the demo is played back blind |
+| `--gravity-ff` | duplo (1), peg_insert (5, 6), zip_tie (3) | Fault: runaway, or tracking error over 6 deg |
 
-- **Seeds are picked:** the demos were written for the old sliding gripper. On v2's turning jaws they solve few layouts even in plain sim (peg_insert
-  1 of 44, drawer_stow 2 of 7). The jaws are parallel only when closed, so they hold the 4 cm peg by an edge.
 - `joint_command`'s gravity model is still the old arm's. In sim it is at most 0.6 N.m off v2's estimated masses.
 - Calibrate the gripper's `lower_limit` a little below 0. At exactly 0, an open gripper reading -0.0 deg is outside its limits, and
   `joint_command` leaves it out for the whole run. The runner now refuses to start then.
 - The head RealSense (`ego`) is at an estimated spot on v2's visor (`EGO_POS` in `mujoco_pioneer_v2.py`). Measure the real mount before making
-  training data: a policy learns that exact viewpoint.
+  training data: a policy learns that exact viewpoint. At the estimate, the lightbox's front rail covers about the top 45% of the picture.
 - Cameras need a GPU: on a CPU, rendering slows the simulation below real time and `joint_command` faults.
 
-No trained policy has been rehearsed yet. Demos to train one: `synthetic_teleop.py --robot v2`; plain-sim score: `sim/evaluate.py --robot v2`.
+No trained policy has been rehearsed yet. Demos to train one: `synthetic_teleop.py`; plain-sim score: `sim/evaluate.py`. Both use v2 by default.
 
 The motors, calibration and masses in it are made up, so it tests the software, not the arm.
 

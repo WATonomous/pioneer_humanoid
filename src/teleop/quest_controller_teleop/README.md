@@ -67,11 +67,11 @@ src/teleop/quest_controller_teleop/start_quest.sh --scene bowling --record \
 ```
 
 Both arms, 25 fps of sim time, schema `pioneer_8dof_dataset_schema.yaml` (8 values per arm), cameras ego and both
-wrists at 640x480, into `datasets/pioneer_8dof_bimanual/sim` (later sessions append). The window shows `REC <s>` while
+wrists at 640x480, into `datasets/pioneer_8dof_bimanual/sim_v2` (MuJoCo; `sim` for the old rig, `--robot 8dof`, and Isaac; later sessions append). The window shows `REC <s>` while
 recording. Train on it as in `src/robot_learning/README.md`.
 
 For a single-arm task, `--record_arms left` (or `right`) records only that arm: its 8 values (7 joints + gripper), the
-ego camera and its wrist camera, into `datasets/pioneer_8dof_left_arm/sim`. That is the format sim evaluation
+ego camera and its wrist camera, into `datasets/pioneer_8dof_left_arm/sim_v2`. That is the format sim evaluation
 (`humanoid_robot_learning.sim.evaluate`, left arm) runs. Both arms are still driven; keep the other one still.
 
 Multi-step scenes (those with a `progress` function, e.g. `drawer_stow`) record the current step's instruction as each
@@ -91,6 +91,8 @@ src/teleop/quest_controller_teleop/start_quest.sh --scene drawer_stow --record -
 - **Targets** (`article_control.py`): the arm pose at engagement plus 1.5× the hand's motion, at most 8 cm / 0.6 rad ahead of the arm.
 - **Between packets** (`scene_driver.py`): the 90 Hz headset vs 100 Hz ticks; empty ticks move on along the hand's
   last velocity, so motion never goes stop-go.
+- **Robot:** MuJoCo shows the whole humanoid (`pioneer_v2_humanoid`); `--robot 8dof` is the old rig. The IK's link lengths are still the old
+  rig's: hand motion is relative, so v2's hand only drifts a little from it (1 cm spread over random poses).
 - **IK** (`mink_control.py`): one mink QP per tick, position at the wrist pivot first, gripper orientation second (weight 0.2), a light pull toward home; each joint's URDF limit and speed cap (0.9 rad/s joints 1–4, 3.6 rad/s 5–7) are hard constraints.
 - **Motors** (`mujoco/mujoco_sim.py`, `isaac/isaac_sim.py`): position PD plus velocity and gravity feedforward (the
   motors' MIT mode), so the sim arm doesn't trail its command. MuJoCo shifts the position target to get it; Isaac's

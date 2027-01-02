@@ -239,5 +239,5 @@ arm is calibrated and the #335 leg work continues.
 1. Ask the #440 and #661 authors about current state, and for the real-leg logs and video.
 2. Agree decisions 1–3.
 3. Calibrate the OV3660 wrist camera (A4). Needs the camera, not the arm.
-4. Rest of A1: train a policy on the v2 arm (`synthetic_teleop.py --robot v2`, once its plans suit the new gripper; needs a GPU) and run it in `rehearse.py --scene`.
+4. Rest of A1: train a policy on the v2 arm (`synthetic_teleop.py`, once the camera mounts are measured; needs a GPU) and run it in `rehearse.py --scene`.
 5. Retrain the flat walking policy on #660 (needs a GPU).

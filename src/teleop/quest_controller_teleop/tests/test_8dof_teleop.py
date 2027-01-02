@@ -79,23 +79,41 @@ class Arm8dofTeleopTests(unittest.TestCase):
         import mujoco_sim as ms
         from humanoid_mujoco_scenes import make_model
         from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
-        model = make_model("bimanual_sorting")
-        errors = {}
-        for feedforward in (False, True):
-            data = mujoco.MjData(model)
-            set_home(model, data)
-            mujoco.mj_forward(model, data)
-            ids = ms.arm_ids(model, "right")
-            q0, worst = data.qpos[ids.qpos].copy(), 0.
-            for k in range(100):   # 1 s: the shoulder sweeps at 0.5 rad/s
-                command = q0 + np.array([.5, 0, 0, 0, 0, 0, 0]) * k * .01
-                velocity = np.array([.5, 0, 0, 0, 0, 0, 0])
-                data.ctrl[ids.arm_acts] = ms.arm_ctrl(model, data, ids, command, velocity) if feedforward else command
-                mujoco.mj_step(model, data, nstep=round(.01 / model.opt.timestep))
-                worst = max(worst, np.abs(data.qpos[ids.qpos] - command).max()) if k > 50 else worst
-            errors[feedforward] = worst
-        self.assertGreater(errors[False], .03)     # plain PD trails ~kv/kp x speed
-        self.assertLess(errors[True], .01)
+        for robot, lag in (("v2", .01), ("8dof", .03)):   # rad: about kv/kp x speed plus sag; v2's drives are damped less
+            with self.subTest(robot=robot):
+                model = make_model("bimanual_sorting", robot=robot, visuals=False)
+                errors = {}
+                for feedforward in (False, True):
+                    data = mujoco.MjData(model)
+                    set_home(model, data)
+                    mujoco.mj_forward(model, data)
+                    ids = ms.arm_ids(model, "right")
+                    q0, worst = data.qpos[ids.qpos].copy(), 0.
+                    for k in range(100):   # 1 s: the shoulder sweeps at 0.5 rad/s
+                        command = q0 + np.array([.5, 0, 0, 0, 0, 0, 0]) * k * .01
+                        velocity = np.array([.5, 0, 0, 0, 0, 0, 0])
+                        data.ctrl[ids.arm_acts] = ms.arm_ctrl(model, data, ids, command, velocity) if feedforward else command
+                        mujoco.mj_step(model, data, nstep=round(.01 / model.opt.timestep))
+                        worst = max(worst, np.abs(data.qpos[ids.qpos] - command).max()) if k > 50 else worst
+                    errors[feedforward] = worst
+                self.assertGreater(errors[False], lag)
+                self.assertLess(errors[True], .005)
+
+    def test_driver_and_gripper_fit_either_robot(self):
+        sys.path[:0] = [str(HERE/"mujoco"), str(HERE.parents[2]/"src/simulation/mujoco_scenes")]
+        import mujoco_sim as ms
+        from unittest import mock
+        from humanoid_mujoco_scenes import make_model
+        for robot, closed, elbow in (("v2", math.radians(22.5), 122.2), ("8dof", .041, 130.)):
+            with self.subTest(robot=robot), mock.patch.object(sys, "argv", ["mujoco_sim.py", "--robot", robot, "--controller-frame", "camera"]):
+                args, _ = ms.parse_args()
+                model = make_model("bare", cameras={"ego": (48, 64)}, robot=robot, visuals=False)
+                data = mujoco.MjData(model)
+                mujoco.mj_forward(model, data)
+                np.testing.assert_allclose(ms.arm_ids(model, "left").grip_closed, [closed], atol=1e-4)
+                driver = ms.make_driver(args, model, data)
+                for solver in driver.solvers.values():
+                    np.testing.assert_allclose(np.degrees(solver.limits[3]), (10., elbow), atol=.1)
 
 
 if __name__ == "__main__":

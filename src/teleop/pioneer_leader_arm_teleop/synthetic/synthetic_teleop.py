@@ -3,8 +3,8 @@
     python synthetic/synthetic_teleop.py --scene drawer_stow --record --num_episodes 10
     python synthetic/synthetic_teleop.py --scene peg_insert --num_episodes 3 --preview peg.mp4   # look first, no dataset
 
-The robot is pioneer_bimanual_arm_8dof's left arm, or the whole humanoid's with ``--robot v2`` (7 joints + gripper, the 8-servo leader's mapping,
-pioneer_8dof_dataset_schema.yaml). Its grasp pitch and IK null-space pull (the 7th joint kept off the limits) are per
+The robot is the whole humanoid's left arm, or the old pioneer_bimanual_arm_8dof's with ``--robot 8dof`` (7 joints + gripper, the
+8-servo leader's mapping, pioneer_8dof_dataset_schema.yaml). Its grasp pitch and IK null-space pull (the 7th joint kept off the limits) are per
 task (synthetic_tasks.Task). SYNTH_GRASP_PITCH_DEG / SYNTH_LIMIT_AVOID_GAIN override them for tuning runs.
 
 Same pipeline as ``pioneer_leader_arm_teleop.py --target mujoco --record``: the operator's leader angles
@@ -42,6 +42,10 @@ from servo_leader import LAYOUT, parse_signs  # noqa: E402
 
 # The operator's hand (the left arm's last link) and its fingers, on each robot (humanoid_mujoco_scenes.make_model).
 HANDS = {"8dof": ("left_link7", ("left_finger_a", "left_finger_b")), "v2": ("l_gripper", ("l_jaw_b", "l_jaw_a"))}
+# The plans' claw amounts (0 open .. 1 closed) are the 8dof gripper's. v2's jaws turn and are narrower towards the palm, so the same
+# amount leaves less room around an object: 0.4 lets a 4 cm peg go on the 8dof and still holds it on v2. Matched by gap: the 8dof's at
+# the tool point to v2's 20 mm nearer the palm, where a 4 cm object's near edge is.
+CLAW = {"8dof": ((0.0, 1.0), (0.0, 1.0)), "v2": ((0.0, 0.25, 0.5, 0.9, 1.0), (0.0, 0.0, 0.37, 0.95, 1.0))}
 GRASP_PITCH_DEG = 20.0   # with no task plan (the bare scene of --self-test); a task sets its own
 
 
@@ -49,7 +53,7 @@ class TeleopSim:
     """mujoco_sim.py's control/record loop, driven by leader angles instead of the serial leader."""
 
     def __init__(self, scene: str, seed: int, cameras: dict[str, tuple[int, int]] | None = None, filter_alpha: float = 0.35,
-                 robot: str = "8dof"):
+                 robot: str = "v2"):
         """``cameras``: {name: (height, width)} to render with ``render_at`` (the recording's render workers)."""
         import mujoco
         import numpy as np
@@ -173,7 +177,7 @@ class _Recording:
             block = block and len(self.pending) > 32
 
 
-def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, on_frame=None, pace: float = 1.0, robot: str = "8dof"):
+def run_episode(scene: str, seed: int, frame_sink=None, record_every: int = 0, on_frame=None, pace: float = 1.0, robot: str = "v2"):
     """Play one synthetic take; returns (success, sim seconds, notes, the operator's style as a dict)."""
     import dataclasses
 
@@ -211,7 +215,8 @@ def make_operator(sim: TeleopSim, rng, style=None):
     avoid = float(os.environ.get("SYNTH_LIMIT_AVOID_GAIN", avoid))
     hand, fingers = HANDS[sim.robot]
     return HumanOperator(sim.model, lambda: sim.data, sim.tick, sim.joints, sim.home, sim.control_dt, rng, style=style,
-                         fingers=fingers, hand=hand, grasp_pitch=math.radians(pitch), limit_avoid=avoid)
+                         fingers=fingers, hand=hand, grasp_pitch=math.radians(pitch), limit_avoid=avoid,
+                         claw=CLAW[sim.robot])
 
 
 # egl is Linux-only; macOS renders headless through cgl.
@@ -255,7 +260,8 @@ def self_test(robot: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Synthetic human-like leader-arm teleop demos (MuJoCo, headless).")
     parser.add_argument("--scene", default=None, help="scene with a plan in synthetic_tasks.py")
-    parser.add_argument("--robot", choices=sorted(HANDS), default="8dof", help="v2: the whole humanoid, with the new gripper")
+    parser.add_argument("--robot", choices=sorted(HANDS), default="v2",
+                        help="v2: the whole humanoid, with the new gripper; 8dof: the old arm rig")
     parser.add_argument("--seed", type=int, default=0, help="first episode seed (episodes use seed, seed+1, ...)")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     parser.add_argument("--max_tries", type=int, default=0, help="seeds to try at most (default: 3 x num_episodes)")

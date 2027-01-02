@@ -70,6 +70,7 @@ def main() -> None:
     parser.add_argument("--png", default="preview.png")
     parser.add_argument("--settle", type=float, default=1.0, help="seconds simulated before the frame")
     parser.add_argument("--interactive", action="store_true", help="Open the MuJoCo viewer (macOS: run with mjpython)")
+    parser.add_argument("--robot", choices=["v2", "8dof"], default="v2", help="v2: the whole humanoid; 8dof: the old arm rig")
     args = parser.parse_args()
     if args.scene not in list_scenes():
         raise SystemExit(f"unknown --scene {args.scene!r}; available: {list_scenes()}")
@@ -79,7 +80,7 @@ def main() -> None:
     CAMERA_NAMES = tuple(CAMERAS)
 
     cameras = {name: (480, 640) for name in CAMERA_NAMES} if args.interactive else None
-    model = make_model(args.scene, cameras=cameras)
+    model = make_model(args.scene, cameras=cameras, robot=args.robot)
     data = mujoco.MjData(model)
     if args.interactive:
         _reset_scene(args.scene, model, data)

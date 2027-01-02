@@ -88,7 +88,7 @@ def write_overlay(folder: Path, side: str, seed: int = 0, gripper: bool = False,
             block.update(mit_max_track_err=FF_TRACK_ERR_DEG, gravity_ff_scale=1.0, gravity_ff_max_torque=float(block["mit_max_torque"] - stall))
     if gripper:
         calibration[side]["gripper"]["open_close"].update(direction=-1, zero_offset=12.0, lower_limit=-2.0,
-                                                         upper_limit=GRIPPER_TRAVEL_DEG, limit_range=True)
+                                                          upper_limit=GRIPPER_TRAVEL_DEG, limit_range=True)
         actuators["safety"][side]["gripper"] = {"open_close": dict(GRIPPER_BLOCK)}
     (config / "arm_calibration.yaml").write_text(yaml.safe_dump(calibration))
     (config / "arm_actuators.yaml").write_text(yaml.safe_dump(actuators))

@@ -1,8 +1,14 @@
 # humanoid_mujoco_scenes
 
-Plain-MuJoCo scenes for the Pioneer arm — CPU only, no Isaac. One folder per scene, auto-discovered.
-The arm comes from `pioneer_humanoid.mujoco_bimanual_arm_8dof` (the URDF plus the same joint limits and gains as
-the Isaac config).
+Plain-MuJoCo scenes for the Pioneer robot — CPU only, no Isaac. One folder per scene, auto-discovered.
+
+| `--robot` / `make_model(robot=)` | Robot |
+|---|---|
+| `v2` (default) | The whole humanoid (`assets/pioneer_v2_humanoid`, `pioneer_humanoid.mujoco_pioneer_v2`), legs and waist rigid, with the new turning gripper. Its shoulders are 15 cm higher, so the table stands on a riser and every task keeps its place relative to the arms |
+| `8dof` | The old arm rig with the sliding gripper (`pioneer_humanoid.mujoco_bimanual_arm_8dof`), same limits and gains as the Isaac config. For datasets and policies made before v2; Isaac still uses it |
+
+Joint names and arm angles are the same on both; the gripper joint is in radians on v2, metres on the old rig. `make_model(..., visuals=False)`
+skips v2's detailed meshes (1 GB).
 
 ```bash
 pip install mujoco pillow
@@ -77,7 +83,7 @@ def build(spec: mujoco.MjSpec) -> None:
 
 | name | notes |
 |------|-------|
-| `bare` | Empty lightbox workcell + arm. |
+| `bare` | Empty lightbox workcell + robot. Jaw sizes in this table are the old gripper's. |
 | `rubiks_markers` | A Rubik's cube and two whiteboard markers (orange, red) on the floor boards, all free bodies. |
 | `bimanual_sorting` | Sort four 4 cm blocks (two red, two blue) into matching trays on opposite sides of the table. Blocks start outside the trays, on the side opposite their destination. Every reset shifts and rotates the blocks. Success: all four blocks fully inside their matching trays, released from the robot and settled for 0.3 s. Blocks may rest on the tray floor or be stacked on another placed block of the same colour. |
 | `color_sort` | Right arm. Long horizon, 3 steps in order: put the red, blue and yellow pins (5 x 5 x 13 cm, 150 g) on their matching flat 10 cm pads, which sit in a row at the back of the right arm's gripper-down reach (x 0.48). Every reset scatters the pins, lying on their sides, in a strip in front of the pads. A pin counts once its centre is over its pad, resting on the table (lying or standing), still and released; steps latch in order. Checks: `on_pad(model, data, color)`, `all_sorted(model, data)`. |
@@ -95,10 +101,13 @@ def build(spec: mujoco.MjSpec) -> None:
 - The arm base is at the world origin, not Isaac's x = 0.15 m: the workcell is shifted to match, so positions are
   relative to the arm in both.
 
-- Finger collisions are boxes fitted to each finger mesh (MuJoCo's convex hulls are rounded and let a held object slip).
+- **v2:** the jaws collide with their real meshes, and a few no-slip solver iterations keep a held object from creeping out: the jaws are parallel
+  only when closed, so they hold by an edge.
+- **Old rig:** finger collisions are boxes fitted to each finger mesh (MuJoCo's convex hulls are rounded and let a held object slip).
 - Contact settings for grasping (`_register.py`): 1 ms step, elliptic friction cones with `impratio` 10, and
   stiffer contacts (`solref` 0.004 s, `solimp` 0.95–0.99) on every geom a scene leaves at MuJoCo's defaults.
   Arm joints carry 0.01 kg m² armature (`arm_8dof_params.ARM_ARMATURE`). Without these a grasped object
   spins and slides out of the jaws and sinks millimetres into them.
 - Arm self-collisions are off, as in Isaac.
-- Robot cameras (`make_model(name, cameras={...})`) use the same mounts and lenses as Isaac (`pioneer_humanoid/arm_8dof_params.py`).
+- Robot cameras (`make_model(name, cameras={...})`) use the same lenses as Isaac (`pioneer_humanoid/arm_8dof_params.py`), and on the old rig the
+  same mounts. v2's mounts are estimates, and the lightbox's front rail covers about the top 45% of its `ego` image.

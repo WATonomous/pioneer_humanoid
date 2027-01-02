@@ -28,7 +28,7 @@ ACTION_DIM = 8  # the left arm's action: 7 joint targets + the gripper command
 
 
 class SceneEnv:
-    def __init__(self, scene: str, cameras: dict[str, tuple[int, int]], robot: str = "8dof"):
+    def __init__(self, scene: str, cameras: dict[str, tuple[int, int]], robot: str = "v2"):
         from humanoid_mujoco_scenes import make_model, scene_progress, scene_reset, scene_step, scene_success
         from pioneer_humanoid.arm_8dof_params import LEFT_ARM_JOINTS, LEFT_GRIPPER_JOINTS
         from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
@@ -203,7 +203,8 @@ def main() -> None:
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--scene", required=True)
-    p.add_argument("--robot", choices=["8dof", "v2"], default="8dof", help="must be the one the policy was trained on")
+    p.add_argument("--robot", choices=["v2", "8dof"], default="v2",
+                   help="must be the one the policy was trained on (8dof: the old arm rig, all data before v2)")
     p.add_argument("--policy", required=True, help="pretrained_model directory of a LeRobot checkpoint")
     p.add_argument("--episodes", type=int, default=40)
     p.add_argument("--seed", type=int, default=1000, help="layout seed of the first episode")
@@ -223,6 +224,7 @@ def main() -> None:
     if action_dim != ACTION_DIM:
         p.error(f"the policy outputs {action_dim} actions; the 8dof left arm takes {ACTION_DIM} (7 joints + gripper)")
     env = SceneEnv(args.scene, cameras, args.robot)
+    print(f"[EVAL] robot {args.robot}; a policy trained on the other one needs --robot", flush=True)
     task = args.task or training_task(args.policy)
     if task is None and env.progress is None:
         p.error("pass --task: the scene has no step instructions and the training dataset's task was not found")

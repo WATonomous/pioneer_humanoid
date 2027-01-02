@@ -102,6 +102,7 @@ python -m humanoid_robot_learning.train --dataset.repo_id=humanoid/<dataset> --d
 Success rate of any checkpoint on a MuJoCo scene that defines `success` (or multi-step `progress`), left arm, as recorded by the leader-arm teleop. It prints a 95% interval: 40 episodes tell 35% from 65% (about ±15 points); comparing 60% with 70% needs about 400. Use layout seeds the training demos did not (`--seed`; the synthetic demos start at 0).
 
 ```bash
+# Runs on the whole humanoid (v2). A policy trained on the old arm rig's data needs --robot 8dof.
 python -m humanoid_robot_learning.sim.evaluate --scene peg_insert --policy <run>/checkpoints/last/pretrained_model \
   --episodes 40 --seed 1000 --video_dir eval_videos
 ```
