@@ -172,8 +172,13 @@ Run the **real** runner and the **real** `joint_command` against a simulated rob
 `MotorFeedback`, using the gains from the actuator configs. Nothing in the chain knows it isn't the real robot.
 
 For the arm this is `rehearse.py`, on the whole humanoid (`assets/pioneer_v2_humanoid`, [#676](https://github.com/WATonomous/pioneer_humanoid/pull/676)). That model's
-arms have another zero and four flipped signs, converted by `pioneer_humanoid.pioneer_v2_arms`. So far it has only run a small test motion: a trained
-policy still needs a rehearsal with cameras and its task's scene.
+arms have another zero and four flipped signs, converted by `pioneer_humanoid.pioneer_v2_arms`. With
+`--scene` it runs the arm rig in a task scene, with cameras and a gripper.
+
+First answer, from scripted demos played back blind: **at the shipped gains task-speed motion faults within a second; with gravity
+feed-forward (ideal masses) two of four peg layouts were solved**, and drawer_stow and duplo still faulted
+([results](../src/robot_learning/humanoid_robot_learning/deploy/README.md#rehearse-without-the-robot)). So feed-forward comes before a
+live task policy. A trained policy, which can correct itself, still has to be rehearsed: there is no 8-DoF checkpoint yet.
 
 This catches order, unit and timing mistakes (not a wrong calibration sign: simulated motors share the calibration), and answers the biggest open question cheaply: **does the policy still
 work with the real gains, speed limits and lag?** If it fails here, fix that before any bench time.
@@ -234,5 +239,5 @@ arm is calibrated and the #335 leg work continues.
 1. Ask the #440 and #661 authors about current state, and for the real-leg logs and video.
 2. Agree decisions 1–3.
 3. Calibrate the OV3660 wrist camera (A4). Needs the camera, not the arm.
-4. Rest of A1: a trained policy, with cameras, in the rehearsal.
+4. Rest of A1: train a policy on the 8-DoF arm (synthetic demos will do; needs a GPU) and run it in `rehearse.py --scene`.
 5. Retrain the flat walking policy on #660 (needs a GPU).

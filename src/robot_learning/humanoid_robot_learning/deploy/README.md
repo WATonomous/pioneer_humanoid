@@ -14,6 +14,28 @@ python3 -m humanoid_robot_learning.deploy.rehearse --out /tmp/rehearsal         
 python3 -m humanoid_robot_learning.deploy.rehearse --out /tmp/rehearsal2 --scenario drop-motor   # also: ctrl-c, sudden-release
 ```
 
+With `--scene` it uses the arm rig in a task scene instead, with its cameras and an invented gripper config. `--policy` takes a checkpoint, or
+`expert`: the scene's scripted demo, played back blind.
+
+```bash
+export PYTHONPATH=src/simulation/mujoco_scenes:$PYTHONPATH   # and scipy, for `expert`
+python3 -m humanoid_robot_learning.deploy.rehearse --out /tmp/rehearsal3 --scene peg_insert --seed 5 --policy expert --gravity-ff \
+    --max-s 16 --max-speed 120 --box 0
+```
+
+Scripted demos through `joint_command`, left arm, one run each. Every one solves its task in plain sim:
+
+| Gains | Scene, seed | Result |
+|---|---|---|
+| Shipped | peg_insert 0 | Runaway fault 0.9 s into the motion |
+| `--gravity-ff` | peg_insert 5, 8 | **Solved** |
+| `--gravity-ff` | peg_insert 0 | No fault; picks the peg up, misses the hole |
+| `--gravity-ff` | peg_insert 0, 1 at 0.4x speed | No fault, not solved |
+| `--gravity-ff` | drawer_stow 1000 | Runaway fault after 6 s |
+| `--gravity-ff` | duplo 0 | Tracking fault (over the 6° it allows) |
+
+`--gravity-ff` is the best case: the simulated arm weighs exactly what `joint_command`'s model says. No trained policy has been rehearsed yet.
+
 The motors, calibration and masses in it are made up, so it tests the software, not the arm.
 
 ## On the arm

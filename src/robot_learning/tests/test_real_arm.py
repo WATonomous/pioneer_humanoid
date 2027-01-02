@@ -8,7 +8,7 @@ import yaml
 
 from humanoid_robot_learning.deploy import real_arm
 from humanoid_robot_learning.deploy.arm_state import GRIPPER, MIT_CONTROL, N_ARM, ArmState
-from humanoid_robot_learning.deploy.real_arm import RealArmRunner, WavePolicy, lens_failures, sim_focal_px
+from humanoid_robot_learning.deploy.real_arm import RealArmRunner, ReplayPolicy, WavePolicy, lens_failures, sim_focal_px
 from humanoid_robot_learning.deploy.rehearse import POSE_PATHS, write_overlay
 from humanoid_robot_learning.recording.arm_pose_io import arm_pose_to_vector_deg, vector_to_arm_pose
 from joint_config import cmd_to_motor_deg, find_actuators, find_calibration
@@ -209,6 +209,32 @@ def test_lens():
     want = sim_focal_px("wrist_left", 640)
     assert lens_failures("wrist_left", want, 640) == [] and lens_failures("wrist_left", None, 640)
     assert "48 deg" in lens_failures("wrist_left", 723.0, 640)[0]
+
+
+def test_replay_policy(tmp_path):
+    actions = np.arange(16.0).reshape(2, 8)
+    np.savez(tmp_path / "a.npz", actions=actions, cameras=np.array(["ego"]), sizes=np.array([[4, 6]]))
+    policy = ReplayPolicy(tmp_path / "a.npz")
+    obs = {"observation.images.ego": np.zeros((4, 6, 3), np.uint8)}
+    assert policy.cameras == {"ego": (4, 6)} and [policy(obs)[0] for _ in range(3)] == [0.0, 8.0, 8.0]
+    policy.reset()
+    assert policy(obs)[0] == 0.0
+    with pytest.raises(ValueError, match="camera ego"):
+        policy({"observation.images.ego": np.zeros((6, 4, 3), np.uint8)})
+
+
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_scene_overlay_meets_joint_commands_startup_rules(tmp_path, side):
+    """kp x tracking fault + feed-forward <= the torque cap, and the gripper's fault covers its travel (joint_command_core.cpp)."""
+    calibration, actuators = (yaml.safe_load(p.read_text()) for p in write_overlay(tmp_path / "o", side, gripper=True, gravity_ff=True))
+    safety = actuators["safety"][side]
+    for group, joint in POSE_PATHS:
+        j = safety[group][joint]
+        assert j["gravity_ff_max_torque"] > 0
+        assert j["mit_kp"] * math.radians(j["mit_max_track_err"]) + j["gravity_ff_max_torque"] <= j["mit_max_torque"]
+    gripper, limits = safety["gripper"]["open_close"], calibration[side]["gripper"]["open_close"]
+    assert gripper["mit_max_track_err"] >= limits["upper_limit"] - limits["lower_limit"]
+    assert gripper["mit_kp"] * math.radians(gripper["mit_max_track_err"]) <= gripper["mit_max_torque"]
 
 
 def test_dry_run_creates_no_publisher():

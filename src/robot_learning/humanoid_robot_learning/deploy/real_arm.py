@@ -350,6 +350,27 @@ class WavePolicy:
         return action
 
 
+class ReplayPolicy:
+    """Recorded actions played back in order, whatever the arm does (the last one is kept). An .npz with `actions` (T, 8) and
+    optionally `cameras` (names) and `sizes` (height, width): images it requires but doesn't look at, to rehearse the cameras."""
+
+    def __init__(self, path: str | Path) -> None:
+        with np.load(path) as f:
+            self.actions = f["actions"]
+            self.cameras = {str(n): (int(h), int(w)) for n, (h, w) in zip(f["cameras"], f["sizes"])} if "cameras" in f else {}
+        self.reset()
+
+    def reset(self) -> None:
+        self.step = 0
+
+    def __call__(self, obs: dict[str, np.ndarray]) -> np.ndarray:
+        for name, size in self.cameras.items():
+            if obs[f"observation.images.{name}"].shape != (*size, 3):
+                raise ValueError(f"camera {name}: got {obs[f'observation.images.{name}'].shape}, expected {size}")
+        action, self.step = self.actions[min(self.step, len(self.actions) - 1)], self.step + 1
+        return action
+
+
 def load_checkpoint(path: str, device: str, task: str | None) -> tuple[PolicyFn, dict[str, tuple[int, int]], Callable[[], None]]:
     """-> (policy_fn, {camera: (height, width)} it reads, reset) for a LeRobot checkpoint, run as sim/evaluate.py runs it."""
     import torch
@@ -385,7 +406,8 @@ def camera_topics(schema: dict[str, Any], sizes: dict[str, tuple[int, int]]) -> 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Run a policy on one real 8dof arm through joint_command: a dry run unless --live.")
-    p.add_argument("--policy", required=True, help="pretrained_model directory of a LeRobot checkpoint, or `wave` (a small test motion)")
+    p.add_argument("--policy", required=True,
+                   help="pretrained_model directory of a LeRobot checkpoint, `wave` (a small test motion) or `replay:<file.npz>`")
     p.add_argument("--live", action="store_true", help="publish to joint_command, after the preflight passes and you type `live`")
     p.add_argument("--side", choices=["left", "right"], default="left")
     p.add_argument("--home", action="store_true", help="first ramp the active joints to the home pose (where the demos start)")
@@ -419,6 +441,9 @@ def main(argv: list[str] | None = None) -> None:
     if args.policy == "wave":
         policy_fn = WavePolicy(fps)
         sizes, reset = {}, policy_fn.reset
+    elif args.policy.startswith("replay:"):
+        policy_fn = ReplayPolicy(args.policy.removeprefix("replay:"))
+        sizes, reset = policy_fn.cameras, policy_fn.reset
     else:
         policy_fn, sizes, reset = load_checkpoint(args.policy, args.device, args.task)
     cameras = camera_topics(schema, sizes)
