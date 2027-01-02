@@ -10,6 +10,9 @@ The policy's sampling noise is seeded from the same seed (``SeededNoise``): reru
 so two runs of the same layouts (another checkpoint, inference setting or runtime) can be compared episode by episode.
 
 Robot: pioneer_bimanual_arm_8dof's left arm (7 joints + gripper, pioneer_8dof_dataset_schema.yaml).
+
+RECAP (recap/README.md): ``--record DIR`` saves the rollouts as a LeRobot dataset with the RECAP features;
+``--advantage`` appends the advantage tag to the prompt (the recorded task stays plain).
 """
 from __future__ import annotations
 
@@ -202,6 +205,8 @@ def main() -> None:
     except ImportError:
         from lerobot.utils.control_utils import predict_action
 
+    from humanoid_robot_learning.recap.rollouts import ADVANTAGES, RolloutRecorder, advantage_prompt
+
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--scene", required=True)
     p.add_argument("--policy", required=True, help="pretrained_model directory of a LeRobot checkpoint")
@@ -212,6 +217,10 @@ def main() -> None:
     p.add_argument("--task", default=None, help="task text (default: the scene's step instruction, else the training dataset's task)")
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--video_dir", default=None, help="write an mp4 per episode (cameras side by side)")
+    p.add_argument("--record", default=None, metavar="DIR", help="RECAP: also save every rollout to this LeRobot dataset (appends)")
+    p.add_argument("--round", type=int, default=0, help="RECAP iteration, stored with --record's episodes")
+    p.add_argument("--advantage", choices=tuple(ADVANTAGES), default="none",
+                   help="append ' Advantage: positive|negative' to the prompt (advantage-conditioned policies)")
     args = p.parse_args()
 
     control_steps = round(1 / (args.fps * CONTROL_DT))
@@ -223,6 +232,7 @@ def main() -> None:
     if action_dim != ACTION_DIM:
         p.error(f"the policy outputs {action_dim} actions; the 8dof left arm takes {ACTION_DIM} (7 joints + gripper)")
     env = SceneEnv(args.scene, cameras)
+    recorder = RolloutRecorder(args.record, args.fps, args.max_s, args.scene, cameras) if args.record else None
     task = args.task or training_task(args.policy)
     if task is None and env.progress is None:
         p.error("pass --task: the scene has no step instructions and the training dataset's task was not found")
@@ -240,20 +250,28 @@ def main() -> None:
             obs = env.observe()
             if args.video_dir:
                 frames.append(np.concatenate([obs[f"observation.images.{c}"] for c in cameras], axis=1))
-            action = predict_action(obs, policy, torch.device(args.device), pre, post, use_amp=False, task=env.instruction() or task)
-            env.step(action.reshape(-1).cpu().numpy(), control_steps)
+            instruction = env.instruction() or task
+            action = predict_action(obs, policy, torch.device(args.device), pre, post, use_amp=False,
+                                    task=advantage_prompt(instruction, args.advantage)).reshape(-1).cpu().numpy()
+            if recorder is not None:
+                recorder.add(env, obs, action, instruction)
+            env.step(action, control_steps)
             held = held + 1 / args.fps if env.success(env.model, env.data) else 0.0
             if held >= HOLD_S:
                 ok = True
                 break
         successes += ok
         print(f"[EVAL] seed {seed}: {'success' if ok else 'fail'} at {env.data.time:.1f} s ({successes}/{i + 1})", flush=True)
+        if recorder is not None:
+            recorder.finish(ok, args.round)
         if args.video_dir:
             import imageio
 
             Path(args.video_dir).mkdir(parents=True, exist_ok=True)
             imageio.mimwrite(Path(args.video_dir) / f"{args.scene}_seed{seed}_{'success' if ok else 'fail'}.mp4", frames, fps=args.fps)
     env.close()
+    if recorder is not None:
+        recorder.close()
     lo, hi = wilson(successes, args.episodes)
     print(f"[EVAL] {args.scene}: success {successes}/{args.episodes} = {successes / args.episodes:.0%} (95% CI {lo:.0%}-{hi:.0%})")
 
