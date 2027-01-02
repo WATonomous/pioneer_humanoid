@@ -23,6 +23,10 @@ HAND = {"left": "l_gripper", "right": "r_gripper"}
 # The jaw on the robot's left first, as left_finger_a is.
 FINGERS = {"left": ("l_jaw_b", "l_jaw_a"), "right": ("r_jaw_a", "r_jaw_b")}
 
+# Head RealSense D455 (`ego`): ESTIMATE, not measured and not in the CAD. Middle of the visor, 4 mm in front of the glass, 1.67 m above
+# the soles; m from the neck_pitch axis, x forward. Lens and 50 deg down tilt: arm_8dof_params.CAMERAS["ego"]. Replace with the real mount.
+EGO_POS = (0.105, 0.0, 0.045)
+
 # v2 faces -y with its left along +x; the scenes' robot faces +x.
 _FACE_X = (math.sqrt(0.5), 0.0, 0.0, math.sqrt(0.5))
 _R = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
@@ -72,8 +76,8 @@ def _to_command_frame(spec: mujoco.MjSpec, side: str) -> None:
 def arm_spec(cameras: dict[str, tuple[int, int]] | None = None, visuals: bool = True, base_pos=(0.0, 0.0, 0.0)) -> mujoco.MjSpec:
     """MjSpec of the humanoid, its shoulders where the 8dof rig would have them with its base_link at ``base_pos``.
 
-    ``cameras``: {name: (height, width)}, wrist_left / wrist_right only. ASSUMED where the old gripper has it (arm_8dof_params.CAMERAS):
-    v2's gripper has its own bracket, whose camera pose isn't known yet. No `ego`: the old pose is inside v2's chest.
+    ``cameras``: {name: (height, width)} from arm_8dof_params.CAMERAS, all poses ESTIMATED. `ego` is on the head (EGO_POS); the wrist ones
+    are where the old gripper has them, though v2's has its own bracket.
     ``visuals=False``: collision shapes only.
     """
     robot = humanoid_spec()
@@ -117,13 +121,11 @@ def arm_spec(cameras: dict[str, tuple[int, int]] | None = None, visuals: bool = 
         robot.delete(thing)
     for name, (height, width) in (cameras or {}).items():
         cam = CAMERAS[name]
-        side = name.removeprefix("wrist_")
-        if side not in HAND:
-            raise ValueError(f"camera {name!r} has no place on pioneer_v2_humanoid yet: measure it on the robot or its CAD")
+        body, pos = ("head", EGO_POS) if name == "ego" else (HAND[name.removeprefix("wrist_")], cam.pos)
         quat = np.zeros(4)
         mujoco.mju_mulQuat(quat, np.array([_FACE_X[0], 0.0, 0.0, -_FACE_X[3]]), np.array(cam.rot))
-        robot.body(HAND[side]).add_camera(name=name, pos=_R.T @ np.array(cam.pos), quat=quat, fovy=vertical_fov_deg(name, height, width),
-                                          resolution=[width, height])
+        robot.body(body).add_camera(name=name, pos=_R.T @ np.array(pos), quat=quat, fovy=vertical_fov_deg(name, height, width),
+                                    resolution=[width, height])
 
     # Turn to +x and place: the bodies and the (fixed) pelvis's geoms that sit directly in the world.
     origin = np.array(base_pos) + [RIG_SHOULDER[0], 0.0, -GROUND_BELOW_BASE]

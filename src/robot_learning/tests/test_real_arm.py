@@ -249,6 +249,20 @@ def test_v2_scene_robot_is_the_v2_model():
             assert np.allclose(d.body(original.body(b).name).xpos, want, atol=1e-9)
 
 
+def test_v2_head_camera_looks_down_at_the_table():
+    mujoco = pytest.importorskip("mujoco")
+    from pioneer_humanoid import mujoco_pioneer_v2 as rig
+    model = rig.arm_spec({"ego": (480, 640)}, visuals=False).compile()
+    data = mujoco.MjData(model)
+    mujoco.mj_forward(model, data)
+    camera = data.cam("ego")
+    looking = -camera.xmat.reshape(3, 3)[:, 2]
+    assert model.body(model.cam("ego").bodyid[0]).name == "head"
+    assert np.allclose(looking, [math.cos(math.radians(50)), 0.0, -math.sin(math.radians(50))], atol=0.01)
+    hit = np.array([-1], dtype=np.int32)
+    assert mujoco.mj_ray(model, data, camera.xpos, looking, None, 1, -1, hit) < 0  # nothing of the robot in front of the lens
+
+
 def test_replay_policy(tmp_path):
     actions = np.arange(16.0).reshape(2, 8)
     np.savez(tmp_path / "a.npz", actions=actions, cameras=np.array(["ego"]), sizes=np.array([[4, 6]]))

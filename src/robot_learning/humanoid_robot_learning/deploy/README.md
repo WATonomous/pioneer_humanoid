@@ -38,7 +38,8 @@ Scripted demos through `joint_command`, v2's left arm, one run each. Each solves
 - `joint_command`'s gravity model is still the old arm's. In sim it is at most 0.6 N.m off v2's estimated masses.
 - Calibrate the gripper's `lower_limit` a little below 0. At exactly 0, an open gripper reading -0.0 deg is outside its limits, and
   `joint_command` leaves it out for the whole run. The runner now refuses to start then.
-- v2 has no head camera position yet, so policies that need `ego` can't be rehearsed on it.
+- The head RealSense (`ego`) is at an estimated spot on v2's visor (`EGO_POS` in `mujoco_pioneer_v2.py`). Measure the real mount before making
+  training data: a policy learns that exact viewpoint.
 - Cameras need a GPU: on a CPU, rendering slows the simulation below real time and `joint_command` faults.
 
 No trained policy has been rehearsed yet. Demos to train one: `synthetic_teleop.py --robot v2`; plain-sim score: `sim/evaluate.py --robot v2`.
