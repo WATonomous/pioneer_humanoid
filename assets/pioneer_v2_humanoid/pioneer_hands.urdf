@@ -44,7 +44,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/base_link_hull.stl" />
+        <mesh filename="meshes/base_link_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -88,7 +153,102 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/torso_hull.stl" />
+        <mesh filename="meshes/torso_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_13.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_14.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_15.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_16.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_17.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_18.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_19.stl" />
       </geometry>
     </collision>
   </link>
@@ -116,7 +276,12 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/neck_link_hull.stl" />
+        <mesh filename="meshes/neck_link_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/neck_link_hull_01.stl" />
       </geometry>
     </collision>
   </link>
@@ -160,7 +325,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/head_hull.stl" />
+        <mesh filename="meshes/head_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -196,7 +426,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/l_arm_link1_hull.stl" />
+        <mesh filename="meshes/l_arm_link1_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -224,7 +519,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/l_arm_link2_hull.stl" />
+        <mesh filename="meshes/l_arm_link2_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -260,7 +620,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/l_arm_link3_hull.stl" />
+        <mesh filename="meshes/l_arm_link3_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -280,7 +705,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/l_arm_link4_hull.stl" />
+        <mesh filename="meshes/l_arm_link4_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link4_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -300,7 +790,17 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/l_forearm_hull.stl" />
+        <mesh filename="meshes/l_forearm_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_forearm_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_forearm_hull_02.stl" />
       </geometry>
     </collision>
   </link>
@@ -1082,7 +1582,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/l_hip_pitch_link_hull.stl" />
+        <mesh filename="meshes/l_hip_pitch_link_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -1110,7 +1675,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/l_hip_roll_link_hull.stl" />
+        <mesh filename="meshes/l_hip_roll_link_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -1146,7 +1776,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/l_thigh_hull.stl" />
+        <mesh filename="meshes/l_thigh_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -1182,7 +1877,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/l_shank_foot_hull.stl" />
+        <mesh filename="meshes/l_shank_foot_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -1210,7 +1970,17 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/l_ankle_cross_hull.stl" />
+        <mesh filename="meshes/l_ankle_cross_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_ankle_cross_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_ankle_cross_hull_02.stl" />
       </geometry>
     </collision>
   </link>
@@ -1246,7 +2016,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/l_foot_hull.stl" />
+        <mesh filename="meshes/l_foot_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -1282,7 +2117,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/r_arm_link1_hull.stl" />
+        <mesh filename="meshes/r_arm_link1_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -1310,7 +2210,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/r_arm_link2_hull.stl" />
+        <mesh filename="meshes/r_arm_link2_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -1338,7 +2303,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/r_arm_link3_hull.stl" />
+        <mesh filename="meshes/r_arm_link3_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -1358,7 +2388,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/r_arm_link4_hull.stl" />
+        <mesh filename="meshes/r_arm_link4_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link4_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -1378,7 +2473,17 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/r_forearm_hull.stl" />
+        <mesh filename="meshes/r_forearm_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_forearm_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_forearm_hull_02.stl" />
       </geometry>
     </collision>
   </link>
@@ -2160,7 +3265,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/r_hip_pitch_link_hull.stl" />
+        <mesh filename="meshes/r_hip_pitch_link_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -2188,7 +3358,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/r_hip_roll_link_hull.stl" />
+        <mesh filename="meshes/r_hip_roll_link_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -2224,7 +3459,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/r_thigh_hull.stl" />
+        <mesh filename="meshes/r_thigh_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -2260,7 +3560,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/r_shank_foot_hull.stl" />
+        <mesh filename="meshes/r_shank_foot_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_13.stl" />
       </geometry>
     </collision>
   </link>
@@ -2288,7 +3653,42 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/r_ankle_cross_hull.stl" />
+        <mesh filename="meshes/r_ankle_cross_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_07.stl" />
       </geometry>
     </collision>
   </link>
@@ -2324,7 +3724,72 @@
     </visual>
     <collision>
       <geometry>
-        <mesh filename="meshes/r_foot_hull.stl" />
+        <mesh filename="meshes/r_foot_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_13.stl" />
       </geometry>
     </collision>
   </link>
