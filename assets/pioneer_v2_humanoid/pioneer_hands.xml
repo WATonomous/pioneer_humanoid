@@ -20,10 +20,10 @@
     <material name="c21" specular="0.35" shininess="0.4" rgba="0.769 0.78 0.8 1"/>
     <material name="c18" specular="0.35" shininess="0.4" rgba="0.227 0.239 0.267 1"/>
     <material name="floor" reflectance="0.05" rgba="0.5 0.51 0.53 1"/>
-    <mesh name="base_link_black" content_type="model/stl" file="meshes/base_link_black.stl"/>
-    <mesh name="base_link_dark" content_type="model/stl" file="meshes/base_link_dark.stl"/>
+    <mesh name="base_link_black" content_type="model/obj" file="meshes/base_link_black.obj"/>
+    <mesh name="base_link_dark" content_type="model/obj" file="meshes/base_link_dark.obj"/>
     <mesh name="base_link_metal" content_type="model/stl" file="meshes/base_link_metal.stl"/>
-    <mesh name="base_link_pearl" content_type="model/stl" file="meshes/base_link_pearl.stl"/>
+    <mesh name="base_link_pearl" content_type="model/obj" file="meshes/base_link_pearl.obj"/>
     <mesh name="base_link_hull_00" content_type="model/stl" file="meshes/base_link_hull_00.stl"/>
     <mesh name="base_link_hull_01" content_type="model/stl" file="meshes/base_link_hull_01.stl"/>
     <mesh name="base_link_hull_02" content_type="model/stl" file="meshes/base_link_hull_02.stl"/>
@@ -38,10 +38,10 @@
     <mesh name="base_link_hull_11" content_type="model/stl" file="meshes/base_link_hull_11.stl"/>
     <mesh name="base_link_hull_12" content_type="model/stl" file="meshes/base_link_hull_12.stl"/>
     <mesh name="base_link_hull_13" content_type="model/stl" file="meshes/base_link_hull_13.stl"/>
-    <mesh name="torso_black" content_type="model/stl" file="meshes/torso_black.stl"/>
-    <mesh name="torso_dark" content_type="model/stl" file="meshes/torso_dark.stl"/>
+    <mesh name="torso_black" content_type="model/obj" file="meshes/torso_black.obj"/>
+    <mesh name="torso_dark" content_type="model/obj" file="meshes/torso_dark.obj"/>
     <mesh name="torso_metal" content_type="model/stl" file="meshes/torso_metal.stl"/>
-    <mesh name="torso_pearl" content_type="model/stl" file="meshes/torso_pearl.stl"/>
+    <mesh name="torso_pearl" content_type="model/obj" file="meshes/torso_pearl.obj"/>
     <mesh name="torso_hull_00" content_type="model/stl" file="meshes/torso_hull_00.stl"/>
     <mesh name="torso_hull_01" content_type="model/stl" file="meshes/torso_hull_01.stl"/>
     <mesh name="torso_hull_02" content_type="model/stl" file="meshes/torso_hull_02.stl"/>
@@ -62,14 +62,14 @@
     <mesh name="torso_hull_17" content_type="model/stl" file="meshes/torso_hull_17.stl"/>
     <mesh name="torso_hull_18" content_type="model/stl" file="meshes/torso_hull_18.stl"/>
     <mesh name="torso_hull_19" content_type="model/stl" file="meshes/torso_hull_19.stl"/>
-    <mesh name="neck_link_black" content_type="model/stl" file="meshes/neck_link_black.stl"/>
+    <mesh name="neck_link_black" content_type="model/obj" file="meshes/neck_link_black.obj"/>
     <mesh name="neck_link_metal" content_type="model/stl" file="meshes/neck_link_metal.stl"/>
     <mesh name="neck_link_hull_00" content_type="model/stl" file="meshes/neck_link_hull_00.stl"/>
     <mesh name="neck_link_hull_01" content_type="model/stl" file="meshes/neck_link_hull_01.stl"/>
-    <mesh name="head_black" content_type="model/stl" file="meshes/head_black.stl"/>
-    <mesh name="head_glass" content_type="model/stl" file="meshes/head_glass.stl"/>
+    <mesh name="head_black" content_type="model/obj" file="meshes/head_black.obj"/>
+    <mesh name="head_glass" content_type="model/obj" file="meshes/head_glass.obj"/>
     <mesh name="head_metal" content_type="model/stl" file="meshes/head_metal.stl"/>
-    <mesh name="head_pearl" content_type="model/stl" file="meshes/head_pearl.stl"/>
+    <mesh name="head_pearl" content_type="model/obj" file="meshes/head_pearl.obj"/>
     <mesh name="head_hull_00" content_type="model/stl" file="meshes/head_hull_00.stl"/>
     <mesh name="head_hull_01" content_type="model/stl" file="meshes/head_hull_01.stl"/>
     <mesh name="head_hull_02" content_type="model/stl" file="meshes/head_hull_02.stl"/>
@@ -84,8 +84,8 @@
     <mesh name="head_hull_11" content_type="model/stl" file="meshes/head_hull_11.stl"/>
     <mesh name="head_hull_12" content_type="model/stl" file="meshes/head_hull_12.stl"/>
     <mesh name="head_hull_13" content_type="model/stl" file="meshes/head_hull_13.stl"/>
-    <mesh name="l_arm_link1_black" content_type="model/stl" file="meshes/l_arm_link1_black.stl"/>
-    <mesh name="l_arm_link1_dark" content_type="model/stl" file="meshes/l_arm_link1_dark.stl"/>
+    <mesh name="l_arm_link1_black" content_type="model/obj" file="meshes/l_arm_link1_black.obj"/>
+    <mesh name="l_arm_link1_dark" content_type="model/obj" file="meshes/l_arm_link1_dark.obj"/>
     <mesh name="l_arm_link1_metal" content_type="model/stl" file="meshes/l_arm_link1_metal.stl"/>
     <mesh name="l_arm_link1_hull_00" content_type="model/stl" file="meshes/l_arm_link1_hull_00.stl"/>
     <mesh name="l_arm_link1_hull_01" content_type="model/stl" file="meshes/l_arm_link1_hull_01.stl"/>
@@ -101,7 +101,7 @@
     <mesh name="l_arm_link1_hull_11" content_type="model/stl" file="meshes/l_arm_link1_hull_11.stl"/>
     <mesh name="l_arm_link1_hull_12" content_type="model/stl" file="meshes/l_arm_link1_hull_12.stl"/>
     <mesh name="l_arm_link1_hull_13" content_type="model/stl" file="meshes/l_arm_link1_hull_13.stl"/>
-    <mesh name="l_arm_link2_black" content_type="model/stl" file="meshes/l_arm_link2_black.stl"/>
+    <mesh name="l_arm_link2_black" content_type="model/obj" file="meshes/l_arm_link2_black.obj"/>
     <mesh name="l_arm_link2_metal" content_type="model/stl" file="meshes/l_arm_link2_metal.stl"/>
     <mesh name="l_arm_link2_hull_00" content_type="model/stl" file="meshes/l_arm_link2_hull_00.stl"/>
     <mesh name="l_arm_link2_hull_01" content_type="model/stl" file="meshes/l_arm_link2_hull_01.stl"/>
@@ -117,9 +117,9 @@
     <mesh name="l_arm_link2_hull_11" content_type="model/stl" file="meshes/l_arm_link2_hull_11.stl"/>
     <mesh name="l_arm_link2_hull_12" content_type="model/stl" file="meshes/l_arm_link2_hull_12.stl"/>
     <mesh name="l_arm_link2_hull_13" content_type="model/stl" file="meshes/l_arm_link2_hull_13.stl"/>
-    <mesh name="l_arm_link3_black" content_type="model/stl" file="meshes/l_arm_link3_black.stl"/>
+    <mesh name="l_arm_link3_black" content_type="model/obj" file="meshes/l_arm_link3_black.obj"/>
     <mesh name="l_arm_link3_metal" content_type="model/stl" file="meshes/l_arm_link3_metal.stl"/>
-    <mesh name="l_arm_link3_pearl" content_type="model/stl" file="meshes/l_arm_link3_pearl.stl"/>
+    <mesh name="l_arm_link3_pearl" content_type="model/obj" file="meshes/l_arm_link3_pearl.obj"/>
     <mesh name="l_arm_link3_hull_00" content_type="model/stl" file="meshes/l_arm_link3_hull_00.stl"/>
     <mesh name="l_arm_link3_hull_01" content_type="model/stl" file="meshes/l_arm_link3_hull_01.stl"/>
     <mesh name="l_arm_link3_hull_02" content_type="model/stl" file="meshes/l_arm_link3_hull_02.stl"/>
@@ -134,7 +134,7 @@
     <mesh name="l_arm_link3_hull_11" content_type="model/stl" file="meshes/l_arm_link3_hull_11.stl"/>
     <mesh name="l_arm_link3_hull_12" content_type="model/stl" file="meshes/l_arm_link3_hull_12.stl"/>
     <mesh name="l_arm_link3_hull_13" content_type="model/stl" file="meshes/l_arm_link3_hull_13.stl"/>
-    <mesh name="l_arm_link4_black" content_type="model/stl" file="meshes/l_arm_link4_black.stl"/>
+    <mesh name="l_arm_link4_black" content_type="model/obj" file="meshes/l_arm_link4_black.obj"/>
     <mesh name="l_arm_link4_hull_00" content_type="model/stl" file="meshes/l_arm_link4_hull_00.stl"/>
     <mesh name="l_arm_link4_hull_01" content_type="model/stl" file="meshes/l_arm_link4_hull_01.stl"/>
     <mesh name="l_arm_link4_hull_02" content_type="model/stl" file="meshes/l_arm_link4_hull_02.stl"/>
@@ -149,7 +149,7 @@
     <mesh name="l_arm_link4_hull_11" content_type="model/stl" file="meshes/l_arm_link4_hull_11.stl"/>
     <mesh name="l_arm_link4_hull_12" content_type="model/stl" file="meshes/l_arm_link4_hull_12.stl"/>
     <mesh name="l_arm_link4_hull_13" content_type="model/stl" file="meshes/l_arm_link4_hull_13.stl"/>
-    <mesh name="l_forearm_black" content_type="model/stl" file="meshes/l_forearm_black.stl"/>
+    <mesh name="l_forearm_black" content_type="model/obj" file="meshes/l_forearm_black.obj"/>
     <mesh name="l_forearm_hull_00" content_type="model/stl" file="meshes/l_forearm_hull_00.stl"/>
     <mesh name="l_forearm_hull_01" content_type="model/stl" file="meshes/l_forearm_hull_01.stl"/>
     <mesh name="l_forearm_hull_02" content_type="model/stl" file="meshes/l_forearm_hull_02.stl"/>
@@ -205,7 +205,7 @@
     <mesh name="l_hand_TP_1" content_type="model/stl" file="meshes/l_hand_TP_1.stl" scale="0.001 0.001 0.001"/>
     <mesh name="l_hand_TD_0" content_type="model/stl" file="meshes/l_hand_TD_0.stl" scale="0.001 0.001 0.001"/>
     <mesh name="l_hand_TD_1" content_type="model/stl" file="meshes/l_hand_TD_1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="l_hip_pitch_link_black" content_type="model/stl" file="meshes/l_hip_pitch_link_black.stl"/>
+    <mesh name="l_hip_pitch_link_black" content_type="model/obj" file="meshes/l_hip_pitch_link_black.obj"/>
     <mesh name="l_hip_pitch_link_metal" content_type="model/stl" file="meshes/l_hip_pitch_link_metal.stl"/>
     <mesh name="l_hip_pitch_link_hull_00" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_00.stl"/>
     <mesh name="l_hip_pitch_link_hull_01" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_01.stl"/>
@@ -221,7 +221,7 @@
     <mesh name="l_hip_pitch_link_hull_11" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_11.stl"/>
     <mesh name="l_hip_pitch_link_hull_12" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_12.stl"/>
     <mesh name="l_hip_pitch_link_hull_13" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_13.stl"/>
-    <mesh name="l_hip_roll_link_black" content_type="model/stl" file="meshes/l_hip_roll_link_black.stl"/>
+    <mesh name="l_hip_roll_link_black" content_type="model/obj" file="meshes/l_hip_roll_link_black.obj"/>
     <mesh name="l_hip_roll_link_metal" content_type="model/stl" file="meshes/l_hip_roll_link_metal.stl"/>
     <mesh name="l_hip_roll_link_hull_00" content_type="model/stl" file="meshes/l_hip_roll_link_hull_00.stl"/>
     <mesh name="l_hip_roll_link_hull_01" content_type="model/stl" file="meshes/l_hip_roll_link_hull_01.stl"/>
@@ -237,9 +237,9 @@
     <mesh name="l_hip_roll_link_hull_11" content_type="model/stl" file="meshes/l_hip_roll_link_hull_11.stl"/>
     <mesh name="l_hip_roll_link_hull_12" content_type="model/stl" file="meshes/l_hip_roll_link_hull_12.stl"/>
     <mesh name="l_hip_roll_link_hull_13" content_type="model/stl" file="meshes/l_hip_roll_link_hull_13.stl"/>
-    <mesh name="l_thigh_black" content_type="model/stl" file="meshes/l_thigh_black.stl"/>
+    <mesh name="l_thigh_black" content_type="model/obj" file="meshes/l_thigh_black.obj"/>
     <mesh name="l_thigh_metal" content_type="model/stl" file="meshes/l_thigh_metal.stl"/>
-    <mesh name="l_thigh_pearl" content_type="model/stl" file="meshes/l_thigh_pearl.stl"/>
+    <mesh name="l_thigh_pearl" content_type="model/obj" file="meshes/l_thigh_pearl.obj"/>
     <mesh name="l_thigh_hull_00" content_type="model/stl" file="meshes/l_thigh_hull_00.stl"/>
     <mesh name="l_thigh_hull_01" content_type="model/stl" file="meshes/l_thigh_hull_01.stl"/>
     <mesh name="l_thigh_hull_02" content_type="model/stl" file="meshes/l_thigh_hull_02.stl"/>
@@ -254,9 +254,9 @@
     <mesh name="l_thigh_hull_11" content_type="model/stl" file="meshes/l_thigh_hull_11.stl"/>
     <mesh name="l_thigh_hull_12" content_type="model/stl" file="meshes/l_thigh_hull_12.stl"/>
     <mesh name="l_thigh_hull_13" content_type="model/stl" file="meshes/l_thigh_hull_13.stl"/>
-    <mesh name="l_shank_foot_black" content_type="model/stl" file="meshes/l_shank_foot_black.stl"/>
+    <mesh name="l_shank_foot_black" content_type="model/obj" file="meshes/l_shank_foot_black.obj"/>
     <mesh name="l_shank_foot_metal" content_type="model/stl" file="meshes/l_shank_foot_metal.stl"/>
-    <mesh name="l_shank_foot_pearl" content_type="model/stl" file="meshes/l_shank_foot_pearl.stl"/>
+    <mesh name="l_shank_foot_pearl" content_type="model/obj" file="meshes/l_shank_foot_pearl.obj"/>
     <mesh name="l_shank_foot_hull_00" content_type="model/stl" file="meshes/l_shank_foot_hull_00.stl"/>
     <mesh name="l_shank_foot_hull_01" content_type="model/stl" file="meshes/l_shank_foot_hull_01.stl"/>
     <mesh name="l_shank_foot_hull_02" content_type="model/stl" file="meshes/l_shank_foot_hull_02.stl"/>
@@ -271,14 +271,14 @@
     <mesh name="l_shank_foot_hull_11" content_type="model/stl" file="meshes/l_shank_foot_hull_11.stl"/>
     <mesh name="l_shank_foot_hull_12" content_type="model/stl" file="meshes/l_shank_foot_hull_12.stl"/>
     <mesh name="l_shank_foot_hull_13" content_type="model/stl" file="meshes/l_shank_foot_hull_13.stl"/>
-    <mesh name="l_ankle_cross_black" content_type="model/stl" file="meshes/l_ankle_cross_black.stl"/>
+    <mesh name="l_ankle_cross_black" content_type="model/obj" file="meshes/l_ankle_cross_black.obj"/>
     <mesh name="l_ankle_cross_metal" content_type="model/stl" file="meshes/l_ankle_cross_metal.stl"/>
     <mesh name="l_ankle_cross_hull_00" content_type="model/stl" file="meshes/l_ankle_cross_hull_00.stl"/>
     <mesh name="l_ankle_cross_hull_01" content_type="model/stl" file="meshes/l_ankle_cross_hull_01.stl"/>
     <mesh name="l_ankle_cross_hull_02" content_type="model/stl" file="meshes/l_ankle_cross_hull_02.stl"/>
-    <mesh name="l_foot_black" content_type="model/stl" file="meshes/l_foot_black.stl"/>
+    <mesh name="l_foot_black" content_type="model/obj" file="meshes/l_foot_black.obj"/>
     <mesh name="l_foot_metal" content_type="model/stl" file="meshes/l_foot_metal.stl"/>
-    <mesh name="l_foot_pearl" content_type="model/stl" file="meshes/l_foot_pearl.stl"/>
+    <mesh name="l_foot_pearl" content_type="model/obj" file="meshes/l_foot_pearl.obj"/>
     <mesh name="l_foot_hull_00" content_type="model/stl" file="meshes/l_foot_hull_00.stl"/>
     <mesh name="l_foot_hull_01" content_type="model/stl" file="meshes/l_foot_hull_01.stl"/>
     <mesh name="l_foot_hull_02" content_type="model/stl" file="meshes/l_foot_hull_02.stl"/>
@@ -293,8 +293,8 @@
     <mesh name="l_foot_hull_11" content_type="model/stl" file="meshes/l_foot_hull_11.stl"/>
     <mesh name="l_foot_hull_12" content_type="model/stl" file="meshes/l_foot_hull_12.stl"/>
     <mesh name="l_foot_hull_13" content_type="model/stl" file="meshes/l_foot_hull_13.stl"/>
-    <mesh name="r_arm_link1_black" content_type="model/stl" file="meshes/r_arm_link1_black.stl"/>
-    <mesh name="r_arm_link1_dark" content_type="model/stl" file="meshes/r_arm_link1_dark.stl"/>
+    <mesh name="r_arm_link1_black" content_type="model/obj" file="meshes/r_arm_link1_black.obj"/>
+    <mesh name="r_arm_link1_dark" content_type="model/obj" file="meshes/r_arm_link1_dark.obj"/>
     <mesh name="r_arm_link1_metal" content_type="model/stl" file="meshes/r_arm_link1_metal.stl"/>
     <mesh name="r_arm_link1_hull_00" content_type="model/stl" file="meshes/r_arm_link1_hull_00.stl"/>
     <mesh name="r_arm_link1_hull_01" content_type="model/stl" file="meshes/r_arm_link1_hull_01.stl"/>
@@ -310,7 +310,7 @@
     <mesh name="r_arm_link1_hull_11" content_type="model/stl" file="meshes/r_arm_link1_hull_11.stl"/>
     <mesh name="r_arm_link1_hull_12" content_type="model/stl" file="meshes/r_arm_link1_hull_12.stl"/>
     <mesh name="r_arm_link1_hull_13" content_type="model/stl" file="meshes/r_arm_link1_hull_13.stl"/>
-    <mesh name="r_arm_link2_black" content_type="model/stl" file="meshes/r_arm_link2_black.stl"/>
+    <mesh name="r_arm_link2_black" content_type="model/obj" file="meshes/r_arm_link2_black.obj"/>
     <mesh name="r_arm_link2_metal" content_type="model/stl" file="meshes/r_arm_link2_metal.stl"/>
     <mesh name="r_arm_link2_hull_00" content_type="model/stl" file="meshes/r_arm_link2_hull_00.stl"/>
     <mesh name="r_arm_link2_hull_01" content_type="model/stl" file="meshes/r_arm_link2_hull_01.stl"/>
@@ -326,7 +326,7 @@
     <mesh name="r_arm_link2_hull_11" content_type="model/stl" file="meshes/r_arm_link2_hull_11.stl"/>
     <mesh name="r_arm_link2_hull_12" content_type="model/stl" file="meshes/r_arm_link2_hull_12.stl"/>
     <mesh name="r_arm_link2_hull_13" content_type="model/stl" file="meshes/r_arm_link2_hull_13.stl"/>
-    <mesh name="r_arm_link3_black" content_type="model/stl" file="meshes/r_arm_link3_black.stl"/>
+    <mesh name="r_arm_link3_black" content_type="model/obj" file="meshes/r_arm_link3_black.obj"/>
     <mesh name="r_arm_link3_metal" content_type="model/stl" file="meshes/r_arm_link3_metal.stl"/>
     <mesh name="r_arm_link3_hull_00" content_type="model/stl" file="meshes/r_arm_link3_hull_00.stl"/>
     <mesh name="r_arm_link3_hull_01" content_type="model/stl" file="meshes/r_arm_link3_hull_01.stl"/>
@@ -342,7 +342,7 @@
     <mesh name="r_arm_link3_hull_11" content_type="model/stl" file="meshes/r_arm_link3_hull_11.stl"/>
     <mesh name="r_arm_link3_hull_12" content_type="model/stl" file="meshes/r_arm_link3_hull_12.stl"/>
     <mesh name="r_arm_link3_hull_13" content_type="model/stl" file="meshes/r_arm_link3_hull_13.stl"/>
-    <mesh name="r_arm_link4_black" content_type="model/stl" file="meshes/r_arm_link4_black.stl"/>
+    <mesh name="r_arm_link4_black" content_type="model/obj" file="meshes/r_arm_link4_black.obj"/>
     <mesh name="r_arm_link4_hull_00" content_type="model/stl" file="meshes/r_arm_link4_hull_00.stl"/>
     <mesh name="r_arm_link4_hull_01" content_type="model/stl" file="meshes/r_arm_link4_hull_01.stl"/>
     <mesh name="r_arm_link4_hull_02" content_type="model/stl" file="meshes/r_arm_link4_hull_02.stl"/>
@@ -357,7 +357,7 @@
     <mesh name="r_arm_link4_hull_11" content_type="model/stl" file="meshes/r_arm_link4_hull_11.stl"/>
     <mesh name="r_arm_link4_hull_12" content_type="model/stl" file="meshes/r_arm_link4_hull_12.stl"/>
     <mesh name="r_arm_link4_hull_13" content_type="model/stl" file="meshes/r_arm_link4_hull_13.stl"/>
-    <mesh name="r_forearm_black" content_type="model/stl" file="meshes/r_forearm_black.stl"/>
+    <mesh name="r_forearm_black" content_type="model/obj" file="meshes/r_forearm_black.obj"/>
     <mesh name="r_forearm_hull_00" content_type="model/stl" file="meshes/r_forearm_hull_00.stl"/>
     <mesh name="r_forearm_hull_01" content_type="model/stl" file="meshes/r_forearm_hull_01.stl"/>
     <mesh name="r_forearm_hull_02" content_type="model/stl" file="meshes/r_forearm_hull_02.stl"/>
@@ -413,7 +413,7 @@
     <mesh name="r_hand_TP_1" content_type="model/stl" file="meshes/r_hand_TP_1.stl" scale="0.001 0.001 0.001"/>
     <mesh name="r_hand_TD_0" content_type="model/stl" file="meshes/r_hand_TD_0.stl" scale="0.001 0.001 0.001"/>
     <mesh name="r_hand_TD_1" content_type="model/stl" file="meshes/r_hand_TD_1.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="r_hip_pitch_link_black" content_type="model/stl" file="meshes/r_hip_pitch_link_black.stl"/>
+    <mesh name="r_hip_pitch_link_black" content_type="model/obj" file="meshes/r_hip_pitch_link_black.obj"/>
     <mesh name="r_hip_pitch_link_metal" content_type="model/stl" file="meshes/r_hip_pitch_link_metal.stl"/>
     <mesh name="r_hip_pitch_link_hull_00" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_00.stl"/>
     <mesh name="r_hip_pitch_link_hull_01" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_01.stl"/>
@@ -429,7 +429,7 @@
     <mesh name="r_hip_pitch_link_hull_11" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_11.stl"/>
     <mesh name="r_hip_pitch_link_hull_12" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_12.stl"/>
     <mesh name="r_hip_pitch_link_hull_13" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_13.stl"/>
-    <mesh name="r_hip_roll_link_black" content_type="model/stl" file="meshes/r_hip_roll_link_black.stl"/>
+    <mesh name="r_hip_roll_link_black" content_type="model/obj" file="meshes/r_hip_roll_link_black.obj"/>
     <mesh name="r_hip_roll_link_metal" content_type="model/stl" file="meshes/r_hip_roll_link_metal.stl"/>
     <mesh name="r_hip_roll_link_hull_00" content_type="model/stl" file="meshes/r_hip_roll_link_hull_00.stl"/>
     <mesh name="r_hip_roll_link_hull_01" content_type="model/stl" file="meshes/r_hip_roll_link_hull_01.stl"/>
@@ -445,9 +445,9 @@
     <mesh name="r_hip_roll_link_hull_11" content_type="model/stl" file="meshes/r_hip_roll_link_hull_11.stl"/>
     <mesh name="r_hip_roll_link_hull_12" content_type="model/stl" file="meshes/r_hip_roll_link_hull_12.stl"/>
     <mesh name="r_hip_roll_link_hull_13" content_type="model/stl" file="meshes/r_hip_roll_link_hull_13.stl"/>
-    <mesh name="r_thigh_black" content_type="model/stl" file="meshes/r_thigh_black.stl"/>
+    <mesh name="r_thigh_black" content_type="model/obj" file="meshes/r_thigh_black.obj"/>
     <mesh name="r_thigh_metal" content_type="model/stl" file="meshes/r_thigh_metal.stl"/>
-    <mesh name="r_thigh_pearl" content_type="model/stl" file="meshes/r_thigh_pearl.stl"/>
+    <mesh name="r_thigh_pearl" content_type="model/obj" file="meshes/r_thigh_pearl.obj"/>
     <mesh name="r_thigh_hull_00" content_type="model/stl" file="meshes/r_thigh_hull_00.stl"/>
     <mesh name="r_thigh_hull_01" content_type="model/stl" file="meshes/r_thigh_hull_01.stl"/>
     <mesh name="r_thigh_hull_02" content_type="model/stl" file="meshes/r_thigh_hull_02.stl"/>
@@ -462,9 +462,9 @@
     <mesh name="r_thigh_hull_11" content_type="model/stl" file="meshes/r_thigh_hull_11.stl"/>
     <mesh name="r_thigh_hull_12" content_type="model/stl" file="meshes/r_thigh_hull_12.stl"/>
     <mesh name="r_thigh_hull_13" content_type="model/stl" file="meshes/r_thigh_hull_13.stl"/>
-    <mesh name="r_shank_foot_black" content_type="model/stl" file="meshes/r_shank_foot_black.stl"/>
+    <mesh name="r_shank_foot_black" content_type="model/obj" file="meshes/r_shank_foot_black.obj"/>
     <mesh name="r_shank_foot_metal" content_type="model/stl" file="meshes/r_shank_foot_metal.stl"/>
-    <mesh name="r_shank_foot_pearl" content_type="model/stl" file="meshes/r_shank_foot_pearl.stl"/>
+    <mesh name="r_shank_foot_pearl" content_type="model/obj" file="meshes/r_shank_foot_pearl.obj"/>
     <mesh name="r_shank_foot_hull_00" content_type="model/stl" file="meshes/r_shank_foot_hull_00.stl"/>
     <mesh name="r_shank_foot_hull_01" content_type="model/stl" file="meshes/r_shank_foot_hull_01.stl"/>
     <mesh name="r_shank_foot_hull_02" content_type="model/stl" file="meshes/r_shank_foot_hull_02.stl"/>
@@ -479,7 +479,7 @@
     <mesh name="r_shank_foot_hull_11" content_type="model/stl" file="meshes/r_shank_foot_hull_11.stl"/>
     <mesh name="r_shank_foot_hull_12" content_type="model/stl" file="meshes/r_shank_foot_hull_12.stl"/>
     <mesh name="r_shank_foot_hull_13" content_type="model/stl" file="meshes/r_shank_foot_hull_13.stl"/>
-    <mesh name="r_ankle_cross_black" content_type="model/stl" file="meshes/r_ankle_cross_black.stl"/>
+    <mesh name="r_ankle_cross_black" content_type="model/obj" file="meshes/r_ankle_cross_black.obj"/>
     <mesh name="r_ankle_cross_metal" content_type="model/stl" file="meshes/r_ankle_cross_metal.stl"/>
     <mesh name="r_ankle_cross_hull_00" content_type="model/stl" file="meshes/r_ankle_cross_hull_00.stl"/>
     <mesh name="r_ankle_cross_hull_01" content_type="model/stl" file="meshes/r_ankle_cross_hull_01.stl"/>
@@ -489,9 +489,9 @@
     <mesh name="r_ankle_cross_hull_05" content_type="model/stl" file="meshes/r_ankle_cross_hull_05.stl"/>
     <mesh name="r_ankle_cross_hull_06" content_type="model/stl" file="meshes/r_ankle_cross_hull_06.stl"/>
     <mesh name="r_ankle_cross_hull_07" content_type="model/stl" file="meshes/r_ankle_cross_hull_07.stl"/>
-    <mesh name="r_foot_black" content_type="model/stl" file="meshes/r_foot_black.stl"/>
+    <mesh name="r_foot_black" content_type="model/obj" file="meshes/r_foot_black.obj"/>
     <mesh name="r_foot_metal" content_type="model/stl" file="meshes/r_foot_metal.stl"/>
-    <mesh name="r_foot_pearl" content_type="model/stl" file="meshes/r_foot_pearl.stl"/>
+    <mesh name="r_foot_pearl" content_type="model/obj" file="meshes/r_foot_pearl.obj"/>
     <mesh name="r_foot_hull_00" content_type="model/stl" file="meshes/r_foot_hull_00.stl"/>
     <mesh name="r_foot_hull_01" content_type="model/stl" file="meshes/r_foot_hull_01.stl"/>
     <mesh name="r_foot_hull_02" content_type="model/stl" file="meshes/r_foot_hull_02.stl"/>

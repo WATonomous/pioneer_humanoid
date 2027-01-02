@@ -25,6 +25,7 @@ Loads; every link within .001 mm of the CAD in the CAD's own pose; masses and in
 - Shoulder inwards: 20 only with the arm 90 forward, 10 when it hangs. Ankle roll: 15 only from 30 up to 5 down, 3 at full toes down. A URDF limit cannot say this.
 - The hand's wrist range is the old model's; no range is specified yet. Elbow and forearm roll of the gripper version were not measured with the gripper on.
 - The ankle's two push rods stay with the shin in the picture: a URDF cannot close that loop. The ankle motors' numbers are at the joint.
+- **Visible meshes:** thinned from the CAD (covers within .4 mm, motor insides coarser). Covers are `.obj` and carry the shading directions of the full surface, so they look smooth; metal parts and the hands are `.stl`.
 - **Collision shapes (redone 2 Jan 2027):** up to 14 convex pieces a link (torso 20), one exact convex hull a jaw. No part sticks out of them by more than .8 mm (jaws .3 mm); they can stand off a few cm in hollows. The first version was simplified too far and cut up to 64 mm into the links. The finger shapes are the old model's, unchanged. The `.xml` leaves out neighbours up to two joints apart; do the same when using the `.urdf`.
 - Meshes not closed in the CAD export (motor housings, torso shell halves): motors use datasheet weight spread over the surface, the torso the exact solid's volume.
 

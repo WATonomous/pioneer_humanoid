@@ -12,7 +12,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/base_link_black.stl" />
+        <mesh filename="meshes/base_link_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -20,7 +20,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/base_link_dark.stl" />
+        <mesh filename="meshes/base_link_dark.obj" />
       </geometry>
       <material name="dark">
         <color rgba="0.100000 0.105000 0.110000 1" />
@@ -36,7 +36,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/base_link_pearl.stl" />
+        <mesh filename="meshes/base_link_pearl.obj" />
       </geometry>
       <material name="pearl">
         <color rgba="0.815000 0.791000 0.716000 1" />
@@ -121,7 +121,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/torso_black.stl" />
+        <mesh filename="meshes/torso_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -129,7 +129,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/torso_dark.stl" />
+        <mesh filename="meshes/torso_dark.obj" />
       </geometry>
       <material name="dark">
         <color rgba="0.100000 0.105000 0.110000 1" />
@@ -145,7 +145,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/torso_pearl.stl" />
+        <mesh filename="meshes/torso_pearl.obj" />
       </geometry>
       <material name="pearl">
         <color rgba="0.815000 0.791000 0.716000 1" />
@@ -260,7 +260,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/neck_link_black.stl" />
+        <mesh filename="meshes/neck_link_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -293,7 +293,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/head_black.stl" />
+        <mesh filename="meshes/head_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -301,7 +301,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/head_glass.stl" />
+        <mesh filename="meshes/head_glass.obj" />
       </geometry>
       <material name="glass">
         <color rgba="0.012000 0.016000 0.020000 1" />
@@ -317,7 +317,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/head_pearl.stl" />
+        <mesh filename="meshes/head_pearl.obj" />
       </geometry>
       <material name="pearl">
         <color rgba="0.815000 0.791000 0.716000 1" />
@@ -402,7 +402,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/l_arm_link1_black.stl" />
+        <mesh filename="meshes/l_arm_link1_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -410,7 +410,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/l_arm_link1_dark.stl" />
+        <mesh filename="meshes/l_arm_link1_dark.obj" />
       </geometry>
       <material name="dark">
         <color rgba="0.100000 0.105000 0.110000 1" />
@@ -503,7 +503,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/l_arm_link2_black.stl" />
+        <mesh filename="meshes/l_arm_link2_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -596,7 +596,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/l_arm_link3_black.stl" />
+        <mesh filename="meshes/l_arm_link3_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -612,7 +612,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/l_arm_link3_pearl.stl" />
+        <mesh filename="meshes/l_arm_link3_pearl.obj" />
       </geometry>
       <material name="pearl">
         <color rgba="0.815000 0.791000 0.716000 1" />
@@ -697,7 +697,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/g_l_arm_link4_black.stl" />
+        <mesh filename="meshes/g_l_arm_link4_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -790,7 +790,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/g_l_forearm_black.stl" />
+        <mesh filename="meshes/g_l_forearm_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -823,7 +823,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/g_l_wrist_black.stl" />
+        <mesh filename="meshes/g_l_wrist_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -856,7 +856,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/g_l_gripper_black.stl" />
+        <mesh filename="meshes/g_l_gripper_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -872,7 +872,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/g_l_gripper_pearl.stl" />
+        <mesh filename="meshes/g_l_gripper_pearl.obj" />
       </geometry>
       <material name="pearl">
         <color rgba="0.815000 0.791000 0.716000 1" />
@@ -957,7 +957,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/g_l_jaw_a_black.stl" />
+        <mesh filename="meshes/g_l_jaw_a_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -977,7 +977,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/g_l_jaw_b_black.stl" />
+        <mesh filename="meshes/g_l_jaw_b_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -997,7 +997,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/l_hip_pitch_link_black.stl" />
+        <mesh filename="meshes/l_hip_pitch_link_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -1090,7 +1090,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/l_hip_roll_link_black.stl" />
+        <mesh filename="meshes/l_hip_roll_link_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -1183,7 +1183,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/l_thigh_black.stl" />
+        <mesh filename="meshes/l_thigh_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -1199,7 +1199,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/l_thigh_pearl.stl" />
+        <mesh filename="meshes/l_thigh_pearl.obj" />
       </geometry>
       <material name="pearl">
         <color rgba="0.815000 0.791000 0.716000 1" />
@@ -1284,7 +1284,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/l_shank_foot_black.stl" />
+        <mesh filename="meshes/l_shank_foot_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -1300,7 +1300,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/l_shank_foot_pearl.stl" />
+        <mesh filename="meshes/l_shank_foot_pearl.obj" />
       </geometry>
       <material name="pearl">
         <color rgba="0.815000 0.791000 0.716000 1" />
@@ -1385,7 +1385,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/l_ankle_cross_black.stl" />
+        <mesh filename="meshes/l_ankle_cross_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -1423,7 +1423,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/l_foot_black.stl" />
+        <mesh filename="meshes/l_foot_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -1439,7 +1439,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/l_foot_pearl.stl" />
+        <mesh filename="meshes/l_foot_pearl.obj" />
       </geometry>
       <material name="pearl">
         <color rgba="0.815000 0.791000 0.716000 1" />
@@ -1524,7 +1524,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/r_arm_link1_black.stl" />
+        <mesh filename="meshes/r_arm_link1_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -1532,7 +1532,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/r_arm_link1_dark.stl" />
+        <mesh filename="meshes/r_arm_link1_dark.obj" />
       </geometry>
       <material name="dark">
         <color rgba="0.100000 0.105000 0.110000 1" />
@@ -1625,7 +1625,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/r_arm_link2_black.stl" />
+        <mesh filename="meshes/r_arm_link2_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -1718,7 +1718,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/r_arm_link3_black.stl" />
+        <mesh filename="meshes/r_arm_link3_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -1811,7 +1811,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/g_r_arm_link4_black.stl" />
+        <mesh filename="meshes/g_r_arm_link4_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -1904,7 +1904,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/g_r_forearm_black.stl" />
+        <mesh filename="meshes/g_r_forearm_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -1937,7 +1937,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/g_r_wrist_black.stl" />
+        <mesh filename="meshes/g_r_wrist_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -1970,7 +1970,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/g_r_gripper_black.stl" />
+        <mesh filename="meshes/g_r_gripper_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -1986,7 +1986,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/g_r_gripper_pearl.stl" />
+        <mesh filename="meshes/g_r_gripper_pearl.obj" />
       </geometry>
       <material name="pearl">
         <color rgba="0.815000 0.791000 0.716000 1" />
@@ -2071,7 +2071,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/g_r_jaw_a_black.stl" />
+        <mesh filename="meshes/g_r_jaw_a_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -2091,7 +2091,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/g_r_jaw_b_black.stl" />
+        <mesh filename="meshes/g_r_jaw_b_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -2111,7 +2111,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/r_hip_pitch_link_black.stl" />
+        <mesh filename="meshes/r_hip_pitch_link_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -2204,7 +2204,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/r_hip_roll_link_black.stl" />
+        <mesh filename="meshes/r_hip_roll_link_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -2297,7 +2297,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/r_thigh_black.stl" />
+        <mesh filename="meshes/r_thigh_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -2313,7 +2313,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/r_thigh_pearl.stl" />
+        <mesh filename="meshes/r_thigh_pearl.obj" />
       </geometry>
       <material name="pearl">
         <color rgba="0.815000 0.791000 0.716000 1" />
@@ -2398,7 +2398,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/r_shank_foot_black.stl" />
+        <mesh filename="meshes/r_shank_foot_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -2414,7 +2414,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/r_shank_foot_pearl.stl" />
+        <mesh filename="meshes/r_shank_foot_pearl.obj" />
       </geometry>
       <material name="pearl">
         <color rgba="0.815000 0.791000 0.716000 1" />
@@ -2499,7 +2499,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/r_ankle_cross_black.stl" />
+        <mesh filename="meshes/r_ankle_cross_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -2562,7 +2562,7 @@
     </inertial>
     <visual>
       <geometry>
-        <mesh filename="meshes/r_foot_black.stl" />
+        <mesh filename="meshes/r_foot_black.obj" />
       </geometry>
       <material name="black">
         <color rgba="0.035000 0.036000 0.040000 1" />
@@ -2578,7 +2578,7 @@
     </visual>
     <visual>
       <geometry>
-        <mesh filename="meshes/r_foot_pearl.stl" />
+        <mesh filename="meshes/r_foot_pearl.obj" />
       </geometry>
       <material name="pearl">
         <color rgba="0.815000 0.791000 0.716000 1" />
