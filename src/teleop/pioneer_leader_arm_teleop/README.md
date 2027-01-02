@@ -139,7 +139,7 @@ Takes that succeed, plain sim, layouts not used for tuning. Failed takes are thr
 | `zip_tie` | 12 of 12 | 12 of 12 |
 | `drawer_stow` | 15 of 16 | 9 of 16 |
 | `duplo` | 15 of 16 | 5 of 16 |
-| `peg_insert` (75 s limit) | 96 of 100 | 100 of 100 |
+| `peg_insert` (75 s limit) | 88 of 100 (the palm starts 3-5 mm into the peg and can knock it over) | 100 of 100 |
 | `matcha` | **0 of 6** | **0 of 6** |
 
 `matcha` gives up at the first pour on both: the arm can't tip a held tool far enough there within its joint limits. It needs a new plan.

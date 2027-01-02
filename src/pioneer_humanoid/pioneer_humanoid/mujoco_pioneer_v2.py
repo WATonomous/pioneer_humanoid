@@ -46,8 +46,8 @@ def _drop_visuals(spec: mujoco.MjSpec) -> None:
 
 
 def _true_jaws(spec: mujoco.MjSpec) -> None:
-    """Collide with the jaws' own meshes (MuJoCo takes their convex hulls). The asset's simplified g_*_jaw_b_hull.stl is up to
-    11 mm off at the grip surface, and everything held turns crooked."""
+    """Collide with the jaws' own meshes (MuJoCo takes their convex hulls). The asset's first jaw hulls were up
+    to 11 mm off at the grip surface, and everything held turned crooked; its current ones match to about 0.1 mm."""
     for name in (f"{s}_jaw_{j}" for s in "lr" for j in "ab"):
         geoms = spec.body(name).geoms
         real = next(g for g in geoms if not (g.contype or g.conaffinity))

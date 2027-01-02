@@ -22,141 +22,493 @@
     <mesh name="base_link_dark" content_type="model/stl" file="meshes/base_link_dark.stl"/>
     <mesh name="base_link_metal" content_type="model/stl" file="meshes/base_link_metal.stl"/>
     <mesh name="base_link_pearl" content_type="model/stl" file="meshes/base_link_pearl.stl"/>
-    <mesh name="base_link_hull" content_type="model/stl" file="meshes/base_link_hull.stl"/>
+    <mesh name="base_link_hull_00" content_type="model/stl" file="meshes/base_link_hull_00.stl"/>
+    <mesh name="base_link_hull_01" content_type="model/stl" file="meshes/base_link_hull_01.stl"/>
+    <mesh name="base_link_hull_02" content_type="model/stl" file="meshes/base_link_hull_02.stl"/>
+    <mesh name="base_link_hull_03" content_type="model/stl" file="meshes/base_link_hull_03.stl"/>
+    <mesh name="base_link_hull_04" content_type="model/stl" file="meshes/base_link_hull_04.stl"/>
+    <mesh name="base_link_hull_05" content_type="model/stl" file="meshes/base_link_hull_05.stl"/>
+    <mesh name="base_link_hull_06" content_type="model/stl" file="meshes/base_link_hull_06.stl"/>
+    <mesh name="base_link_hull_07" content_type="model/stl" file="meshes/base_link_hull_07.stl"/>
+    <mesh name="base_link_hull_08" content_type="model/stl" file="meshes/base_link_hull_08.stl"/>
+    <mesh name="base_link_hull_09" content_type="model/stl" file="meshes/base_link_hull_09.stl"/>
+    <mesh name="base_link_hull_10" content_type="model/stl" file="meshes/base_link_hull_10.stl"/>
+    <mesh name="base_link_hull_11" content_type="model/stl" file="meshes/base_link_hull_11.stl"/>
+    <mesh name="base_link_hull_12" content_type="model/stl" file="meshes/base_link_hull_12.stl"/>
+    <mesh name="base_link_hull_13" content_type="model/stl" file="meshes/base_link_hull_13.stl"/>
     <mesh name="torso_black" content_type="model/stl" file="meshes/torso_black.stl"/>
     <mesh name="torso_dark" content_type="model/stl" file="meshes/torso_dark.stl"/>
     <mesh name="torso_metal" content_type="model/stl" file="meshes/torso_metal.stl"/>
     <mesh name="torso_pearl" content_type="model/stl" file="meshes/torso_pearl.stl"/>
-    <mesh name="torso_hull" content_type="model/stl" file="meshes/torso_hull.stl"/>
+    <mesh name="torso_hull_00" content_type="model/stl" file="meshes/torso_hull_00.stl"/>
+    <mesh name="torso_hull_01" content_type="model/stl" file="meshes/torso_hull_01.stl"/>
+    <mesh name="torso_hull_02" content_type="model/stl" file="meshes/torso_hull_02.stl"/>
+    <mesh name="torso_hull_03" content_type="model/stl" file="meshes/torso_hull_03.stl"/>
+    <mesh name="torso_hull_04" content_type="model/stl" file="meshes/torso_hull_04.stl"/>
+    <mesh name="torso_hull_05" content_type="model/stl" file="meshes/torso_hull_05.stl"/>
+    <mesh name="torso_hull_06" content_type="model/stl" file="meshes/torso_hull_06.stl"/>
+    <mesh name="torso_hull_07" content_type="model/stl" file="meshes/torso_hull_07.stl"/>
+    <mesh name="torso_hull_08" content_type="model/stl" file="meshes/torso_hull_08.stl"/>
+    <mesh name="torso_hull_09" content_type="model/stl" file="meshes/torso_hull_09.stl"/>
+    <mesh name="torso_hull_10" content_type="model/stl" file="meshes/torso_hull_10.stl"/>
+    <mesh name="torso_hull_11" content_type="model/stl" file="meshes/torso_hull_11.stl"/>
+    <mesh name="torso_hull_12" content_type="model/stl" file="meshes/torso_hull_12.stl"/>
+    <mesh name="torso_hull_13" content_type="model/stl" file="meshes/torso_hull_13.stl"/>
+    <mesh name="torso_hull_14" content_type="model/stl" file="meshes/torso_hull_14.stl"/>
+    <mesh name="torso_hull_15" content_type="model/stl" file="meshes/torso_hull_15.stl"/>
+    <mesh name="torso_hull_16" content_type="model/stl" file="meshes/torso_hull_16.stl"/>
+    <mesh name="torso_hull_17" content_type="model/stl" file="meshes/torso_hull_17.stl"/>
+    <mesh name="torso_hull_18" content_type="model/stl" file="meshes/torso_hull_18.stl"/>
+    <mesh name="torso_hull_19" content_type="model/stl" file="meshes/torso_hull_19.stl"/>
     <mesh name="neck_link_black" content_type="model/stl" file="meshes/neck_link_black.stl"/>
     <mesh name="neck_link_metal" content_type="model/stl" file="meshes/neck_link_metal.stl"/>
-    <mesh name="neck_link_hull" content_type="model/stl" file="meshes/neck_link_hull.stl"/>
+    <mesh name="neck_link_hull_00" content_type="model/stl" file="meshes/neck_link_hull_00.stl"/>
+    <mesh name="neck_link_hull_01" content_type="model/stl" file="meshes/neck_link_hull_01.stl"/>
     <mesh name="head_black" content_type="model/stl" file="meshes/head_black.stl"/>
     <mesh name="head_glass" content_type="model/stl" file="meshes/head_glass.stl"/>
     <mesh name="head_metal" content_type="model/stl" file="meshes/head_metal.stl"/>
     <mesh name="head_pearl" content_type="model/stl" file="meshes/head_pearl.stl"/>
-    <mesh name="head_hull" content_type="model/stl" file="meshes/head_hull.stl"/>
+    <mesh name="head_hull_00" content_type="model/stl" file="meshes/head_hull_00.stl"/>
+    <mesh name="head_hull_01" content_type="model/stl" file="meshes/head_hull_01.stl"/>
+    <mesh name="head_hull_02" content_type="model/stl" file="meshes/head_hull_02.stl"/>
+    <mesh name="head_hull_03" content_type="model/stl" file="meshes/head_hull_03.stl"/>
+    <mesh name="head_hull_04" content_type="model/stl" file="meshes/head_hull_04.stl"/>
+    <mesh name="head_hull_05" content_type="model/stl" file="meshes/head_hull_05.stl"/>
+    <mesh name="head_hull_06" content_type="model/stl" file="meshes/head_hull_06.stl"/>
+    <mesh name="head_hull_07" content_type="model/stl" file="meshes/head_hull_07.stl"/>
+    <mesh name="head_hull_08" content_type="model/stl" file="meshes/head_hull_08.stl"/>
+    <mesh name="head_hull_09" content_type="model/stl" file="meshes/head_hull_09.stl"/>
+    <mesh name="head_hull_10" content_type="model/stl" file="meshes/head_hull_10.stl"/>
+    <mesh name="head_hull_11" content_type="model/stl" file="meshes/head_hull_11.stl"/>
+    <mesh name="head_hull_12" content_type="model/stl" file="meshes/head_hull_12.stl"/>
+    <mesh name="head_hull_13" content_type="model/stl" file="meshes/head_hull_13.stl"/>
     <mesh name="l_arm_link1_black" content_type="model/stl" file="meshes/l_arm_link1_black.stl"/>
     <mesh name="l_arm_link1_dark" content_type="model/stl" file="meshes/l_arm_link1_dark.stl"/>
     <mesh name="l_arm_link1_metal" content_type="model/stl" file="meshes/l_arm_link1_metal.stl"/>
-    <mesh name="l_arm_link1_hull" content_type="model/stl" file="meshes/l_arm_link1_hull.stl"/>
+    <mesh name="l_arm_link1_hull_00" content_type="model/stl" file="meshes/l_arm_link1_hull_00.stl"/>
+    <mesh name="l_arm_link1_hull_01" content_type="model/stl" file="meshes/l_arm_link1_hull_01.stl"/>
+    <mesh name="l_arm_link1_hull_02" content_type="model/stl" file="meshes/l_arm_link1_hull_02.stl"/>
+    <mesh name="l_arm_link1_hull_03" content_type="model/stl" file="meshes/l_arm_link1_hull_03.stl"/>
+    <mesh name="l_arm_link1_hull_04" content_type="model/stl" file="meshes/l_arm_link1_hull_04.stl"/>
+    <mesh name="l_arm_link1_hull_05" content_type="model/stl" file="meshes/l_arm_link1_hull_05.stl"/>
+    <mesh name="l_arm_link1_hull_06" content_type="model/stl" file="meshes/l_arm_link1_hull_06.stl"/>
+    <mesh name="l_arm_link1_hull_07" content_type="model/stl" file="meshes/l_arm_link1_hull_07.stl"/>
+    <mesh name="l_arm_link1_hull_08" content_type="model/stl" file="meshes/l_arm_link1_hull_08.stl"/>
+    <mesh name="l_arm_link1_hull_09" content_type="model/stl" file="meshes/l_arm_link1_hull_09.stl"/>
+    <mesh name="l_arm_link1_hull_10" content_type="model/stl" file="meshes/l_arm_link1_hull_10.stl"/>
+    <mesh name="l_arm_link1_hull_11" content_type="model/stl" file="meshes/l_arm_link1_hull_11.stl"/>
+    <mesh name="l_arm_link1_hull_12" content_type="model/stl" file="meshes/l_arm_link1_hull_12.stl"/>
+    <mesh name="l_arm_link1_hull_13" content_type="model/stl" file="meshes/l_arm_link1_hull_13.stl"/>
     <mesh name="l_arm_link2_black" content_type="model/stl" file="meshes/l_arm_link2_black.stl"/>
     <mesh name="l_arm_link2_metal" content_type="model/stl" file="meshes/l_arm_link2_metal.stl"/>
-    <mesh name="l_arm_link2_hull" content_type="model/stl" file="meshes/l_arm_link2_hull.stl"/>
+    <mesh name="l_arm_link2_hull_00" content_type="model/stl" file="meshes/l_arm_link2_hull_00.stl"/>
+    <mesh name="l_arm_link2_hull_01" content_type="model/stl" file="meshes/l_arm_link2_hull_01.stl"/>
+    <mesh name="l_arm_link2_hull_02" content_type="model/stl" file="meshes/l_arm_link2_hull_02.stl"/>
+    <mesh name="l_arm_link2_hull_03" content_type="model/stl" file="meshes/l_arm_link2_hull_03.stl"/>
+    <mesh name="l_arm_link2_hull_04" content_type="model/stl" file="meshes/l_arm_link2_hull_04.stl"/>
+    <mesh name="l_arm_link2_hull_05" content_type="model/stl" file="meshes/l_arm_link2_hull_05.stl"/>
+    <mesh name="l_arm_link2_hull_06" content_type="model/stl" file="meshes/l_arm_link2_hull_06.stl"/>
+    <mesh name="l_arm_link2_hull_07" content_type="model/stl" file="meshes/l_arm_link2_hull_07.stl"/>
+    <mesh name="l_arm_link2_hull_08" content_type="model/stl" file="meshes/l_arm_link2_hull_08.stl"/>
+    <mesh name="l_arm_link2_hull_09" content_type="model/stl" file="meshes/l_arm_link2_hull_09.stl"/>
+    <mesh name="l_arm_link2_hull_10" content_type="model/stl" file="meshes/l_arm_link2_hull_10.stl"/>
+    <mesh name="l_arm_link2_hull_11" content_type="model/stl" file="meshes/l_arm_link2_hull_11.stl"/>
+    <mesh name="l_arm_link2_hull_12" content_type="model/stl" file="meshes/l_arm_link2_hull_12.stl"/>
+    <mesh name="l_arm_link2_hull_13" content_type="model/stl" file="meshes/l_arm_link2_hull_13.stl"/>
     <mesh name="l_arm_link3_black" content_type="model/stl" file="meshes/l_arm_link3_black.stl"/>
     <mesh name="l_arm_link3_metal" content_type="model/stl" file="meshes/l_arm_link3_metal.stl"/>
     <mesh name="l_arm_link3_pearl" content_type="model/stl" file="meshes/l_arm_link3_pearl.stl"/>
-    <mesh name="l_arm_link3_hull" content_type="model/stl" file="meshes/l_arm_link3_hull.stl"/>
+    <mesh name="l_arm_link3_hull_00" content_type="model/stl" file="meshes/l_arm_link3_hull_00.stl"/>
+    <mesh name="l_arm_link3_hull_01" content_type="model/stl" file="meshes/l_arm_link3_hull_01.stl"/>
+    <mesh name="l_arm_link3_hull_02" content_type="model/stl" file="meshes/l_arm_link3_hull_02.stl"/>
+    <mesh name="l_arm_link3_hull_03" content_type="model/stl" file="meshes/l_arm_link3_hull_03.stl"/>
+    <mesh name="l_arm_link3_hull_04" content_type="model/stl" file="meshes/l_arm_link3_hull_04.stl"/>
+    <mesh name="l_arm_link3_hull_05" content_type="model/stl" file="meshes/l_arm_link3_hull_05.stl"/>
+    <mesh name="l_arm_link3_hull_06" content_type="model/stl" file="meshes/l_arm_link3_hull_06.stl"/>
+    <mesh name="l_arm_link3_hull_07" content_type="model/stl" file="meshes/l_arm_link3_hull_07.stl"/>
+    <mesh name="l_arm_link3_hull_08" content_type="model/stl" file="meshes/l_arm_link3_hull_08.stl"/>
+    <mesh name="l_arm_link3_hull_09" content_type="model/stl" file="meshes/l_arm_link3_hull_09.stl"/>
+    <mesh name="l_arm_link3_hull_10" content_type="model/stl" file="meshes/l_arm_link3_hull_10.stl"/>
+    <mesh name="l_arm_link3_hull_11" content_type="model/stl" file="meshes/l_arm_link3_hull_11.stl"/>
+    <mesh name="l_arm_link3_hull_12" content_type="model/stl" file="meshes/l_arm_link3_hull_12.stl"/>
+    <mesh name="l_arm_link3_hull_13" content_type="model/stl" file="meshes/l_arm_link3_hull_13.stl"/>
     <mesh name="g_l_arm_link4_black" content_type="model/stl" file="meshes/g_l_arm_link4_black.stl"/>
     <mesh name="g_l_arm_link4_metal" content_type="model/stl" file="meshes/g_l_arm_link4_metal.stl"/>
-    <mesh name="g_l_arm_link4_hull" content_type="model/stl" file="meshes/g_l_arm_link4_hull.stl"/>
+    <mesh name="g_l_arm_link4_hull_00" content_type="model/stl" file="meshes/g_l_arm_link4_hull_00.stl"/>
+    <mesh name="g_l_arm_link4_hull_01" content_type="model/stl" file="meshes/g_l_arm_link4_hull_01.stl"/>
+    <mesh name="g_l_arm_link4_hull_02" content_type="model/stl" file="meshes/g_l_arm_link4_hull_02.stl"/>
+    <mesh name="g_l_arm_link4_hull_03" content_type="model/stl" file="meshes/g_l_arm_link4_hull_03.stl"/>
+    <mesh name="g_l_arm_link4_hull_04" content_type="model/stl" file="meshes/g_l_arm_link4_hull_04.stl"/>
+    <mesh name="g_l_arm_link4_hull_05" content_type="model/stl" file="meshes/g_l_arm_link4_hull_05.stl"/>
+    <mesh name="g_l_arm_link4_hull_06" content_type="model/stl" file="meshes/g_l_arm_link4_hull_06.stl"/>
+    <mesh name="g_l_arm_link4_hull_07" content_type="model/stl" file="meshes/g_l_arm_link4_hull_07.stl"/>
+    <mesh name="g_l_arm_link4_hull_08" content_type="model/stl" file="meshes/g_l_arm_link4_hull_08.stl"/>
+    <mesh name="g_l_arm_link4_hull_09" content_type="model/stl" file="meshes/g_l_arm_link4_hull_09.stl"/>
+    <mesh name="g_l_arm_link4_hull_10" content_type="model/stl" file="meshes/g_l_arm_link4_hull_10.stl"/>
+    <mesh name="g_l_arm_link4_hull_11" content_type="model/stl" file="meshes/g_l_arm_link4_hull_11.stl"/>
+    <mesh name="g_l_arm_link4_hull_12" content_type="model/stl" file="meshes/g_l_arm_link4_hull_12.stl"/>
+    <mesh name="g_l_arm_link4_hull_13" content_type="model/stl" file="meshes/g_l_arm_link4_hull_13.stl"/>
     <mesh name="g_l_forearm_black" content_type="model/stl" file="meshes/g_l_forearm_black.stl"/>
     <mesh name="g_l_forearm_metal" content_type="model/stl" file="meshes/g_l_forearm_metal.stl"/>
-    <mesh name="g_l_forearm_hull" content_type="model/stl" file="meshes/g_l_forearm_hull.stl"/>
+    <mesh name="g_l_forearm_hull_00" content_type="model/stl" file="meshes/g_l_forearm_hull_00.stl"/>
+    <mesh name="g_l_forearm_hull_01" content_type="model/stl" file="meshes/g_l_forearm_hull_01.stl"/>
     <mesh name="g_l_wrist_black" content_type="model/stl" file="meshes/g_l_wrist_black.stl"/>
     <mesh name="g_l_wrist_metal" content_type="model/stl" file="meshes/g_l_wrist_metal.stl"/>
-    <mesh name="g_l_wrist_hull" content_type="model/stl" file="meshes/g_l_wrist_hull.stl"/>
+    <mesh name="g_l_wrist_hull_00" content_type="model/stl" file="meshes/g_l_wrist_hull_00.stl"/>
+    <mesh name="g_l_wrist_hull_01" content_type="model/stl" file="meshes/g_l_wrist_hull_01.stl"/>
     <mesh name="g_l_gripper_black" content_type="model/stl" file="meshes/g_l_gripper_black.stl"/>
     <mesh name="g_l_gripper_metal" content_type="model/stl" file="meshes/g_l_gripper_metal.stl"/>
     <mesh name="g_l_gripper_pearl" content_type="model/stl" file="meshes/g_l_gripper_pearl.stl"/>
-    <mesh name="g_l_gripper_hull" content_type="model/stl" file="meshes/g_l_gripper_hull.stl"/>
+    <mesh name="g_l_gripper_hull_00" content_type="model/stl" file="meshes/g_l_gripper_hull_00.stl"/>
+    <mesh name="g_l_gripper_hull_01" content_type="model/stl" file="meshes/g_l_gripper_hull_01.stl"/>
+    <mesh name="g_l_gripper_hull_02" content_type="model/stl" file="meshes/g_l_gripper_hull_02.stl"/>
+    <mesh name="g_l_gripper_hull_03" content_type="model/stl" file="meshes/g_l_gripper_hull_03.stl"/>
+    <mesh name="g_l_gripper_hull_04" content_type="model/stl" file="meshes/g_l_gripper_hull_04.stl"/>
+    <mesh name="g_l_gripper_hull_05" content_type="model/stl" file="meshes/g_l_gripper_hull_05.stl"/>
+    <mesh name="g_l_gripper_hull_06" content_type="model/stl" file="meshes/g_l_gripper_hull_06.stl"/>
+    <mesh name="g_l_gripper_hull_07" content_type="model/stl" file="meshes/g_l_gripper_hull_07.stl"/>
+    <mesh name="g_l_gripper_hull_08" content_type="model/stl" file="meshes/g_l_gripper_hull_08.stl"/>
+    <mesh name="g_l_gripper_hull_09" content_type="model/stl" file="meshes/g_l_gripper_hull_09.stl"/>
+    <mesh name="g_l_gripper_hull_10" content_type="model/stl" file="meshes/g_l_gripper_hull_10.stl"/>
+    <mesh name="g_l_gripper_hull_11" content_type="model/stl" file="meshes/g_l_gripper_hull_11.stl"/>
+    <mesh name="g_l_gripper_hull_12" content_type="model/stl" file="meshes/g_l_gripper_hull_12.stl"/>
+    <mesh name="g_l_gripper_hull_13" content_type="model/stl" file="meshes/g_l_gripper_hull_13.stl"/>
     <mesh name="g_l_jaw_a_black" content_type="model/stl" file="meshes/g_l_jaw_a_black.stl"/>
-    <mesh name="g_l_jaw_a_hull" content_type="model/stl" file="meshes/g_l_jaw_a_hull.stl"/>
+    <mesh name="g_l_jaw_a_hull_00" content_type="model/stl" file="meshes/g_l_jaw_a_hull_00.stl"/>
     <mesh name="g_l_jaw_b_black" content_type="model/stl" file="meshes/g_l_jaw_b_black.stl"/>
-    <mesh name="g_l_jaw_b_hull" content_type="model/stl" file="meshes/g_l_jaw_b_hull.stl"/>
+    <mesh name="g_l_jaw_b_hull_00" content_type="model/stl" file="meshes/g_l_jaw_b_hull_00.stl"/>
     <mesh name="l_hip_pitch_link_black" content_type="model/stl" file="meshes/l_hip_pitch_link_black.stl"/>
     <mesh name="l_hip_pitch_link_metal" content_type="model/stl" file="meshes/l_hip_pitch_link_metal.stl"/>
-    <mesh name="l_hip_pitch_link_hull" content_type="model/stl" file="meshes/l_hip_pitch_link_hull.stl"/>
+    <mesh name="l_hip_pitch_link_hull_00" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_00.stl"/>
+    <mesh name="l_hip_pitch_link_hull_01" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_01.stl"/>
+    <mesh name="l_hip_pitch_link_hull_02" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_02.stl"/>
+    <mesh name="l_hip_pitch_link_hull_03" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_03.stl"/>
+    <mesh name="l_hip_pitch_link_hull_04" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_04.stl"/>
+    <mesh name="l_hip_pitch_link_hull_05" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_05.stl"/>
+    <mesh name="l_hip_pitch_link_hull_06" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_06.stl"/>
+    <mesh name="l_hip_pitch_link_hull_07" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_07.stl"/>
+    <mesh name="l_hip_pitch_link_hull_08" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_08.stl"/>
+    <mesh name="l_hip_pitch_link_hull_09" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_09.stl"/>
+    <mesh name="l_hip_pitch_link_hull_10" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_10.stl"/>
+    <mesh name="l_hip_pitch_link_hull_11" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_11.stl"/>
+    <mesh name="l_hip_pitch_link_hull_12" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_12.stl"/>
+    <mesh name="l_hip_pitch_link_hull_13" content_type="model/stl" file="meshes/l_hip_pitch_link_hull_13.stl"/>
     <mesh name="l_hip_roll_link_black" content_type="model/stl" file="meshes/l_hip_roll_link_black.stl"/>
     <mesh name="l_hip_roll_link_metal" content_type="model/stl" file="meshes/l_hip_roll_link_metal.stl"/>
-    <mesh name="l_hip_roll_link_hull" content_type="model/stl" file="meshes/l_hip_roll_link_hull.stl"/>
+    <mesh name="l_hip_roll_link_hull_00" content_type="model/stl" file="meshes/l_hip_roll_link_hull_00.stl"/>
+    <mesh name="l_hip_roll_link_hull_01" content_type="model/stl" file="meshes/l_hip_roll_link_hull_01.stl"/>
+    <mesh name="l_hip_roll_link_hull_02" content_type="model/stl" file="meshes/l_hip_roll_link_hull_02.stl"/>
+    <mesh name="l_hip_roll_link_hull_03" content_type="model/stl" file="meshes/l_hip_roll_link_hull_03.stl"/>
+    <mesh name="l_hip_roll_link_hull_04" content_type="model/stl" file="meshes/l_hip_roll_link_hull_04.stl"/>
+    <mesh name="l_hip_roll_link_hull_05" content_type="model/stl" file="meshes/l_hip_roll_link_hull_05.stl"/>
+    <mesh name="l_hip_roll_link_hull_06" content_type="model/stl" file="meshes/l_hip_roll_link_hull_06.stl"/>
+    <mesh name="l_hip_roll_link_hull_07" content_type="model/stl" file="meshes/l_hip_roll_link_hull_07.stl"/>
+    <mesh name="l_hip_roll_link_hull_08" content_type="model/stl" file="meshes/l_hip_roll_link_hull_08.stl"/>
+    <mesh name="l_hip_roll_link_hull_09" content_type="model/stl" file="meshes/l_hip_roll_link_hull_09.stl"/>
+    <mesh name="l_hip_roll_link_hull_10" content_type="model/stl" file="meshes/l_hip_roll_link_hull_10.stl"/>
+    <mesh name="l_hip_roll_link_hull_11" content_type="model/stl" file="meshes/l_hip_roll_link_hull_11.stl"/>
+    <mesh name="l_hip_roll_link_hull_12" content_type="model/stl" file="meshes/l_hip_roll_link_hull_12.stl"/>
+    <mesh name="l_hip_roll_link_hull_13" content_type="model/stl" file="meshes/l_hip_roll_link_hull_13.stl"/>
     <mesh name="l_thigh_black" content_type="model/stl" file="meshes/l_thigh_black.stl"/>
     <mesh name="l_thigh_metal" content_type="model/stl" file="meshes/l_thigh_metal.stl"/>
     <mesh name="l_thigh_pearl" content_type="model/stl" file="meshes/l_thigh_pearl.stl"/>
-    <mesh name="l_thigh_hull" content_type="model/stl" file="meshes/l_thigh_hull.stl"/>
+    <mesh name="l_thigh_hull_00" content_type="model/stl" file="meshes/l_thigh_hull_00.stl"/>
+    <mesh name="l_thigh_hull_01" content_type="model/stl" file="meshes/l_thigh_hull_01.stl"/>
+    <mesh name="l_thigh_hull_02" content_type="model/stl" file="meshes/l_thigh_hull_02.stl"/>
+    <mesh name="l_thigh_hull_03" content_type="model/stl" file="meshes/l_thigh_hull_03.stl"/>
+    <mesh name="l_thigh_hull_04" content_type="model/stl" file="meshes/l_thigh_hull_04.stl"/>
+    <mesh name="l_thigh_hull_05" content_type="model/stl" file="meshes/l_thigh_hull_05.stl"/>
+    <mesh name="l_thigh_hull_06" content_type="model/stl" file="meshes/l_thigh_hull_06.stl"/>
+    <mesh name="l_thigh_hull_07" content_type="model/stl" file="meshes/l_thigh_hull_07.stl"/>
+    <mesh name="l_thigh_hull_08" content_type="model/stl" file="meshes/l_thigh_hull_08.stl"/>
+    <mesh name="l_thigh_hull_09" content_type="model/stl" file="meshes/l_thigh_hull_09.stl"/>
+    <mesh name="l_thigh_hull_10" content_type="model/stl" file="meshes/l_thigh_hull_10.stl"/>
+    <mesh name="l_thigh_hull_11" content_type="model/stl" file="meshes/l_thigh_hull_11.stl"/>
+    <mesh name="l_thigh_hull_12" content_type="model/stl" file="meshes/l_thigh_hull_12.stl"/>
+    <mesh name="l_thigh_hull_13" content_type="model/stl" file="meshes/l_thigh_hull_13.stl"/>
     <mesh name="l_shank_foot_black" content_type="model/stl" file="meshes/l_shank_foot_black.stl"/>
     <mesh name="l_shank_foot_metal" content_type="model/stl" file="meshes/l_shank_foot_metal.stl"/>
     <mesh name="l_shank_foot_pearl" content_type="model/stl" file="meshes/l_shank_foot_pearl.stl"/>
-    <mesh name="l_shank_foot_hull" content_type="model/stl" file="meshes/l_shank_foot_hull.stl"/>
+    <mesh name="l_shank_foot_hull_00" content_type="model/stl" file="meshes/l_shank_foot_hull_00.stl"/>
+    <mesh name="l_shank_foot_hull_01" content_type="model/stl" file="meshes/l_shank_foot_hull_01.stl"/>
+    <mesh name="l_shank_foot_hull_02" content_type="model/stl" file="meshes/l_shank_foot_hull_02.stl"/>
+    <mesh name="l_shank_foot_hull_03" content_type="model/stl" file="meshes/l_shank_foot_hull_03.stl"/>
+    <mesh name="l_shank_foot_hull_04" content_type="model/stl" file="meshes/l_shank_foot_hull_04.stl"/>
+    <mesh name="l_shank_foot_hull_05" content_type="model/stl" file="meshes/l_shank_foot_hull_05.stl"/>
+    <mesh name="l_shank_foot_hull_06" content_type="model/stl" file="meshes/l_shank_foot_hull_06.stl"/>
+    <mesh name="l_shank_foot_hull_07" content_type="model/stl" file="meshes/l_shank_foot_hull_07.stl"/>
+    <mesh name="l_shank_foot_hull_08" content_type="model/stl" file="meshes/l_shank_foot_hull_08.stl"/>
+    <mesh name="l_shank_foot_hull_09" content_type="model/stl" file="meshes/l_shank_foot_hull_09.stl"/>
+    <mesh name="l_shank_foot_hull_10" content_type="model/stl" file="meshes/l_shank_foot_hull_10.stl"/>
+    <mesh name="l_shank_foot_hull_11" content_type="model/stl" file="meshes/l_shank_foot_hull_11.stl"/>
+    <mesh name="l_shank_foot_hull_12" content_type="model/stl" file="meshes/l_shank_foot_hull_12.stl"/>
+    <mesh name="l_shank_foot_hull_13" content_type="model/stl" file="meshes/l_shank_foot_hull_13.stl"/>
     <mesh name="l_ankle_cross_black" content_type="model/stl" file="meshes/l_ankle_cross_black.stl"/>
     <mesh name="l_ankle_cross_metal" content_type="model/stl" file="meshes/l_ankle_cross_metal.stl"/>
-    <mesh name="l_ankle_cross_hull" content_type="model/stl" file="meshes/l_ankle_cross_hull.stl"/>
+    <mesh name="l_ankle_cross_hull_00" content_type="model/stl" file="meshes/l_ankle_cross_hull_00.stl"/>
+    <mesh name="l_ankle_cross_hull_01" content_type="model/stl" file="meshes/l_ankle_cross_hull_01.stl"/>
+    <mesh name="l_ankle_cross_hull_02" content_type="model/stl" file="meshes/l_ankle_cross_hull_02.stl"/>
     <mesh name="l_foot_black" content_type="model/stl" file="meshes/l_foot_black.stl"/>
     <mesh name="l_foot_metal" content_type="model/stl" file="meshes/l_foot_metal.stl"/>
     <mesh name="l_foot_pearl" content_type="model/stl" file="meshes/l_foot_pearl.stl"/>
-    <mesh name="l_foot_hull" content_type="model/stl" file="meshes/l_foot_hull.stl"/>
+    <mesh name="l_foot_hull_00" content_type="model/stl" file="meshes/l_foot_hull_00.stl"/>
+    <mesh name="l_foot_hull_01" content_type="model/stl" file="meshes/l_foot_hull_01.stl"/>
+    <mesh name="l_foot_hull_02" content_type="model/stl" file="meshes/l_foot_hull_02.stl"/>
+    <mesh name="l_foot_hull_03" content_type="model/stl" file="meshes/l_foot_hull_03.stl"/>
+    <mesh name="l_foot_hull_04" content_type="model/stl" file="meshes/l_foot_hull_04.stl"/>
+    <mesh name="l_foot_hull_05" content_type="model/stl" file="meshes/l_foot_hull_05.stl"/>
+    <mesh name="l_foot_hull_06" content_type="model/stl" file="meshes/l_foot_hull_06.stl"/>
+    <mesh name="l_foot_hull_07" content_type="model/stl" file="meshes/l_foot_hull_07.stl"/>
+    <mesh name="l_foot_hull_08" content_type="model/stl" file="meshes/l_foot_hull_08.stl"/>
+    <mesh name="l_foot_hull_09" content_type="model/stl" file="meshes/l_foot_hull_09.stl"/>
+    <mesh name="l_foot_hull_10" content_type="model/stl" file="meshes/l_foot_hull_10.stl"/>
+    <mesh name="l_foot_hull_11" content_type="model/stl" file="meshes/l_foot_hull_11.stl"/>
+    <mesh name="l_foot_hull_12" content_type="model/stl" file="meshes/l_foot_hull_12.stl"/>
+    <mesh name="l_foot_hull_13" content_type="model/stl" file="meshes/l_foot_hull_13.stl"/>
     <mesh name="r_arm_link1_black" content_type="model/stl" file="meshes/r_arm_link1_black.stl"/>
     <mesh name="r_arm_link1_dark" content_type="model/stl" file="meshes/r_arm_link1_dark.stl"/>
     <mesh name="r_arm_link1_metal" content_type="model/stl" file="meshes/r_arm_link1_metal.stl"/>
-    <mesh name="r_arm_link1_hull" content_type="model/stl" file="meshes/r_arm_link1_hull.stl"/>
+    <mesh name="r_arm_link1_hull_00" content_type="model/stl" file="meshes/r_arm_link1_hull_00.stl"/>
+    <mesh name="r_arm_link1_hull_01" content_type="model/stl" file="meshes/r_arm_link1_hull_01.stl"/>
+    <mesh name="r_arm_link1_hull_02" content_type="model/stl" file="meshes/r_arm_link1_hull_02.stl"/>
+    <mesh name="r_arm_link1_hull_03" content_type="model/stl" file="meshes/r_arm_link1_hull_03.stl"/>
+    <mesh name="r_arm_link1_hull_04" content_type="model/stl" file="meshes/r_arm_link1_hull_04.stl"/>
+    <mesh name="r_arm_link1_hull_05" content_type="model/stl" file="meshes/r_arm_link1_hull_05.stl"/>
+    <mesh name="r_arm_link1_hull_06" content_type="model/stl" file="meshes/r_arm_link1_hull_06.stl"/>
+    <mesh name="r_arm_link1_hull_07" content_type="model/stl" file="meshes/r_arm_link1_hull_07.stl"/>
+    <mesh name="r_arm_link1_hull_08" content_type="model/stl" file="meshes/r_arm_link1_hull_08.stl"/>
+    <mesh name="r_arm_link1_hull_09" content_type="model/stl" file="meshes/r_arm_link1_hull_09.stl"/>
+    <mesh name="r_arm_link1_hull_10" content_type="model/stl" file="meshes/r_arm_link1_hull_10.stl"/>
+    <mesh name="r_arm_link1_hull_11" content_type="model/stl" file="meshes/r_arm_link1_hull_11.stl"/>
+    <mesh name="r_arm_link1_hull_12" content_type="model/stl" file="meshes/r_arm_link1_hull_12.stl"/>
+    <mesh name="r_arm_link1_hull_13" content_type="model/stl" file="meshes/r_arm_link1_hull_13.stl"/>
     <mesh name="r_arm_link2_black" content_type="model/stl" file="meshes/r_arm_link2_black.stl"/>
     <mesh name="r_arm_link2_metal" content_type="model/stl" file="meshes/r_arm_link2_metal.stl"/>
-    <mesh name="r_arm_link2_hull" content_type="model/stl" file="meshes/r_arm_link2_hull.stl"/>
+    <mesh name="r_arm_link2_hull_00" content_type="model/stl" file="meshes/r_arm_link2_hull_00.stl"/>
+    <mesh name="r_arm_link2_hull_01" content_type="model/stl" file="meshes/r_arm_link2_hull_01.stl"/>
+    <mesh name="r_arm_link2_hull_02" content_type="model/stl" file="meshes/r_arm_link2_hull_02.stl"/>
+    <mesh name="r_arm_link2_hull_03" content_type="model/stl" file="meshes/r_arm_link2_hull_03.stl"/>
+    <mesh name="r_arm_link2_hull_04" content_type="model/stl" file="meshes/r_arm_link2_hull_04.stl"/>
+    <mesh name="r_arm_link2_hull_05" content_type="model/stl" file="meshes/r_arm_link2_hull_05.stl"/>
+    <mesh name="r_arm_link2_hull_06" content_type="model/stl" file="meshes/r_arm_link2_hull_06.stl"/>
+    <mesh name="r_arm_link2_hull_07" content_type="model/stl" file="meshes/r_arm_link2_hull_07.stl"/>
+    <mesh name="r_arm_link2_hull_08" content_type="model/stl" file="meshes/r_arm_link2_hull_08.stl"/>
+    <mesh name="r_arm_link2_hull_09" content_type="model/stl" file="meshes/r_arm_link2_hull_09.stl"/>
+    <mesh name="r_arm_link2_hull_10" content_type="model/stl" file="meshes/r_arm_link2_hull_10.stl"/>
+    <mesh name="r_arm_link2_hull_11" content_type="model/stl" file="meshes/r_arm_link2_hull_11.stl"/>
+    <mesh name="r_arm_link2_hull_12" content_type="model/stl" file="meshes/r_arm_link2_hull_12.stl"/>
+    <mesh name="r_arm_link2_hull_13" content_type="model/stl" file="meshes/r_arm_link2_hull_13.stl"/>
     <mesh name="r_arm_link3_black" content_type="model/stl" file="meshes/r_arm_link3_black.stl"/>
     <mesh name="r_arm_link3_metal" content_type="model/stl" file="meshes/r_arm_link3_metal.stl"/>
-    <mesh name="r_arm_link3_hull" content_type="model/stl" file="meshes/r_arm_link3_hull.stl"/>
+    <mesh name="r_arm_link3_hull_00" content_type="model/stl" file="meshes/r_arm_link3_hull_00.stl"/>
+    <mesh name="r_arm_link3_hull_01" content_type="model/stl" file="meshes/r_arm_link3_hull_01.stl"/>
+    <mesh name="r_arm_link3_hull_02" content_type="model/stl" file="meshes/r_arm_link3_hull_02.stl"/>
+    <mesh name="r_arm_link3_hull_03" content_type="model/stl" file="meshes/r_arm_link3_hull_03.stl"/>
+    <mesh name="r_arm_link3_hull_04" content_type="model/stl" file="meshes/r_arm_link3_hull_04.stl"/>
+    <mesh name="r_arm_link3_hull_05" content_type="model/stl" file="meshes/r_arm_link3_hull_05.stl"/>
+    <mesh name="r_arm_link3_hull_06" content_type="model/stl" file="meshes/r_arm_link3_hull_06.stl"/>
+    <mesh name="r_arm_link3_hull_07" content_type="model/stl" file="meshes/r_arm_link3_hull_07.stl"/>
+    <mesh name="r_arm_link3_hull_08" content_type="model/stl" file="meshes/r_arm_link3_hull_08.stl"/>
+    <mesh name="r_arm_link3_hull_09" content_type="model/stl" file="meshes/r_arm_link3_hull_09.stl"/>
+    <mesh name="r_arm_link3_hull_10" content_type="model/stl" file="meshes/r_arm_link3_hull_10.stl"/>
+    <mesh name="r_arm_link3_hull_11" content_type="model/stl" file="meshes/r_arm_link3_hull_11.stl"/>
+    <mesh name="r_arm_link3_hull_12" content_type="model/stl" file="meshes/r_arm_link3_hull_12.stl"/>
+    <mesh name="r_arm_link3_hull_13" content_type="model/stl" file="meshes/r_arm_link3_hull_13.stl"/>
     <mesh name="g_r_arm_link4_black" content_type="model/stl" file="meshes/g_r_arm_link4_black.stl"/>
     <mesh name="g_r_arm_link4_metal" content_type="model/stl" file="meshes/g_r_arm_link4_metal.stl"/>
-    <mesh name="g_r_arm_link4_hull" content_type="model/stl" file="meshes/g_r_arm_link4_hull.stl"/>
+    <mesh name="g_r_arm_link4_hull_00" content_type="model/stl" file="meshes/g_r_arm_link4_hull_00.stl"/>
+    <mesh name="g_r_arm_link4_hull_01" content_type="model/stl" file="meshes/g_r_arm_link4_hull_01.stl"/>
+    <mesh name="g_r_arm_link4_hull_02" content_type="model/stl" file="meshes/g_r_arm_link4_hull_02.stl"/>
+    <mesh name="g_r_arm_link4_hull_03" content_type="model/stl" file="meshes/g_r_arm_link4_hull_03.stl"/>
+    <mesh name="g_r_arm_link4_hull_04" content_type="model/stl" file="meshes/g_r_arm_link4_hull_04.stl"/>
+    <mesh name="g_r_arm_link4_hull_05" content_type="model/stl" file="meshes/g_r_arm_link4_hull_05.stl"/>
+    <mesh name="g_r_arm_link4_hull_06" content_type="model/stl" file="meshes/g_r_arm_link4_hull_06.stl"/>
+    <mesh name="g_r_arm_link4_hull_07" content_type="model/stl" file="meshes/g_r_arm_link4_hull_07.stl"/>
+    <mesh name="g_r_arm_link4_hull_08" content_type="model/stl" file="meshes/g_r_arm_link4_hull_08.stl"/>
+    <mesh name="g_r_arm_link4_hull_09" content_type="model/stl" file="meshes/g_r_arm_link4_hull_09.stl"/>
+    <mesh name="g_r_arm_link4_hull_10" content_type="model/stl" file="meshes/g_r_arm_link4_hull_10.stl"/>
+    <mesh name="g_r_arm_link4_hull_11" content_type="model/stl" file="meshes/g_r_arm_link4_hull_11.stl"/>
+    <mesh name="g_r_arm_link4_hull_12" content_type="model/stl" file="meshes/g_r_arm_link4_hull_12.stl"/>
+    <mesh name="g_r_arm_link4_hull_13" content_type="model/stl" file="meshes/g_r_arm_link4_hull_13.stl"/>
     <mesh name="g_r_forearm_black" content_type="model/stl" file="meshes/g_r_forearm_black.stl"/>
     <mesh name="g_r_forearm_metal" content_type="model/stl" file="meshes/g_r_forearm_metal.stl"/>
-    <mesh name="g_r_forearm_hull" content_type="model/stl" file="meshes/g_r_forearm_hull.stl"/>
+    <mesh name="g_r_forearm_hull_00" content_type="model/stl" file="meshes/g_r_forearm_hull_00.stl"/>
+    <mesh name="g_r_forearm_hull_01" content_type="model/stl" file="meshes/g_r_forearm_hull_01.stl"/>
     <mesh name="g_r_wrist_black" content_type="model/stl" file="meshes/g_r_wrist_black.stl"/>
     <mesh name="g_r_wrist_metal" content_type="model/stl" file="meshes/g_r_wrist_metal.stl"/>
-    <mesh name="g_r_wrist_hull" content_type="model/stl" file="meshes/g_r_wrist_hull.stl"/>
+    <mesh name="g_r_wrist_hull_00" content_type="model/stl" file="meshes/g_r_wrist_hull_00.stl"/>
+    <mesh name="g_r_wrist_hull_01" content_type="model/stl" file="meshes/g_r_wrist_hull_01.stl"/>
     <mesh name="g_r_gripper_black" content_type="model/stl" file="meshes/g_r_gripper_black.stl"/>
     <mesh name="g_r_gripper_metal" content_type="model/stl" file="meshes/g_r_gripper_metal.stl"/>
     <mesh name="g_r_gripper_pearl" content_type="model/stl" file="meshes/g_r_gripper_pearl.stl"/>
-    <mesh name="g_r_gripper_hull" content_type="model/stl" file="meshes/g_r_gripper_hull.stl"/>
+    <mesh name="g_r_gripper_hull_00" content_type="model/stl" file="meshes/g_r_gripper_hull_00.stl"/>
+    <mesh name="g_r_gripper_hull_01" content_type="model/stl" file="meshes/g_r_gripper_hull_01.stl"/>
+    <mesh name="g_r_gripper_hull_02" content_type="model/stl" file="meshes/g_r_gripper_hull_02.stl"/>
+    <mesh name="g_r_gripper_hull_03" content_type="model/stl" file="meshes/g_r_gripper_hull_03.stl"/>
+    <mesh name="g_r_gripper_hull_04" content_type="model/stl" file="meshes/g_r_gripper_hull_04.stl"/>
+    <mesh name="g_r_gripper_hull_05" content_type="model/stl" file="meshes/g_r_gripper_hull_05.stl"/>
+    <mesh name="g_r_gripper_hull_06" content_type="model/stl" file="meshes/g_r_gripper_hull_06.stl"/>
+    <mesh name="g_r_gripper_hull_07" content_type="model/stl" file="meshes/g_r_gripper_hull_07.stl"/>
+    <mesh name="g_r_gripper_hull_08" content_type="model/stl" file="meshes/g_r_gripper_hull_08.stl"/>
+    <mesh name="g_r_gripper_hull_09" content_type="model/stl" file="meshes/g_r_gripper_hull_09.stl"/>
+    <mesh name="g_r_gripper_hull_10" content_type="model/stl" file="meshes/g_r_gripper_hull_10.stl"/>
+    <mesh name="g_r_gripper_hull_11" content_type="model/stl" file="meshes/g_r_gripper_hull_11.stl"/>
+    <mesh name="g_r_gripper_hull_12" content_type="model/stl" file="meshes/g_r_gripper_hull_12.stl"/>
+    <mesh name="g_r_gripper_hull_13" content_type="model/stl" file="meshes/g_r_gripper_hull_13.stl"/>
     <mesh name="g_r_jaw_a_black" content_type="model/stl" file="meshes/g_r_jaw_a_black.stl"/>
-    <mesh name="g_r_jaw_a_hull" content_type="model/stl" file="meshes/g_r_jaw_a_hull.stl"/>
+    <mesh name="g_r_jaw_a_hull_00" content_type="model/stl" file="meshes/g_r_jaw_a_hull_00.stl"/>
     <mesh name="g_r_jaw_b_black" content_type="model/stl" file="meshes/g_r_jaw_b_black.stl"/>
-    <mesh name="g_r_jaw_b_hull" content_type="model/stl" file="meshes/g_r_jaw_b_hull.stl"/>
+    <mesh name="g_r_jaw_b_hull_00" content_type="model/stl" file="meshes/g_r_jaw_b_hull_00.stl"/>
     <mesh name="r_hip_pitch_link_black" content_type="model/stl" file="meshes/r_hip_pitch_link_black.stl"/>
     <mesh name="r_hip_pitch_link_metal" content_type="model/stl" file="meshes/r_hip_pitch_link_metal.stl"/>
-    <mesh name="r_hip_pitch_link_hull" content_type="model/stl" file="meshes/r_hip_pitch_link_hull.stl"/>
+    <mesh name="r_hip_pitch_link_hull_00" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_00.stl"/>
+    <mesh name="r_hip_pitch_link_hull_01" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_01.stl"/>
+    <mesh name="r_hip_pitch_link_hull_02" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_02.stl"/>
+    <mesh name="r_hip_pitch_link_hull_03" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_03.stl"/>
+    <mesh name="r_hip_pitch_link_hull_04" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_04.stl"/>
+    <mesh name="r_hip_pitch_link_hull_05" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_05.stl"/>
+    <mesh name="r_hip_pitch_link_hull_06" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_06.stl"/>
+    <mesh name="r_hip_pitch_link_hull_07" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_07.stl"/>
+    <mesh name="r_hip_pitch_link_hull_08" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_08.stl"/>
+    <mesh name="r_hip_pitch_link_hull_09" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_09.stl"/>
+    <mesh name="r_hip_pitch_link_hull_10" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_10.stl"/>
+    <mesh name="r_hip_pitch_link_hull_11" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_11.stl"/>
+    <mesh name="r_hip_pitch_link_hull_12" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_12.stl"/>
+    <mesh name="r_hip_pitch_link_hull_13" content_type="model/stl" file="meshes/r_hip_pitch_link_hull_13.stl"/>
     <mesh name="r_hip_roll_link_black" content_type="model/stl" file="meshes/r_hip_roll_link_black.stl"/>
     <mesh name="r_hip_roll_link_metal" content_type="model/stl" file="meshes/r_hip_roll_link_metal.stl"/>
-    <mesh name="r_hip_roll_link_hull" content_type="model/stl" file="meshes/r_hip_roll_link_hull.stl"/>
+    <mesh name="r_hip_roll_link_hull_00" content_type="model/stl" file="meshes/r_hip_roll_link_hull_00.stl"/>
+    <mesh name="r_hip_roll_link_hull_01" content_type="model/stl" file="meshes/r_hip_roll_link_hull_01.stl"/>
+    <mesh name="r_hip_roll_link_hull_02" content_type="model/stl" file="meshes/r_hip_roll_link_hull_02.stl"/>
+    <mesh name="r_hip_roll_link_hull_03" content_type="model/stl" file="meshes/r_hip_roll_link_hull_03.stl"/>
+    <mesh name="r_hip_roll_link_hull_04" content_type="model/stl" file="meshes/r_hip_roll_link_hull_04.stl"/>
+    <mesh name="r_hip_roll_link_hull_05" content_type="model/stl" file="meshes/r_hip_roll_link_hull_05.stl"/>
+    <mesh name="r_hip_roll_link_hull_06" content_type="model/stl" file="meshes/r_hip_roll_link_hull_06.stl"/>
+    <mesh name="r_hip_roll_link_hull_07" content_type="model/stl" file="meshes/r_hip_roll_link_hull_07.stl"/>
+    <mesh name="r_hip_roll_link_hull_08" content_type="model/stl" file="meshes/r_hip_roll_link_hull_08.stl"/>
+    <mesh name="r_hip_roll_link_hull_09" content_type="model/stl" file="meshes/r_hip_roll_link_hull_09.stl"/>
+    <mesh name="r_hip_roll_link_hull_10" content_type="model/stl" file="meshes/r_hip_roll_link_hull_10.stl"/>
+    <mesh name="r_hip_roll_link_hull_11" content_type="model/stl" file="meshes/r_hip_roll_link_hull_11.stl"/>
+    <mesh name="r_hip_roll_link_hull_12" content_type="model/stl" file="meshes/r_hip_roll_link_hull_12.stl"/>
+    <mesh name="r_hip_roll_link_hull_13" content_type="model/stl" file="meshes/r_hip_roll_link_hull_13.stl"/>
     <mesh name="r_thigh_black" content_type="model/stl" file="meshes/r_thigh_black.stl"/>
     <mesh name="r_thigh_metal" content_type="model/stl" file="meshes/r_thigh_metal.stl"/>
     <mesh name="r_thigh_pearl" content_type="model/stl" file="meshes/r_thigh_pearl.stl"/>
-    <mesh name="r_thigh_hull" content_type="model/stl" file="meshes/r_thigh_hull.stl"/>
+    <mesh name="r_thigh_hull_00" content_type="model/stl" file="meshes/r_thigh_hull_00.stl"/>
+    <mesh name="r_thigh_hull_01" content_type="model/stl" file="meshes/r_thigh_hull_01.stl"/>
+    <mesh name="r_thigh_hull_02" content_type="model/stl" file="meshes/r_thigh_hull_02.stl"/>
+    <mesh name="r_thigh_hull_03" content_type="model/stl" file="meshes/r_thigh_hull_03.stl"/>
+    <mesh name="r_thigh_hull_04" content_type="model/stl" file="meshes/r_thigh_hull_04.stl"/>
+    <mesh name="r_thigh_hull_05" content_type="model/stl" file="meshes/r_thigh_hull_05.stl"/>
+    <mesh name="r_thigh_hull_06" content_type="model/stl" file="meshes/r_thigh_hull_06.stl"/>
+    <mesh name="r_thigh_hull_07" content_type="model/stl" file="meshes/r_thigh_hull_07.stl"/>
+    <mesh name="r_thigh_hull_08" content_type="model/stl" file="meshes/r_thigh_hull_08.stl"/>
+    <mesh name="r_thigh_hull_09" content_type="model/stl" file="meshes/r_thigh_hull_09.stl"/>
+    <mesh name="r_thigh_hull_10" content_type="model/stl" file="meshes/r_thigh_hull_10.stl"/>
+    <mesh name="r_thigh_hull_11" content_type="model/stl" file="meshes/r_thigh_hull_11.stl"/>
+    <mesh name="r_thigh_hull_12" content_type="model/stl" file="meshes/r_thigh_hull_12.stl"/>
+    <mesh name="r_thigh_hull_13" content_type="model/stl" file="meshes/r_thigh_hull_13.stl"/>
     <mesh name="r_shank_foot_black" content_type="model/stl" file="meshes/r_shank_foot_black.stl"/>
     <mesh name="r_shank_foot_metal" content_type="model/stl" file="meshes/r_shank_foot_metal.stl"/>
     <mesh name="r_shank_foot_pearl" content_type="model/stl" file="meshes/r_shank_foot_pearl.stl"/>
-    <mesh name="r_shank_foot_hull" content_type="model/stl" file="meshes/r_shank_foot_hull.stl"/>
+    <mesh name="r_shank_foot_hull_00" content_type="model/stl" file="meshes/r_shank_foot_hull_00.stl"/>
+    <mesh name="r_shank_foot_hull_01" content_type="model/stl" file="meshes/r_shank_foot_hull_01.stl"/>
+    <mesh name="r_shank_foot_hull_02" content_type="model/stl" file="meshes/r_shank_foot_hull_02.stl"/>
+    <mesh name="r_shank_foot_hull_03" content_type="model/stl" file="meshes/r_shank_foot_hull_03.stl"/>
+    <mesh name="r_shank_foot_hull_04" content_type="model/stl" file="meshes/r_shank_foot_hull_04.stl"/>
+    <mesh name="r_shank_foot_hull_05" content_type="model/stl" file="meshes/r_shank_foot_hull_05.stl"/>
+    <mesh name="r_shank_foot_hull_06" content_type="model/stl" file="meshes/r_shank_foot_hull_06.stl"/>
+    <mesh name="r_shank_foot_hull_07" content_type="model/stl" file="meshes/r_shank_foot_hull_07.stl"/>
+    <mesh name="r_shank_foot_hull_08" content_type="model/stl" file="meshes/r_shank_foot_hull_08.stl"/>
+    <mesh name="r_shank_foot_hull_09" content_type="model/stl" file="meshes/r_shank_foot_hull_09.stl"/>
+    <mesh name="r_shank_foot_hull_10" content_type="model/stl" file="meshes/r_shank_foot_hull_10.stl"/>
+    <mesh name="r_shank_foot_hull_11" content_type="model/stl" file="meshes/r_shank_foot_hull_11.stl"/>
+    <mesh name="r_shank_foot_hull_12" content_type="model/stl" file="meshes/r_shank_foot_hull_12.stl"/>
+    <mesh name="r_shank_foot_hull_13" content_type="model/stl" file="meshes/r_shank_foot_hull_13.stl"/>
     <mesh name="r_ankle_cross_black" content_type="model/stl" file="meshes/r_ankle_cross_black.stl"/>
     <mesh name="r_ankle_cross_metal" content_type="model/stl" file="meshes/r_ankle_cross_metal.stl"/>
-    <mesh name="r_ankle_cross_hull" content_type="model/stl" file="meshes/r_ankle_cross_hull.stl"/>
+    <mesh name="r_ankle_cross_hull_00" content_type="model/stl" file="meshes/r_ankle_cross_hull_00.stl"/>
+    <mesh name="r_ankle_cross_hull_01" content_type="model/stl" file="meshes/r_ankle_cross_hull_01.stl"/>
+    <mesh name="r_ankle_cross_hull_02" content_type="model/stl" file="meshes/r_ankle_cross_hull_02.stl"/>
+    <mesh name="r_ankle_cross_hull_03" content_type="model/stl" file="meshes/r_ankle_cross_hull_03.stl"/>
+    <mesh name="r_ankle_cross_hull_04" content_type="model/stl" file="meshes/r_ankle_cross_hull_04.stl"/>
+    <mesh name="r_ankle_cross_hull_05" content_type="model/stl" file="meshes/r_ankle_cross_hull_05.stl"/>
+    <mesh name="r_ankle_cross_hull_06" content_type="model/stl" file="meshes/r_ankle_cross_hull_06.stl"/>
+    <mesh name="r_ankle_cross_hull_07" content_type="model/stl" file="meshes/r_ankle_cross_hull_07.stl"/>
     <mesh name="r_foot_black" content_type="model/stl" file="meshes/r_foot_black.stl"/>
     <mesh name="r_foot_metal" content_type="model/stl" file="meshes/r_foot_metal.stl"/>
     <mesh name="r_foot_pearl" content_type="model/stl" file="meshes/r_foot_pearl.stl"/>
-    <mesh name="r_foot_hull" content_type="model/stl" file="meshes/r_foot_hull.stl"/>
+    <mesh name="r_foot_hull_00" content_type="model/stl" file="meshes/r_foot_hull_00.stl"/>
+    <mesh name="r_foot_hull_01" content_type="model/stl" file="meshes/r_foot_hull_01.stl"/>
+    <mesh name="r_foot_hull_02" content_type="model/stl" file="meshes/r_foot_hull_02.stl"/>
+    <mesh name="r_foot_hull_03" content_type="model/stl" file="meshes/r_foot_hull_03.stl"/>
+    <mesh name="r_foot_hull_04" content_type="model/stl" file="meshes/r_foot_hull_04.stl"/>
+    <mesh name="r_foot_hull_05" content_type="model/stl" file="meshes/r_foot_hull_05.stl"/>
+    <mesh name="r_foot_hull_06" content_type="model/stl" file="meshes/r_foot_hull_06.stl"/>
+    <mesh name="r_foot_hull_07" content_type="model/stl" file="meshes/r_foot_hull_07.stl"/>
+    <mesh name="r_foot_hull_08" content_type="model/stl" file="meshes/r_foot_hull_08.stl"/>
+    <mesh name="r_foot_hull_09" content_type="model/stl" file="meshes/r_foot_hull_09.stl"/>
+    <mesh name="r_foot_hull_10" content_type="model/stl" file="meshes/r_foot_hull_10.stl"/>
+    <mesh name="r_foot_hull_11" content_type="model/stl" file="meshes/r_foot_hull_11.stl"/>
+    <mesh name="r_foot_hull_12" content_type="model/stl" file="meshes/r_foot_hull_12.stl"/>
+    <mesh name="r_foot_hull_13" content_type="model/stl" file="meshes/r_foot_hull_13.stl"/>
   </asset>
 
   <worldbody>
     <light pos="1.5 -2.5 3.2" dir="-0.324443 0.486664 -0.811107" diffuse="0.75 0.75 0.75"/>
     <light pos="-2 -1.5 2.2" dir="0.557086 0.371391 -0.742781" diffuse="0.35 0.35 0.35"/>
-    <geom pos="0 0 0.0306703" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="base_link_black"/>
-    <geom pos="0 0 0.0306703" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.105 0.11 1" density="0" material="dark" mesh="base_link_dark"/>
-    <geom pos="0 0 0.0306703" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="base_link_metal"/>
-    <geom pos="0 0 0.0306703" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="base_link_pearl"/>
-    <geom pos="0 0 0.0306703" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull"/>
-    <body name="torso" pos="0 0.0006 0.966687" gravcomp="1">
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="base_link_black"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.105 0.11 1" density="0" material="dark" mesh="base_link_dark"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="base_link_metal"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="base_link_pearl"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull_00"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull_01"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull_02"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull_03"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull_04"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull_05"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull_06"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull_07"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull_08"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull_09"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull_10"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull_11"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull_12"/>
+    <geom pos="0 0 0.0305872" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="base_link_hull_13"/>
+    <body name="torso" pos="0 0.0006 0.966604" gravcomp="1">
       <inertial pos="1e-06 -0.006413 0.322526" quat="0.706823 -0.00960755 0.009708 0.707259" mass="7.5997" diaginertia="0.273107 0.227066 0.0730116"/>
       <joint name="waist_yaw" range="-1.5708 1.5708" actuatorfrcrange="-60 60" armature="0.01" damping="0.1"/>
       <geom pos="3.45589e-19 2.60209e-17 -1.22125e-15" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="torso_black"/>
       <geom pos="1.02919e-17 -9.21572e-19 -4.16334e-15" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.105 0.11 1" density="0" material="dark" mesh="torso_dark"/>
       <geom pos="5.709e-19 6.07153e-18 -1.05471e-15" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="torso_metal"/>
       <geom pos="3.91732e-18 8.32667e-17 -1.77636e-15" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="torso_pearl"/>
-      <geom pos="2.71051e-18 2.94903e-17 -9.99201e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull"/>
+      <geom pos="2.34188e-17 3.747e-16 -9.99201e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_00"/>
+      <geom pos="-2.0776e-17 -3.9465e-17 -5.77316e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_01"/>
+      <geom pos="4.90983e-18 1.38778e-17 -4.57967e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_02"/>
+      <geom pos="-5.68989e-16 -1.52656e-16 -3.10862e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_03"/>
+      <geom pos="-6.93889e-16 2.63678e-16 -4.10783e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_04"/>
+      <geom pos="-2.08167e-16 -1.94289e-16 -1.22125e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_05"/>
+      <geom pos="-3.88578e-16 -1.38778e-16 -1.33227e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_06"/>
+      <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_07"/>
+      <geom pos="2.35922e-16 -1.56125e-16 -9.99201e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_08"/>
+      <geom pos="-2.498e-16 2.42861e-16 -9.99201e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_09"/>
+      <geom pos="-3.05311e-16 -2.11636e-16 -1.33227e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_10"/>
+      <geom pos="-1.11022e-16 7.63278e-17 -3.88578e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_11"/>
+      <geom pos="2.498e-16 2.98372e-16 -1.16573e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_12"/>
+      <geom pos="-4.44089e-16 -8.67362e-17 -1.60982e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_13"/>
+      <geom pos="-4.30211e-16 1.45717e-16 -1.66533e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_14"/>
+      <geom pos="-2.77556e-16 3.33067e-16 -1.55431e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_15"/>
+      <geom pos="4.30211e-16 -2.84495e-16 -2.10942e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_16"/>
+      <geom pos="1.66533e-16 -1.17961e-16 -1.38778e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_17"/>
+      <geom pos="1.04083e-16 1.80411e-16 -9.99201e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_18"/>
+      <geom pos="2.15106e-16 1.31839e-16 -1.60982e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="torso_hull_19"/>
       <body name="neck_link" pos="0 -0.0006 0.554" gravcomp="1">
         <inertial pos="-0.002615 -9.6e-05 0.097128" quat="0.999253 -0.00855705 -0.0340497 0.0161397" mass="0.3936" diaginertia="0.000373205 0.000362076 0.00016866"/>
         <joint name="neck_yaw" range="-1.22173 1.22173" actuatorfrcrange="-5 5" armature="0.01" damping="0.1"/>
         <geom pos="-6.83047e-18 1.17094e-17 -9.29812e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="neck_link_black"/>
         <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="neck_link_metal"/>
-        <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="neck_link_hull"/>
+        <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="neck_link_hull_00"/>
+        <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="neck_link_hull_01"/>
         <body name="head" pos="0 0 0.109" gravcomp="1">
           <inertial pos="-7.7e-05 -0.027646 0.055889" quat="0.652045 -0.261279 0.272116 0.657665" mass="0.8244" diaginertia="0.00396015 0.00346553 0.00257511"/>
           <joint name="neck_pitch" range="-0.349066 0.523599" actuatorfrcrange="-5 5" armature="0.01" damping="0.1" axis="1 0 0"/>
@@ -164,7 +516,20 @@
           <geom pos="1.39337e-18 3.747e-16 -1.80411e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.012 0.016 0.02 1" density="0" material="glass" mesh="head_glass"/>
           <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="head_metal"/>
           <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="head_pearl"/>
-          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull"/>
+          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull_00"/>
+          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull_01"/>
+          <geom pos="-1.8735e-16 -2.42861e-16 -7.21645e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull_02"/>
+          <geom pos="1.35308e-16 1.04083e-16 -7.21645e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull_03"/>
+          <geom pos="-1.83881e-16 1.49186e-16 -1.05471e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull_04"/>
+          <geom pos="-1.17961e-16 -2.35922e-16 -2.22045e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull_05"/>
+          <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull_06"/>
+          <geom pos="1.17961e-16 -3.60822e-16 -3.33067e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull_07"/>
+          <geom pos="2.11636e-16 -3.95517e-16 -1.16573e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull_08"/>
+          <geom pos="1.59595e-16 1.52656e-16 -4.57967e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull_09"/>
+          <geom pos="-1.11022e-16 1.11022e-16 -3.05311e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull_10"/>
+          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull_11"/>
+          <geom pos="-9.36751e-17 2.42861e-16 1.8735e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull_12"/>
+          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="head_hull_13"/>
         </body>
       </body>
       <body name="l_arm_link1" pos="0.16332 -0.0006 0.4474" gravcomp="1">
@@ -173,56 +538,123 @@
         <geom pos="-3.33067e-16 1.8735e-16 -3.20924e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="l_arm_link1_black"/>
         <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.105 0.11 1" density="0" material="dark" mesh="l_arm_link1_dark"/>
         <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="l_arm_link1_metal"/>
-        <geom pos="-5.41234e-16 2.15106e-16 -3.16587e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull_00"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull_01"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull_02"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull_03"/>
+        <geom pos="-3.19189e-16 -1.31839e-16 -1.13841e-18" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull_04"/>
+        <geom pos="-2.91434e-16 -3.81639e-17 3.1225e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull_05"/>
+        <geom pos="-3.81639e-16 1.73472e-16 2.98372e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull_06"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull_07"/>
+        <geom pos="-4.44089e-16 4.16334e-16 -5.29091e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull_08"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull_09"/>
+        <geom pos="-3.60822e-16 9.71445e-17 -2.498e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull_10"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull_11"/>
+        <geom pos="-2.91434e-16 4.33681e-17 3.98986e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull_12"/>
+        <geom pos="-7.49401e-16 9.02056e-17 -2.98372e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link1_hull_13"/>
         <body name="l_arm_link2" pos="0.06604 0 0" gravcomp="1">
           <inertial pos="0.001827 -0.011429 -0.085995" quat="0.991411 -0.123612 0.0425587 0.00348234" mass="0.7965" diaginertia="0.0025571 0.00243438 0.00145042"/>
           <joint name="l_shoulder_roll" range="-0.349066 2.79253" actuatorfrcrange="-53 53" armature="0.01" damping="0.1" axis="0 -0.990068 0.14059"/>
           <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="l_arm_link2_black"/>
           <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="l_arm_link2_metal"/>
-          <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull"/>
+          <geom pos="-1.42247e-16 -4.68375e-17 -3.19189e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull_00"/>
+          <geom pos="1.45717e-16 -4.0766e-17 -2.91434e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull_01"/>
+          <geom pos="-1.76942e-16 -3.46945e-16 -3.67761e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull_02"/>
+          <geom pos="2.42861e-16 -3.1225e-16 -2.77556e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull_03"/>
+          <geom pos="1.86483e-17 -3.46945e-16 -1.00614e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull_04"/>
+          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull_05"/>
+          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull_06"/>
+          <geom pos="8.84709e-17 2.70617e-16 2.08167e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull_07"/>
+          <geom pos="5.55112e-17 -2.56739e-16 2.08167e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull_08"/>
+          <geom pos="-1.51788e-18 5.55112e-17 4.57967e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull_09"/>
+          <geom pos="5.46438e-17 -3.46945e-17 3.05311e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull_10"/>
+          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull_11"/>
+          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull_12"/>
+          <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link2_hull_13"/>
           <body name="l_arm_link3" pos="-3e-05 -0.01616 -0.11076" gravcomp="1">
             <inertial pos="-0.001221 -0.021366 -0.161791" quat="0.997467 -0.0705796 0.00676995 -0.0056969" mass="0.8521" diaginertia="0.00481835 0.00459942 0.000957415"/>
             <joint name="l_upper_arm_yaw" range="-2.0944 2.0944" actuatorfrcrange="-22 22" armature="0.01" damping="0.1" axis="0 -0.135729 -0.990746"/>
             <geom pos="7.04731e-19 8.67362e-17 6.38378e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="l_arm_link3_black"/>
             <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="l_arm_link3_metal"/>
             <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="l_arm_link3_pearl"/>
-            <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull"/>
+            <geom pos="6.76542e-17 -1.94289e-16 7.21645e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull_00"/>
+            <geom pos="-4.68375e-17 -1.56125e-16 7.21645e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull_01"/>
+            <geom pos="1.249e-16 1.59595e-16 6.10623e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull_02"/>
+            <geom pos="-1.35308e-16 2.15106e-16 8.60423e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull_03"/>
+            <geom pos="-1.249e-16 1.35308e-16 6.10623e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull_04"/>
+            <geom pos="-8.0231e-18 9.36751e-17 6.66134e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull_05"/>
+            <geom pos="1.52656e-16 4.85723e-17 6.10623e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull_06"/>
+            <geom pos="-2.15106e-16 2.08167e-17 8.60423e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull_07"/>
+            <geom pos="2.01228e-16 2.25514e-17 7.21645e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull_08"/>
+            <geom pos="1.76942e-16 4.25007e-17 8.60423e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull_09"/>
+            <geom pos="-2.74439e-19 4.59702e-17 3.88578e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull_10"/>
+            <geom pos="-1.56125e-16 2.12504e-17 7.21645e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull_11"/>
+            <geom pos="-7.75205e-18 1.11022e-16 1.11022e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull_12"/>
+            <geom pos="-1.17961e-16 6.59195e-17 4.996e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_arm_link3_hull_13"/>
             <body name="l_arm_link4" pos="-1e-05 -0.02791 -0.20252" gravcomp="1">
               <inertial pos="-0.004564 0.0024 -0.070434" quat="0.685507 -0.174981 -0.170542 0.685841" mass="0.6069" diaginertia="0.00124547 0.00107482 0.000826235"/>
               <joint name="l_elbow" range="-2.26893 0" actuatorfrcrange="-22 22" armature="0.01" damping="0.1" axis="1 0 0"/>
               <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="g_l_arm_link4_black"/>
               <geom pos="1.21431e-17 -7.1991e-17 8.32667e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="g_l_arm_link4_metal"/>
-              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull"/>
+              <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull_00"/>
+              <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull_01"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull_02"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull_03"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull_04"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull_05"/>
+              <geom pos="1.95156e-18 -6.07153e-18 4.30211e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull_06"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull_07"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull_08"/>
+              <geom pos="-1.17961e-16 -7.37257e-18 3.05311e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull_09"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull_10"/>
+              <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull_11"/>
+              <geom pos="-2.08167e-16 5.72459e-17 2.91434e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull_12"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_arm_link4_hull_13"/>
               <body name="l_forearm" pos="-3.9e-05 0.00219 -0.107" gravcomp="1">
                 <inertial pos="0.014676 0.00011 -0.029477" quat="0.000441276 0.920521 0.00133043 0.390691" mass="0.1008" diaginertia="0.000139828 0.000125894 7.27008e-05"/>
                 <joint name="l_forearm_roll" range="-1.91986 1.91986" actuatorfrcrange="-22 22" armature="0.01" damping="0.1" axis="0 0 -1"/>
                 <geom pos="-1.31839e-16 -9.89334e-19 2.70617e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="g_l_forearm_black"/>
                 <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="g_l_forearm_metal"/>
-                <geom pos="-1.04083e-16 -8.89046e-18 3.40006e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_forearm_hull"/>
+                <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_forearm_hull_00"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_forearm_hull_01"/>
                 <body name="l_wrist" pos="0 0.000177 -0.058991" gravcomp="1">
                   <inertial pos="-0.003689 0.001132 -0.029499" quat="0.703751 -0.0319911 -0.0546021 0.707622" mass="0.6208" diaginertia="0.000995844 0.000989473 0.00040503"/>
                   <joint name="l_wrist_pitch" range="-1.0472 1.0472" actuatorfrcrange="-7 7" armature="0.01" damping="0.1" axis="1 0 0"/>
                   <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="g_l_wrist_black"/>
                   <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="g_l_wrist_metal"/>
-                  <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_wrist_hull"/>
+                  <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_wrist_hull_00"/>
+                  <geom pos="6.93889e-18 3.08998e-18 4.09395e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_wrist_hull_01"/>
                   <body name="l_gripper" pos="4e-06 0 -0.060064" gravcomp="1">
                     <inertial pos="0.000103 0.000452 -0.069702" quat="0.786437 0.617662 -0.00293109 0.00167389" mass="0.3783" diaginertia="0.000862495 0.000642564 0.000404073"/>
                     <joint name="l_wrist_yaw" range="-1.5708 1.5708" actuatorfrcrange="-7 7" armature="0.01" damping="0.1" axis="0 -1 0"/>
                     <geom pos="-7.58942e-19 -2.77556e-17 2.35922e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="g_l_gripper_black"/>
                     <geom pos="-2.1684e-19 -2.35922e-16 4.996e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="g_l_gripper_metal"/>
                     <geom pos="-3.07642e-18 2.56739e-16 4.30211e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="g_l_gripper_pearl"/>
-                    <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull"/>
+                    <geom pos="1.21973e-18 1.21431e-16 5.13478e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull_00"/>
+                    <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull_01"/>
+                    <geom pos="-6.41848e-17 -1.00614e-16 6.38378e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull_02"/>
+                    <geom pos="-2.73219e-17 -2.18575e-16 7.77156e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull_03"/>
+                    <geom pos="-3.46945e-18 1.8735e-16 7.63278e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull_04"/>
+                    <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull_05"/>
+                    <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull_06"/>
+                    <geom pos="-1.8838e-18 -3.1225e-16 4.996e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull_07"/>
+                    <geom pos="-4.9399e-18 3.53884e-16 5.27356e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull_08"/>
+                    <geom pos="1.31121e-18 9.71445e-17 3.19189e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull_09"/>
+                    <geom pos="-6.76542e-17 -1.76942e-16 5.55112e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull_10"/>
+                    <geom pos="-1.91768e-18 1.59595e-16 3.88578e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull_11"/>
+                    <geom pos="-2.9985e-19 -1.16226e-16 5.55112e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull_12"/>
+                    <geom pos="-2.6258e-18 -7.45931e-17 3.33067e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_gripper_hull_13"/>
                     <body name="l_jaw_a" pos="-0.014965 0.0074 -0.101236" gravcomp="1">
                       <inertial pos="-0.018148 -0.006756 -0.038768" quat="0.535775 0.145619 0.09187 0.82662" mass="0.0633" diaginertia="8.78338e-05 8.55262e-05 1.81544e-05"/>
                       <joint name="l_jaw_a" range="0 0.392699" actuatorfrcrange="-4.1 4.1" armature="0.01" damping="0.1" axis="0 -1 0"/>
                       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="g_l_jaw_a_black"/>
-                      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_jaw_a_hull"/>
+                      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_jaw_a_hull_00"/>
                     </body>
                     <body name="l_jaw_b" pos="0.015035 0.0074 -0.101236" gravcomp="1">
                       <inertial pos="0.018982 -0.007653 -0.04142" quat="0.816871 -0.0768627 -0.154984 0.550267" mass="0.0581" diaginertia="7.70164e-05 7.46657e-05 1.63782e-05"/>
                       <joint name="l_jaw_b" range="0 0.392699" actuatorfrcrange="-4.1 4.1" armature="0.01" damping="0.1" axis="0 1 0"/>
                       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="g_l_jaw_b_black"/>
-                      <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_jaw_b_hull"/>
+                      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_l_jaw_b_hull_00"/>
                     </body>
                   </body>
                 </body>
@@ -237,55 +669,122 @@
         <geom pos="3.747e-16 2.08167e-16 -3.64292e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="r_arm_link1_black"/>
         <geom pos="3.46945e-16 3.88578e-16 -5.55112e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.105 0.11 1" density="0" material="dark" mesh="r_arm_link1_dark"/>
         <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="r_arm_link1_metal"/>
-        <geom pos="5.41234e-16 2.15106e-16 -3.03577e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull"/>
+        <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull_00"/>
+        <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull_01"/>
+        <geom pos="6.10623e-16 1.17961e-16 -2.60209e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull_02"/>
+        <geom pos="4.16334e-16 -7.97973e-17 9.32414e-18" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull_03"/>
+        <geom pos="3.46945e-16 -1.2837e-16 -7.15573e-18" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull_04"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull_05"/>
+        <geom pos="5.27356e-16 1.249e-16 -1.52656e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull_06"/>
+        <geom pos="3.67761e-16 3.40006e-16 -4.0766e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull_07"/>
+        <geom pos="6.38378e-16 4.33681e-18 -1.25767e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull_08"/>
+        <geom pos="3.88578e-16 9.19403e-17 -3.19189e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull_09"/>
+        <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull_10"/>
+        <geom pos="5.13478e-16 4.0766e-17 9.71445e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull_11"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull_12"/>
+        <geom pos="6.66134e-16 2.25514e-17 -3.60822e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link1_hull_13"/>
         <body name="r_arm_link2" pos="-0.06604 0 0" gravcomp="1">
           <inertial pos="-0.001814 -0.011367 -0.086034" quat="0.991254 -0.123191 -0.0445806 -0.0158905" mass="0.7944" diaginertia="0.00255977 0.00242821 0.00144572"/>
           <joint name="r_shoulder_roll" range="-0.349066 2.79253" actuatorfrcrange="-53 53" armature="0.01" damping="0.1" axis="0 0.990068 -0.14059"/>
           <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="r_arm_link2_black"/>
           <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="r_arm_link2_metal"/>
-          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull"/>
+          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull_00"/>
+          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull_01"/>
+          <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull_02"/>
+          <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull_03"/>
+          <geom pos="-5.89806e-17 -6.59195e-17 -4.30211e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull_04"/>
+          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull_05"/>
+          <geom pos="-2.42861e-16 3.26128e-16 -1.52656e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull_06"/>
+          <geom pos="-6.15827e-17 -3.72966e-17 3.26128e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull_07"/>
+          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull_08"/>
+          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull_09"/>
+          <geom pos="-1.07553e-16 2.42861e-16 -3.67761e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull_10"/>
+          <geom pos="-2.1684e-18 7.28584e-17 5.41234e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull_11"/>
+          <geom pos="-5.20417e-17 3.1225e-16 3.1225e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull_12"/>
+          <geom pos="-1.59595e-16 2.70617e-16 6.41848e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link2_hull_13"/>
           <body name="r_arm_link3" pos="3e-05 -0.01616 -0.11076" gravcomp="1">
             <inertial pos="0.001023 -0.021405 -0.162061" quat="0.997469 -0.0706175 -0.00596194 0.00572804" mass="0.8587" diaginertia="0.00483683 0.00462139 0.000962987"/>
             <joint name="r_upper_arm_yaw" range="-2.0944 2.0944" actuatorfrcrange="-22 22" armature="0.01" damping="0.1" axis="0 0.135729 0.990746"/>
             <geom pos="-6.47133e-19 2.77556e-17 2.63678e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="r_arm_link3_black"/>
             <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="r_arm_link3_metal"/>
-            <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull"/>
+            <geom pos="4.98733e-18 5.55112e-17 4.71845e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull_00"/>
+            <geom pos="2.15106e-16 1.31839e-16 8.60423e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull_01"/>
+            <geom pos="-2.04697e-16 -9.88792e-17 1.02696e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull_02"/>
+            <geom pos="-2.01228e-16 -5.55112e-17 9.4369e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull_03"/>
+            <geom pos="6.7085e-18 2.11636e-16 9.71445e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull_04"/>
+            <geom pos="1.94289e-16 -1.31839e-16 1.22125e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull_05"/>
+            <geom pos="-2.08167e-16 1.8735e-16 1.16573e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull_06"/>
+            <geom pos="1.52656e-16 -2.77556e-17 7.21645e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull_07"/>
+            <geom pos="-1.56125e-16 -3.20924e-17 7.21645e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull_08"/>
+            <geom pos="2.46331e-16 -9.36751e-17 1.30451e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull_09"/>
+            <geom pos="2.54788e-18 4.85723e-17 4.16334e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull_10"/>
+            <geom pos="-7.50132e-18 1.07553e-16 1.02696e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull_11"/>
+            <geom pos="2.25514e-16 2.11636e-16 1.13798e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull_12"/>
+            <geom pos="-3.05311e-16 2.25514e-16 1.249e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_arm_link3_hull_13"/>
             <body name="r_arm_link4" pos="1e-05 -0.02791 -0.20252" gravcomp="1">
               <inertial pos="0.004564 0.0024 -0.070435" quat="0.685818 0.170545 0.175008 0.685522" mass="0.6069" diaginertia="0.00124547 0.00107481 0.00082622"/>
               <joint name="r_elbow" range="-2.26893 0" actuatorfrcrange="-22 22" armature="0.01" damping="0.1" axis="1 0 0"/>
               <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="g_r_arm_link4_black"/>
               <geom pos="-9.32414e-18 -6.76542e-17 7.91034e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="g_r_arm_link4_metal"/>
-              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull"/>
+              <geom pos="3.19189e-16 1.04083e-17 1.2837e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull_00"/>
+              <geom pos="2.63678e-16 -1.40946e-18 1.21431e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull_01"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull_02"/>
+              <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull_03"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull_04"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull_05"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull_06"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull_07"/>
+              <geom pos="-8.32667e-17 -5.63785e-18 2.35922e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull_08"/>
+              <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull_09"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull_10"/>
+              <geom pos="6.59195e-17 -1.0842e-17 6.245e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull_11"/>
+              <geom pos="2.56739e-16 -1.25767e-17 3.81639e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull_12"/>
+              <geom pos="2.01228e-16 -1.12757e-17 3.88578e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_arm_link4_hull_13"/>
               <body name="r_forearm" pos="3.4e-05 0.002186 -0.107" gravcomp="1">
                 <inertial pos="-0.014671 0.000113 -0.029477" quat="0.00134621 0.390698 0.000416257 0.920518" mass="0.1008" diaginertia="0.000139828 0.000125895 7.27007e-05"/>
                 <joint name="r_forearm_roll" range="-1.91986 1.91986" actuatorfrcrange="-22 22" armature="0.01" damping="0.1"/>
                 <geom pos="1.23165e-16 -9.62229e-19 2.56739e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="g_r_forearm_black"/>
                 <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="g_r_forearm_metal"/>
-                <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_forearm_hull"/>
+                <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_forearm_hull_00"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_forearm_hull_01"/>
                 <body name="r_wrist" pos="0 0.000181 -0.058991" gravcomp="1">
                   <inertial pos="0.003693 0.001132 -0.029499" quat="0.705098 0.0550042 0.0317733 0.706259" mass="0.6208" diaginertia="0.000995982 0.000989841 0.000404523"/>
                   <joint name="r_wrist_pitch" range="-1.0472 1.0472" actuatorfrcrange="-7 7" armature="0.01" damping="0.1" axis="1 0 0"/>
                   <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="g_r_wrist_black"/>
                   <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="g_r_wrist_metal"/>
-                  <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_wrist_hull"/>
+                  <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_wrist_hull_00"/>
+                  <geom pos="-5.63785e-18 2.92735e-18 2.56739e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_wrist_hull_01"/>
                   <body name="r_gripper" pos="1e-06 0 -0.060064" gravcomp="1">
                     <inertial pos="-0.000106 2.8e-05 -0.069495" quat="0.784875 0.619649 0.00263173 -0.000294039" mass="0.3783" diaginertia="0.000872299 0.00064904 0.000410106"/>
                     <joint name="r_wrist_yaw" range="-1.5708 1.5708" actuatorfrcrange="-7 7" armature="0.01" damping="0.1" axis="0 1 0"/>
                     <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="g_r_gripper_black"/>
                     <geom pos="-4.33681e-19 -3.19189e-16 6.52256e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="g_r_gripper_metal"/>
                     <geom pos="-2.30393e-18 3.53884e-16 5.82867e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="g_r_gripper_pearl"/>
-                    <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull"/>
+                    <geom pos="-4.8247e-18 -2.28983e-16 2.42861e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull_00"/>
+                    <geom pos="-1.12486e-18 -1.70003e-16 2.35922e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull_01"/>
+                    <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull_02"/>
+                    <geom pos="1.65341e-18 -2.77556e-16 4.71845e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull_03"/>
+                    <geom pos="3.14419e-18 5.55112e-16 7.21645e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull_04"/>
+                    <geom pos="-7.14896e-19 2.91434e-16 4.57967e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull_05"/>
+                    <geom pos="-1.96512e-18 1.66533e-16 5.96745e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull_06"/>
+                    <geom pos="7.15573e-18 -1.11022e-16 5.55112e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull_07"/>
+                    <geom pos="2.24633e-18 -6.41848e-17 3.1225e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull_08"/>
+                    <geom pos="-3.00866e-18 -2.70617e-16 3.33067e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull_09"/>
+                    <geom pos="7.18284e-19 1.56125e-16 5.55112e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull_10"/>
+                    <geom pos="-1.94606e-18 1.04083e-16 2.91434e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull_11"/>
+                    <geom pos="3.02221e-18 3.40006e-16 5.41234e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull_12"/>
+                    <geom pos="4.24194e-18 2.84495e-16 4.996e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_gripper_hull_13"/>
                     <body name="r_jaw_a" pos="0.014965 0.0074 -0.101236" gravcomp="1">
                       <inertial pos="0.018148 -0.006756 -0.038768" quat="0.827211 -0.0917722 -0.145695 0.534858" mass="0.0633" diaginertia="8.78392e-05 8.55243e-05 1.81517e-05"/>
                       <joint name="r_jaw_a" range="0 0.392699" actuatorfrcrange="-4.1 4.1" armature="0.01" damping="0.1" axis="0 -1 0"/>
                       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="g_r_jaw_a_black"/>
-                      <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_jaw_a_hull"/>
+                      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_jaw_a_hull_00"/>
                     </body>
                     <body name="r_jaw_b" pos="-0.015035 0.0074 -0.101236" gravcomp="1">
                       <inertial pos="-0.018982 -0.007653 -0.04142" quat="0.547676 0.155229 0.0763775 0.818609" mass="0.0581" diaginertia="7.70252e-05 7.47086e-05 1.64177e-05"/>
                       <joint name="r_jaw_b" range="0 0.392699" actuatorfrcrange="-4.1 4.1" armature="0.01" damping="0.1" axis="0 1 0"/>
                       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="g_r_jaw_b_black"/>
-                      <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_jaw_b_hull"/>
+                      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="g_r_jaw_b_hull_00"/>
                     </body>
                   </body>
                 </body>
@@ -295,90 +794,229 @@
         </body>
       </body>
     </body>
-    <body name="l_hip_pitch_link" pos="0.092 0.0006 0.878687" gravcomp="1">
+    <body name="l_hip_pitch_link" pos="0.092 0.0006 0.878604" gravcomp="1">
       <inertial pos="0.059712 0.000936 0.000765" quat="0.630744 0.301805 0.307252 0.645501" mass="0.9796" diaginertia="0.00171169 0.0013136 0.00126196"/>
       <joint name="Hip_F_L" range="-0.349066 1.5708" actuatorfrcrange="-222 222" armature="0.01" damping="0.1" axis="-1 0 0"/>
       <geom pos="-3.60822e-16 -1.56125e-17 1.57209e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="l_hip_pitch_link_black"/>
       <geom pos="-5.27356e-16 4.33681e-17 -2.28983e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="l_hip_pitch_link_metal"/>
-      <geom pos="-2.77556e-16 -7.37257e-18 -6.28837e-18" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull"/>
+      <geom pos="-4.30211e-16 -1.11022e-16 -2.08167e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull_00"/>
+      <geom pos="-4.85723e-16 -1.42247e-16 1.63064e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull_01"/>
+      <geom pos="-5.82867e-16 5.72459e-17 -2.77556e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull_02"/>
+      <geom pos="-3.88578e-16 -1.49186e-16 -3.81639e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull_03"/>
+      <geom pos="-4.02456e-16 1.2837e-16 -4.02456e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull_04"/>
+      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull_05"/>
+      <geom pos="-6.93889e-16 -1.63064e-16 -1.00614e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull_06"/>
+      <geom pos="-7.77156e-16 -8.84709e-17 2.98372e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull_07"/>
+      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull_08"/>
+      <geom pos="-2.32453e-16 1.14492e-16 2.25514e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull_09"/>
+      <geom pos="-5.27356e-16 8.32667e-17 -7.45931e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull_10"/>
+      <geom pos="-5.55112e-16 9.19403e-17 1.9082e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull_11"/>
+      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull_12"/>
+      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_pitch_link_hull_13"/>
       <body name="l_hip_roll_link" pos="0.0605 0 0" gravcomp="1">
         <inertial pos="0.002056 -0.003678 -0.091265" quat="0.984341 0.112097 0.0643427 -0.11986" mass="1.7903" diaginertia="0.00557519 0.00541056 0.0033522"/>
         <joint name="Hip_A_L" range="-0.174533 1.0472" actuatorfrcrange="-120 120" armature="0.01" damping="0.1" axis="0 -1 0"/>
         <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="l_hip_roll_link_black"/>
         <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="l_hip_roll_link_metal"/>
-        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull"/>
+        <geom pos="5.72459e-17 2.15106e-16 4.16334e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull_00"/>
+        <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull_01"/>
+        <geom pos="-5.89806e-17 -2.498e-16 -4.51028e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull_02"/>
+        <geom pos="-5.20417e-18 -1.45717e-16 3.05311e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull_03"/>
+        <geom pos="-3.40006e-16 7.97973e-17 -3.95517e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull_04"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull_05"/>
+        <geom pos="-2.22045e-16 -1.80411e-16 -3.81639e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull_06"/>
+        <geom pos="-8.32667e-17 2.77556e-16 -5.11743e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull_07"/>
+        <geom pos="1.04083e-16 2.28983e-16 3.46945e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull_08"/>
+        <geom pos="-1.99493e-17 -1.04083e-16 4.996e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull_09"/>
+        <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull_10"/>
+        <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull_11"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull_12"/>
+        <geom pos="1.52656e-16 9.71445e-17 2.91434e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_hip_roll_link_hull_13"/>
         <body name="l_thigh" pos="0 0 -0.1058" gravcomp="1">
           <inertial pos="-0.00342 -0.000464 -0.211709" quat="0.719078 0.0283775 0.0309606 0.693659" mass="3.1727" diaginertia="0.0306819 0.0298111 0.00549208"/>
           <joint name="Hip_R_L" range="-0.523599 1.5708" actuatorfrcrange="-120 120" armature="0.01" damping="0.1"/>
           <geom pos="1.66533e-16 1.09288e-16 2.498e-15" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="l_thigh_black"/>
           <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="l_thigh_metal"/>
           <geom pos="-5.42101e-19 6.28837e-18 4.71845e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="l_thigh_pearl"/>
-          <geom pos="7.58942e-19 2.77556e-17 5.55112e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull"/>
+          <geom pos="2.77556e-16 2.77556e-16 1.85962e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull_00"/>
+          <geom pos="-2.46331e-16 -2.70617e-16 2.05391e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull_01"/>
+          <geom pos="8.32667e-17 3.03577e-17 2.66454e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull_02"/>
+          <geom pos="2.498e-16 1.249e-16 1.47105e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull_03"/>
+          <geom pos="1.73472e-16 7.63278e-17 1.05471e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull_04"/>
+          <geom pos="2.42861e-16 1.11022e-16 1.36002e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull_05"/>
+          <geom pos="3.95517e-16 3.64292e-17 1.66533e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull_06"/>
+          <geom pos="3.26128e-16 2.08167e-16 2.16493e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull_07"/>
+          <geom pos="3.46945e-16 -1.04083e-16 1.97065e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull_08"/>
+          <geom pos="-2.42861e-16 2.42861e-16 2.08167e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull_09"/>
+          <geom pos="-1.38778e-16 3.20924e-17 1.41553e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull_10"/>
+          <geom pos="6.43745e-20 5.42101e-18 4.71845e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull_11"/>
+          <geom pos="-3.46945e-16 -1.05818e-16 2.27596e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull_12"/>
+          <geom pos="-1.8735e-16 -1.59595e-16 1.33227e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_thigh_hull_13"/>
           <body name="l_shank_foot" pos="2e-05 0 -0.2862" gravcomp="1">
             <inertial pos="-0.004654 0.016472 -0.217463" quat="0.808748 0.0254489 0.0130035 0.587461" mass="4.0802" diaginertia="0.0400353 0.0398969 0.00652625"/>
             <joint name="Knee_L" range="-1.74533 0" actuatorfrcrange="-222 222" armature="0.01" damping="0.1" axis="-1 0 0"/>
             <geom pos="3.29597e-17 -2.68882e-17 6.66134e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="l_shank_foot_black"/>
             <geom pos="1.12757e-17 -6.93889e-17 8.32667e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="l_shank_foot_metal"/>
             <geom pos="-7.80626e-18 -3.29597e-17 5.55112e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="l_shank_foot_pearl"/>
-            <geom pos="6.50521e-18 -2.25514e-17 4.71845e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull"/>
+            <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull_00"/>
+            <geom pos="2.35922e-16 3.98986e-17 2.94903e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull_01"/>
+            <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull_02"/>
+            <geom pos="-1.04083e-16 2.42861e-16 7.45931e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull_03"/>
+            <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull_04"/>
+            <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull_05"/>
+            <geom pos="-5.0307e-17 3.90313e-17 2.28983e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull_06"/>
+            <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull_07"/>
+            <geom pos="-1.56125e-17 -3.1225e-17 9.99201e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull_08"/>
+            <geom pos="-2.42861e-17 -1.56125e-17 2.498e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull_09"/>
+            <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull_10"/>
+            <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull_11"/>
+            <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull_12"/>
+            <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_shank_foot_hull_13"/>
             <body name="l_ankle_cross" pos="-0.00832 0 -0.39362" gravcomp="1">
               <inertial pos="1e-06 0.001223 -0.011203" quat="0.713099 0.701063 -1.22547e-05 -9.62472e-06" mass="0.281" diaginertia="0.000229839 0.000198247 6.18195e-05"/>
               <joint name="Ankle_P_L" range="-0.523599 0.872665" actuatorfrcrange="-72 72" armature="0.01" damping="0.1" axis="1 0 0"/>
               <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="l_ankle_cross_black"/>
               <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="l_ankle_cross_metal"/>
-              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_ankle_cross_hull"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_ankle_cross_hull_00"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_ankle_cross_hull_01"/>
+              <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_ankle_cross_hull_02"/>
               <body name="l_foot" pos="0 0 -0.01796" gravcomp="1">
                 <inertial pos="2e-05 -0.021256 -0.037029" quat="0.469224 0.530334 -0.528599 0.468143" mass="0.7535" diaginertia="0.0036941 0.00356172 0.0010103"/>
                 <joint name="Ankle_R_L" range="-0.261799 0.261799" actuatorfrcrange="-72 72" armature="0.01" damping="0.1" axis="0 1 0"/>
                 <geom pos="-2.96631e-18 2.35922e-16 2.91434e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="l_foot_black"/>
                 <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="l_foot_metal"/>
                 <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="l_foot_pearl"/>
-                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull"/>
+                <geom pos="-5.0307e-17 3.747e-16 2.91434e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull_00"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull_01"/>
+                <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull_02"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull_03"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull_04"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull_05"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull_06"/>
+                <geom pos="7.37257e-18 6.10623e-16 2.94903e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull_07"/>
+                <geom pos="-1.38778e-16 3.60822e-16 5.89806e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull_08"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull_09"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull_10"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull_11"/>
+                <geom pos="4.16334e-17 3.33067e-16 6.93889e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull_12"/>
+                <geom pos="-1.38778e-16 1.19349e-15 2.11636e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="l_foot_hull_13"/>
               </body>
             </body>
           </body>
         </body>
       </body>
     </body>
-    <body name="r_hip_pitch_link" pos="-0.092 0.0006 0.878687" gravcomp="1">
+    <body name="r_hip_pitch_link" pos="-0.092 0.0006 0.878604" gravcomp="1">
       <inertial pos="-0.059712 0.000936 0.000765" quat="0.307478 0.645393 0.630639 0.302028" mass="0.9796" diaginertia="0.00171167 0.00131365 0.00126187"/>
       <joint name="Hip_F_R" range="-0.349066 1.5708" actuatorfrcrange="-222 222" armature="0.01" damping="0.1" axis="-1 0 0"/>
       <geom pos="3.1225e-16 -1.73472e-17 -1.74828e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="r_hip_pitch_link_black"/>
       <geom pos="5.55112e-16 4.77049e-17 -2.39392e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="r_hip_pitch_link_metal"/>
-      <geom pos="2.98372e-16 -8.67362e-18 -3.46945e-18" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull"/>
+      <geom pos="7.21645e-16 1.30104e-16 -3.747e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull_00"/>
+      <geom pos="7.63278e-16 -1.38778e-16 -3.88578e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull_01"/>
+      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull_02"/>
+      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull_03"/>
+      <geom pos="2.98372e-16 -1.249e-16 -2.98372e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull_04"/>
+      <geom pos="3.53884e-16 9.88792e-17 -3.67761e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull_05"/>
+      <geom pos="6.245e-16 9.36751e-17 3.33067e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull_06"/>
+      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull_07"/>
+      <geom pos="2.70617e-16 -1.17961e-16 2.28983e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull_08"/>
+      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull_09"/>
+      <geom pos="2.39392e-16 9.02056e-17 2.70617e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull_10"/>
+      <geom pos="2.498e-16 -5.20417e-17 1.56125e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull_11"/>
+      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull_12"/>
+      <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_pitch_link_hull_13"/>
       <body name="r_hip_roll_link" pos="-0.0605 0 0" gravcomp="1">
         <inertial pos="-0.002066 -0.003689 -0.09128" quat="0.984619 0.111844 -0.0640041 0.117985" mass="1.7912" diaginertia="0.00557817 0.00541514 0.00335579"/>
         <joint name="Hip_A_R" range="-0.174533 1.0472" actuatorfrcrange="-120 120" armature="0.01" damping="0.1" axis="0 1 0"/>
         <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="r_hip_roll_link_black"/>
         <geom pos="4.33681e-18 3.1225e-17 4.57967e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="r_hip_roll_link_metal"/>
-        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull"/>
+        <geom pos="5.20417e-17 -2.56739e-16 -4.85723e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull_00"/>
+        <geom pos="3.1225e-16 2.64545e-17 -3.88578e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull_01"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull_02"/>
+        <geom pos="-2.22045e-16 -1.04083e-17 3.88578e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull_03"/>
+        <geom pos="-1.00614e-16 -1.40946e-17 6.52256e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull_04"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull_05"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull_06"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull_07"/>
+        <geom pos="1.80411e-16 -1.9082e-16 -2.77556e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull_08"/>
+        <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull_09"/>
+        <geom pos="8.89046e-18 -1.59595e-16 4.30211e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull_10"/>
+        <geom pos="1.249e-16 -4.11997e-18 3.46945e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull_11"/>
+        <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull_12"/>
+        <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_hip_roll_link_hull_13"/>
         <body name="r_thigh" pos="0 0 -0.1058" gravcomp="1">
           <inertial pos="0.003421 -0.000465 -0.211709" quat="0.693659 -0.0309633 -0.0283755 0.719078" mass="3.1726" diaginertia="0.0306805 0.0298097 0.00549178"/>
           <joint name="Hip_R_R" range="-0.523599 1.5708" actuatorfrcrange="-120 120" armature="0.01" damping="0.1" axis="0 0 -1"/>
           <geom pos="-1.63064e-16 1.09288e-16 2.38698e-15" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="r_thigh_black"/>
           <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="r_thigh_metal"/>
           <geom pos="1.0842e-18 6.93889e-18 4.71845e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="r_thigh_pearl"/>
-          <geom pos="3.25261e-18 3.98986e-17 5.27356e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull"/>
+          <geom pos="-3.53884e-16 3.53884e-16 2.27596e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull_00"/>
+          <geom pos="-9.02056e-17 3.64292e-17 2.77556e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull_01"/>
+          <geom pos="-2.35922e-16 5.89806e-17 1.4988e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull_02"/>
+          <geom pos="-2.63678e-16 1.04083e-17 1.02696e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull_03"/>
+          <geom pos="1.17961e-16 3.81639e-17 3.60822e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull_04"/>
+          <geom pos="-1.9082e-17 8.67362e-17 4.02456e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull_05"/>
+          <geom pos="3.64292e-17 1.52656e-16 4.71845e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull_06"/>
+          <geom pos="1.94289e-16 1.73472e-16 1.91513e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull_07"/>
+          <geom pos="2.28983e-16 -1.73472e-16 2.22045e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull_08"/>
+          <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull_09"/>
+          <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull_10"/>
+          <geom pos="5.89806e-17 -1.14492e-16 4.996e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull_11"/>
+          <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull_12"/>
+          <geom pos="-1.25767e-17 7.97973e-17 5.82867e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_thigh_hull_13"/>
           <body name="r_shank_foot" pos="-2e-05 0 -0.2862" gravcomp="1">
             <inertial pos="0.004674 0.016474 -0.217468" quat="0.584722 -0.013111 -0.0254331 0.810729" mass="4.0804" diaginertia="0.040039 0.0399022 0.00652876"/>
             <joint name="Knee_R" range="-1.74533 0" actuatorfrcrange="-222 222" armature="0.01" damping="0.1" axis="-1 0 0"/>
             <geom pos="-2.60209e-17 -2.08167e-17 5.27356e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="r_shank_foot_black"/>
             <geom pos="-1.38778e-17 -7.97973e-17 9.15934e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="r_shank_foot_metal"/>
             <geom pos="7.80626e-18 -2.77556e-17 4.71845e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="r_shank_foot_pearl"/>
-            <geom pos="-1.64799e-17 -1.99493e-17 6.38378e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull"/>
+            <geom pos="-2.498e-16 2.60209e-17 1.9082e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull_00"/>
+            <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull_01"/>
+            <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull_02"/>
+            <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull_03"/>
+            <geom pos="9.36751e-17 2.28983e-16 6.93889e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull_04"/>
+            <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull_05"/>
+            <geom pos="5.72459e-17 3.90313e-17 2.498e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull_06"/>
+            <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull_07"/>
+            <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull_08"/>
+            <geom pos="2.94903e-17 -3.81639e-17 1.33227e-15" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull_09"/>
+            <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull_10"/>
+            <geom type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull_11"/>
+            <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull_12"/>
+            <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_shank_foot_hull_13"/>
             <body name="r_ankle_cross" pos="0.00832 0 -0.39362" gravcomp="1">
               <inertial pos="-1e-06 0.001226 -0.011203" quat="0.713086 0.701076 1.10708e-05 1.11292e-05" mass="0.281" diaginertia="0.000229832 0.000198243 6.18139e-05"/>
               <joint name="Ankle_P_R" range="-0.523599 0.872665" actuatorfrcrange="-72 72" armature="0.01" damping="0.1" axis="1 0 0"/>
               <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="r_ankle_cross_black"/>
               <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="r_ankle_cross_metal"/>
-              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_ankle_cross_hull"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_ankle_cross_hull_00"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_ankle_cross_hull_01"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_ankle_cross_hull_02"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_ankle_cross_hull_03"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_ankle_cross_hull_04"/>
+              <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_ankle_cross_hull_05"/>
+              <geom pos="-2.38524e-18 3.26128e-16 5.11743e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_ankle_cross_hull_06"/>
+              <geom pos="-1.89735e-19 -3.67761e-16 5.37764e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_ankle_cross_hull_07"/>
               <body name="r_foot" pos="0 0 -0.01796" gravcomp="1">
                 <inertial pos="-9e-06 -0.021262 -0.037025" quat="0.468231 0.528684 -0.530183 0.469212" mass="0.7535" diaginertia="0.0036958 0.00356369 0.00101013"/>
                 <joint name="Ankle_R_R" range="-0.261799 0.261799" actuatorfrcrange="-72 72" armature="0.01" damping="0.1" axis="0 -1 0"/>
                 <geom pos="-4.06915e-18 2.22045e-16 2.63678e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.035 0.036 0.04 1" density="0" material="black" mesh="r_foot_black"/>
                 <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.55 0.56 0.58 1" density="0" material="metal" mesh="r_foot_metal"/>
                 <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.815 0.791 0.716 1" density="0" material="pearl" mesh="r_foot_pearl"/>
-                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull"/>
+                <geom pos="7.63278e-17 4.44089e-16 3.46945e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull_00"/>
+                <geom pos="-1.19262e-17 7.91034e-16 3.72966e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull_01"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull_02"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull_03"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull_04"/>
+                <geom pos="-7.63278e-17 2.35922e-16 3.46945e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull_05"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull_06"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull_07"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull_08"/>
+                <geom pos="2.10742e-18 -2.35922e-16 1.73472e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull_09"/>
+                <geom pos="-1.9082e-17 1.33227e-15 2.32453e-16" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull_10"/>
+                <geom pos="1.249e-16 3.05311e-16 7.28584e-17" quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull_11"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull_12"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" rgba="0.9 0.3 0.3 0.3" density="0" mesh="r_foot_hull_13"/>
               </body>
             </body>
           </body>
