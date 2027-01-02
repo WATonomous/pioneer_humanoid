@@ -113,9 +113,11 @@ Sim rollout for a flow-matching policy (pi0 / pi0.5 / SmolVLA) on the push-block
   --policy_path <checkpoint> --num_episodes 10
 ```
 
-## 4. Real arm (planned)
+## 4. Real arm
 
-Not runnable yet. The plan is the same leader arm and the same schema, saved under `datasets/pioneer_8dof_left_arm/real/`:
+**Running a policy:** [`humanoid_robot_learning/deploy/README.md`](humanoid_robot_learning/deploy/README.md). Not run on hardware yet.
+
+**Recording:** not runnable yet. The plan is the same leader arm and the same schema, saved under `datasets/pioneer_8dof_left_arm/real/`:
 
 - [#327](https://github.com/WATonomous/pioneer_humanoid/issues/327) — `pioneer_leader_arm_teleop.py --target real`: dry-run by default, `--live` to command the arm; adds the gripper command path.
 - [#328](https://github.com/WATonomous/pioneer_humanoid/issues/328) — real demo recording (cameras, state from motor feedback). Still open there: a separate `humanoid-record` process, or `--target real --record`.

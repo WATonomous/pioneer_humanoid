@@ -72,3 +72,20 @@ def arm_pose_to_vector(
     if input_unit == "rad" and output_unit == "deg":
         return rad_to_deg(vec).astype(np.float32)
     raise ValueError(f"Unsupported unit conversion: {input_unit} -> {output_unit}")
+
+
+def vector_to_arm_pose(msg_type: Any, q_deg: np.ndarray, *, is_left: bool = True, gripper: float | None = None, name: str = "") -> Any:
+    """Inverse of arm_pose_to_vector_deg: an ArmPose of seven joint targets (deg, command frame).
+
+    gripper: 0 open .. 1 closed; None leaves the gripper where it is.
+    """
+    q = [float(a) for a in np.asarray(q_deg, dtype=np.float64).reshape(-1)]
+    if len(q) != len(ARM_POSE_JOINT_NAMES):
+        raise ValueError(f"an ArmPose is {len(ARM_POSE_JOINT_NAMES)} joint targets, got {len(q)}")
+    msg = msg_type()
+    msg.name = name
+    msg.is_left = is_left
+    msg.shoulder.position, msg.elbow.position, msg.wrist.position = q[0:3], q[3:5], q[5:7]
+    msg.include_gripper = gripper is not None
+    msg.gripper_position = 0.0 if gripper is None else float(np.clip(gripper, 0.0, 1.0))
+    return msg
