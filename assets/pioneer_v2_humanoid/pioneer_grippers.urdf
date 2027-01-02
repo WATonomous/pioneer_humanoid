@@ -1,0 +1,2924 @@
+<?xml version="1.0"?>
+<!-- written by build_urdf.py: edit that, not this file -->
+<robot name="pioneer_grippers">
+  <mujoco>
+    <compiler meshdir="." balanceinertia="true" discardvisual="false" />
+  </mujoco>
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0.000016 0.000459 0.867557" />
+      <mass value="5.7832" />
+      <inertia ixx="0.0173563" ixy="-2.30182e-05" ixz="-6.00606e-06" iyy="0.0274946" iyz="0.000105368" izz="0.0216847" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/base_link_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/base_link_dark.stl" />
+      </geometry>
+      <material name="dark">
+        <color rgba="0.100000 0.105000 0.110000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/base_link_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/base_link_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/base_link_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="torso">
+    <inertial>
+      <origin xyz="0.000001 -0.006413 0.322526" />
+      <mass value="7.5997" />
+      <inertia ixx="0.227066" ixy="-2.89969e-05" ixz="-1.98014e-05" iyy="0.272958" iyz="-0.00546333" izz="0.0731609" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/torso_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/torso_dark.stl" />
+      </geometry>
+      <material name="dark">
+        <color rgba="0.100000 0.105000 0.110000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/torso_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/torso_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_13.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_14.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_15.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_16.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_17.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_18.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/torso_hull_19.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="neck_link">
+    <inertial>
+      <origin xyz="-0.002615 -0.000096 0.097128" />
+      <mass value="0.3936" />
+      <inertia ixx="0.000372239" ixy="5.75903e-07" ixz="1.39346e-05" iyy="0.000362038" iyz="-3.06267e-06" izz="0.000169664" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/neck_link_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/neck_link_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/neck_link_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/neck_link_hull_01.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="head">
+    <inertial>
+      <origin xyz="-0.000077 -0.027646 0.055889" />
+      <mass value="0.8244" />
+      <inertia ixx="0.0034655" ixy="-1.16155e-05" ixz="-2.59171e-06" iyy="0.00328409" iyz="-0.000692229" izz="0.0032512" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/head_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/head_glass.stl" />
+      </geometry>
+      <material name="glass">
+        <color rgba="0.012000 0.016000 0.020000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/head_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/head_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/head_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_arm_link1">
+    <inertial>
+      <origin xyz="0.064179 -0.008345 0.001294" />
+      <mass value="1.0920" />
+      <inertia ixx="0.00160418" ixy="-2.30835e-07" ixz="4.07536e-06" iyy="0.00182866" iyz="-1.58374e-05" izz="0.0016709" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_dark.stl" />
+      </geometry>
+      <material name="dark">
+        <color rgba="0.100000 0.105000 0.110000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link1_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_arm_link2">
+    <inertial>
+      <origin xyz="0.001827 -0.011429 -0.085995" />
+      <mass value="0.7965" />
+      <inertia ixx="0.00254934" ixy="-2.06104e-05" ixz="-8.97997e-05" iyy="0.00237513" iyz="-0.00023317" izz="0.00151743" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link2_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_arm_link3">
+    <inertial>
+      <origin xyz="-0.001221 -0.021366 -0.161791" />
+      <mass value="0.8521" />
+      <inertia ixx="0.00481754" ixy="-1.0031e-05" ixz="-5.43726e-05" iyy="0.00452733" iyz="-0.000507332" izz="0.00103032" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_arm_link3_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_arm_link4">
+    <inertial>
+      <origin xyz="-0.004564 0.002400 -0.070434" />
+      <mass value="0.6069" />
+      <inertia ixx="0.00101901" ixy="8.87049e-07" ixz="0.000103723" iyy="0.00124545" iyz="-2.36575e-06" izz="0.000882063" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_arm_link4_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_forearm">
+    <inertial>
+      <origin xyz="0.014676 0.000110 -0.029477" />
+      <mass value="0.1008" />
+      <inertia ixx="0.000105099" ixy="1.83577e-08" ixz="3.35435e-05" iyy="0.000125894" iyz="3.63999e-08" izz="0.00010743" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_l_forearm_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_l_forearm_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_forearm_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_forearm_hull_01.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_wrist">
+    <inertial>
+      <origin xyz="-0.003689 0.001132 -0.029499" />
+      <mass value="0.6208" />
+      <inertia ixx="0.000980756" ixy="-2.349e-06" ixz="7.08036e-05" iyy="0.00099523" iyz="1.88971e-05" izz="0.000414361" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_l_wrist_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_l_wrist_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_wrist_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_wrist_hull_01.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_gripper">
+    <inertial>
+      <origin xyz="0.000103 0.000452 -0.069702" />
+      <mass value="0.3783" />
+      <inertia ixx="0.000862483" ixy="-8.06369e-07" ixz="1.61236e-06" iyy="0.000417467" iyz="5.49039e-05" izz="0.000629181" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_gripper_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_jaw_a">
+    <inertial>
+      <origin xyz="-0.018148 -0.006756 -0.038768" />
+      <mass value="0.0633" />
+      <inertia ixx="7.81146e-05" ixy="-7.1255e-07" ixz="-2.16227e-05" iyy="8.74466e-05" iyz="5.63006e-07" izz="2.59533e-05" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_l_jaw_a_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_jaw_a_hull_00.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_jaw_b">
+    <inertial>
+      <origin xyz="0.018982 -0.007653 -0.041420" />
+      <mass value="0.0581" />
+      <inertia ixx="6.82969e-05" ixy="-1.34454e-07" ixz="1.86479e-05" iyy="7.65496e-05" iyz="2.83122e-06" izz="2.32139e-05" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_l_jaw_b_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_l_jaw_b_hull_00.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hip_pitch_link">
+    <inertial>
+      <origin xyz="0.059712 0.000936 0.000765" />
+      <mass value="0.9796" />
+      <inertia ixx="0.0012826" ixy="-9.45557e-06" ixz="-2.52669e-05" iyy="0.00171148" iyz="2.92285e-07" izz="0.00129317" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_pitch_link_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_hip_roll_link">
+    <inertial>
+      <origin xyz="0.002056 -0.003678 -0.091265" />
+      <mass value="1.7903" />
+      <inertia ixx="0.00554273" ixy="1.33782e-05" ixz="-0.0002229" iyy="0.00530389" iyz="0.000475358" izz="0.00349133" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_hip_roll_link_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_thigh">
+    <inertial>
+      <origin xyz="-0.003420 -0.000464 -0.211709" />
+      <mass value="3.1727" />
+      <inertia ixx="0.029641" ixy="2.67527e-05" ixz="-0.0020332" iyy="0.0306807" iyz="-5.63711e-05" izz="0.00566338" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_thigh_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_thigh_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_thigh_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_thigh_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_shank_foot">
+    <inertial>
+      <origin xyz="-0.004654 0.016472 -0.217463" />
+      <mass value="4.0802" />
+      <inertia ixx="0.0398236" ixy="8.47215e-05" ixz="-0.00169653" iyy="0.0399997" iyz="0.000863567" izz="0.00663519" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_shank_foot_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_ankle_cross">
+    <inertial>
+      <origin xyz="0.000001 0.001223 -0.011203" />
+      <mass value="0.2810" />
+      <inertia ixx="0.000229839" ixy="-5.2014e-09" ixz="1.9774e-10" iyy="6.1859e-05" iyz="2.3218e-06" izz="0.000198207" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_ankle_cross_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_ankle_cross_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_ankle_cross_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_ankle_cross_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_ankle_cross_hull_02.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="l_foot">
+    <inertial>
+      <origin xyz="0.000020 -0.021256 -0.037029" />
+      <mass value="0.7535" />
+      <inertia ixx="0.00356172" ixy="1.17466e-06" ixz="5.23718e-07" iyy="0.00104982" iyz="-0.000323251" izz="0.00365458" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_foot_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_foot_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/l_foot_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/l_foot_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_arm_link1">
+    <inertial>
+      <origin xyz="-0.064180 -0.008359 0.001297" />
+      <mass value="1.0922" />
+      <inertia ixx="0.00160537" ixy="1.99331e-07" ixz="-3.91929e-06" iyy="0.00182904" iyz="-1.56886e-05" izz="0.00167207" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_dark.stl" />
+      </geometry>
+      <material name="dark">
+        <color rgba="0.100000 0.105000 0.110000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link1_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_arm_link2">
+    <inertial>
+      <origin xyz="-0.001814 -0.011367 -0.086034" />
+      <mass value="0.7944" />
+      <inertia ixx="0.00255158" ixy="1.7698e-05" ixz="9.22266e-05" iyy="0.00236898" iyz="-0.000233308" izz="0.00151313" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link2_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_arm_link3">
+    <inertial>
+      <origin xyz="0.001023 -0.021405 -0.162061" />
+      <mass value="0.8587" />
+      <inertia ixx="0.00483618" ixy="9.18649e-06" ixz="4.83926e-05" iyy="0.00454889" iyz="-0.000509934" izz="0.00103614" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_arm_link3_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_arm_link4">
+    <inertial>
+      <origin xyz="0.004564 0.002400 -0.070435" />
+      <mass value="0.6069" />
+      <inertia ixx="0.00101899" ixy="-9.02706e-07" ixz="-0.000103731" iyy="0.00124545" iyz="-2.37949e-06" izz="0.000882058" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_arm_link4_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_forearm">
+    <inertial>
+      <origin xyz="-0.014671 0.000113 -0.029477" />
+      <mass value="0.1008" />
+      <inertia ixx="0.000105098" ixy="-1.6212e-08" ixz="-3.35435e-05" iyy="0.000125895" iyz="3.86526e-08" izz="0.000107431" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_r_forearm_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_r_forearm_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_forearm_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_forearm_hull_01.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_wrist">
+    <inertial>
+      <origin xyz="0.003693 0.001132 -0.029499" />
+      <mass value="0.6208" />
+      <inertia ixx="0.000981057" ixy="2.34598e-06" ixz="-7.11232e-05" iyy="0.00099535" iyz="1.91793e-05" izz="0.000413939" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_r_wrist_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_r_wrist_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_wrist_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_wrist_hull_01.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_gripper">
+    <inertial>
+      <origin xyz="-0.000106 0.000028 -0.069495" />
+      <mass value="0.3783" />
+      <inertia ixx="0.000872289" ixy="1.50053e-06" ixz="-1.21251e-06" iyy="0.000422978" iyz="5.39296e-05" izz="0.000636178" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_gripper_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_jaw_a">
+    <inertial>
+      <origin xyz="0.018148 -0.006756 -0.038768" />
+      <mass value="0.0633" />
+      <inertia ixx="7.8116e-05" ixy="7.21387e-07" ixz="2.16258e-05" iyy="8.7447e-05" iyz="5.56388e-07" izz="2.59522e-05" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_r_jaw_a_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_jaw_a_hull_00.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_jaw_b">
+    <inertial>
+      <origin xyz="-0.018982 -0.007653 -0.041420" />
+      <mass value="0.0581" />
+      <inertia ixx="6.83438e-05" ixy="1.35456e-07" ixz="-1.86512e-05" iyy="7.6553e-05" iyz="2.82869e-06" izz="2.32547e-05" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/g_r_jaw_b_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/g_r_jaw_b_hull_00.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hip_pitch_link">
+    <inertial>
+      <origin xyz="-0.059712 0.000936 0.000765" />
+      <mass value="0.9796" />
+      <inertia ixx="0.00128253" ixy="9.45532e-06" ixz="2.53269e-05" iyy="0.00171146" iyz="2.92225e-07" izz="0.0012932" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_pitch_link_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_hip_roll_link">
+    <inertial>
+      <origin xyz="-0.002066 -0.003689 -0.091280" />
+      <mass value="1.7912" />
+      <inertia ixx="0.00554618" ixy="-1.40331e-05" ixz="0.000222349" iyy="0.00530882" iyz="0.000473992" izz="0.00349409" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_hip_roll_link_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_thigh">
+    <inertial>
+      <origin xyz="0.003421 -0.000465 -0.211709" />
+      <mass value="3.1726" />
+      <inertia ixx="0.0296397" ixy="-2.67351e-05" ixz="0.00203314" iyy="0.0306793" iyz="-5.65324e-05" izz="0.00566308" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_thigh_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_thigh_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_thigh_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_thigh_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_shank_foot">
+    <inertial>
+      <origin xyz="0.004674 0.016474 -0.217468" />
+      <mass value="4.0804" />
+      <inertia ixx="0.039829" ixy="-8.5088e-05" ixz="0.00169894" iyy="0.0400029" iyz="0.000864264" izz="0.00663798" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_shank_foot_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_ankle_cross">
+    <inertial>
+      <origin xyz="-0.000001 0.001226 -0.011203" />
+      <mass value="0.2810" />
+      <inertia ixx="0.000229832" ixy="5.27413e-09" ixz="-7.85588e-11" iyy="6.18533e-05" iyz="2.31685e-06" izz="0.000198204" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_ankle_cross_hull_07.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="r_foot">
+    <inertial>
+      <origin xyz="-0.000009 -0.021262 -0.037025" />
+      <mass value="0.7535" />
+      <inertia ixx="0.00356369" ixy="-8.88367e-07" ixz="-4.42063e-07" iyy="0.00104958" iyz="-0.000323104" izz="0.00365635" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_foot_black.stl" />
+      </geometry>
+      <material name="black">
+        <color rgba="0.035000 0.036000 0.040000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_foot_metal.stl" />
+      </geometry>
+      <material name="metal">
+        <color rgba="0.550000 0.560000 0.580000 1" />
+      </material>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/r_foot_pearl.stl" />
+      </geometry>
+      <material name="pearl">
+        <color rgba="0.815000 0.791000 0.716000 1" />
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_00.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_01.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_02.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_03.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_04.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_05.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_06.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_07.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_08.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_09.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_10.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_11.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_12.stl" />
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/r_foot_hull_13.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="waist_yaw" type="revolute">
+    <parent link="base_link" />
+    <child link="torso" />
+    <origin xyz="0.000000 0.000600 0.936017" rpy="0 0 0" />
+    <axis xyz="0.000000 0.000000 1.000000" />
+    <limit lower="-1.570796" upper="1.570796" effort="60" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="neck_yaw" type="revolute">
+    <parent link="torso" />
+    <child link="neck_link" />
+    <origin xyz="0.000000 -0.000600 0.554000" rpy="0 0 0" />
+    <axis xyz="0.000000 0.000000 1.000000" />
+    <limit lower="-1.221730" upper="1.221730" effort="5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="neck_pitch" type="revolute">
+    <parent link="neck_link" />
+    <child link="head" />
+    <origin xyz="0.000000 0.000000 0.109000" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-0.349066" upper="0.523599" effort="5" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_shoulder_pitch" type="revolute">
+    <parent link="torso" />
+    <child link="l_arm_link1" />
+    <origin xyz="0.163320 -0.000600 0.447400" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-3.141593" upper="1.570796" effort="53" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_shoulder_roll" type="revolute">
+    <parent link="l_arm_link1" />
+    <child link="l_arm_link2" />
+    <origin xyz="0.066040 0.000000 0.000000" rpy="0 0 0" />
+    <axis xyz="0.000000 -0.990068 0.140590" />
+    <limit lower="-0.349066" upper="2.792527" effort="53" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_upper_arm_yaw" type="revolute">
+    <parent link="l_arm_link2" />
+    <child link="l_arm_link3" />
+    <origin xyz="-0.000030 -0.016160 -0.110760" rpy="0 0 0" />
+    <axis xyz="0.000000 -0.135729 -0.990746" />
+    <limit lower="-2.094395" upper="2.094395" effort="22" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_elbow" type="revolute">
+    <parent link="l_arm_link3" />
+    <child link="l_arm_link4" />
+    <origin xyz="-0.000010 -0.027910 -0.202520" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-2.268928" upper="0.000000" effort="22" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_forearm_roll" type="revolute">
+    <parent link="l_arm_link4" />
+    <child link="l_forearm" />
+    <origin xyz="-0.000039 0.002190 -0.107000" rpy="0 0 0" />
+    <axis xyz="0.000000 0.000000 -1.000000" />
+    <limit lower="-1.919862" upper="1.919862" effort="22" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_wrist_pitch" type="revolute">
+    <parent link="l_forearm" />
+    <child link="l_wrist" />
+    <origin xyz="0.000000 0.000177 -0.058991" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-1.047198" upper="1.047198" effort="7" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_wrist_yaw" type="revolute">
+    <parent link="l_wrist" />
+    <child link="l_gripper" />
+    <origin xyz="0.000004 0.000000 -0.060064" rpy="0 0 0" />
+    <axis xyz="0.000000 -1.000000 0.000000" />
+    <limit lower="-1.570796" upper="1.570796" effort="7" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_jaw_a" type="revolute">
+    <parent link="l_gripper" />
+    <child link="l_jaw_a" />
+    <origin xyz="-0.014965 0.007400 -0.101236" rpy="0 0 0" />
+    <axis xyz="0.000000 -1.000000 0.000000" />
+    <limit lower="0.000000" upper="0.392699" effort="4.1" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="l_jaw_b" type="revolute">
+    <parent link="l_gripper" />
+    <child link="l_jaw_b" />
+    <origin xyz="0.015035 0.007400 -0.101236" rpy="0 0 0" />
+    <axis xyz="0.000000 1.000000 0.000000" />
+    <limit lower="0.000000" upper="0.392699" effort="4.1" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+    <mimic joint="l_jaw_a" multiplier="1" offset="0" />
+  </joint>
+  <joint name="Hip_F_L" type="revolute">
+    <parent link="base_link" />
+    <child link="l_hip_pitch_link" />
+    <origin xyz="0.092000 0.000600 0.848017" rpy="0 0 0" />
+    <axis xyz="-1.000000 0.000000 0.000000" />
+    <limit lower="-0.349066" upper="1.570796" effort="222" velocity="3.6652" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Hip_A_L" type="revolute">
+    <parent link="l_hip_pitch_link" />
+    <child link="l_hip_roll_link" />
+    <origin xyz="0.060500 0.000000 0.000000" rpy="0 0 0" />
+    <axis xyz="0.000000 -1.000000 0.000000" />
+    <limit lower="-0.174533" upper="1.047198" effort="120" velocity="7.854" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Hip_R_L" type="revolute">
+    <parent link="l_hip_roll_link" />
+    <child link="l_thigh" />
+    <origin xyz="0.000000 0.000000 -0.105800" rpy="0 0 0" />
+    <axis xyz="0.000000 0.000000 1.000000" />
+    <limit lower="-0.523599" upper="1.570796" effort="120" velocity="7.854" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Knee_L" type="revolute">
+    <parent link="l_thigh" />
+    <child link="l_shank_foot" />
+    <origin xyz="0.000020 0.000000 -0.286200" rpy="0 0 0" />
+    <axis xyz="-1.000000 0.000000 0.000000" />
+    <limit lower="-1.745329" upper="0.000000" effort="222" velocity="3.6652" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Ankle_P_L" type="revolute">
+    <parent link="l_shank_foot" />
+    <child link="l_ankle_cross" />
+    <origin xyz="-0.008320 0.000000 -0.393620" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-0.523599" upper="0.872665" effort="72" velocity="10.262" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Ankle_R_L" type="revolute">
+    <parent link="l_ankle_cross" />
+    <child link="l_foot" />
+    <origin xyz="0.000000 0.000000 -0.017960" rpy="0 0 0" />
+    <axis xyz="0.000000 1.000000 0.000000" />
+    <limit lower="-0.261799" upper="0.261799" effort="72" velocity="10.262" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_shoulder_pitch" type="revolute">
+    <parent link="torso" />
+    <child link="r_arm_link1" />
+    <origin xyz="-0.163320 -0.000600 0.447400" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-3.141593" upper="1.570796" effort="53" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_shoulder_roll" type="revolute">
+    <parent link="r_arm_link1" />
+    <child link="r_arm_link2" />
+    <origin xyz="-0.066040 0.000000 0.000000" rpy="0 0 0" />
+    <axis xyz="0.000000 0.990068 -0.140590" />
+    <limit lower="-0.349066" upper="2.792527" effort="53" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_upper_arm_yaw" type="revolute">
+    <parent link="r_arm_link2" />
+    <child link="r_arm_link3" />
+    <origin xyz="0.000030 -0.016160 -0.110760" rpy="0 0 0" />
+    <axis xyz="0.000000 0.135729 0.990746" />
+    <limit lower="-2.094395" upper="2.094395" effort="22" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_elbow" type="revolute">
+    <parent link="r_arm_link3" />
+    <child link="r_arm_link4" />
+    <origin xyz="0.000010 -0.027910 -0.202520" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-2.268928" upper="0.000000" effort="22" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_forearm_roll" type="revolute">
+    <parent link="r_arm_link4" />
+    <child link="r_forearm" />
+    <origin xyz="0.000034 0.002186 -0.107000" rpy="0 0 0" />
+    <axis xyz="0.000000 0.000000 1.000000" />
+    <limit lower="-1.919862" upper="1.919862" effort="22" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_wrist_pitch" type="revolute">
+    <parent link="r_forearm" />
+    <child link="r_wrist" />
+    <origin xyz="0.000000 0.000181 -0.058991" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-1.047198" upper="1.047198" effort="7" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_wrist_yaw" type="revolute">
+    <parent link="r_wrist" />
+    <child link="r_gripper" />
+    <origin xyz="0.000001 0.000000 -0.060064" rpy="0 0 0" />
+    <axis xyz="0.000000 1.000000 0.000000" />
+    <limit lower="-1.570796" upper="1.570796" effort="7" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_jaw_a" type="revolute">
+    <parent link="r_gripper" />
+    <child link="r_jaw_a" />
+    <origin xyz="0.014965 0.007400 -0.101236" rpy="0 0 0" />
+    <axis xyz="0.000000 -1.000000 0.000000" />
+    <limit lower="0.000000" upper="0.392699" effort="4.1" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="r_jaw_b" type="revolute">
+    <parent link="r_gripper" />
+    <child link="r_jaw_b" />
+    <origin xyz="-0.015035 0.007400 -0.101236" rpy="0 0 0" />
+    <axis xyz="0.000000 1.000000 0.000000" />
+    <limit lower="0.000000" upper="0.392699" effort="4.1" velocity="6" />
+    <dynamics damping="0.1" friction="0" />
+    <mimic joint="r_jaw_a" multiplier="1" offset="0" />
+  </joint>
+  <joint name="Hip_F_R" type="revolute">
+    <parent link="base_link" />
+    <child link="r_hip_pitch_link" />
+    <origin xyz="-0.092000 0.000600 0.848017" rpy="0 0 0" />
+    <axis xyz="-1.000000 0.000000 0.000000" />
+    <limit lower="-0.349066" upper="1.570796" effort="222" velocity="3.6652" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Hip_A_R" type="revolute">
+    <parent link="r_hip_pitch_link" />
+    <child link="r_hip_roll_link" />
+    <origin xyz="-0.060500 0.000000 0.000000" rpy="0 0 0" />
+    <axis xyz="0.000000 1.000000 0.000000" />
+    <limit lower="-0.174533" upper="1.047198" effort="120" velocity="7.854" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Hip_R_R" type="revolute">
+    <parent link="r_hip_roll_link" />
+    <child link="r_thigh" />
+    <origin xyz="0.000000 0.000000 -0.105800" rpy="0 0 0" />
+    <axis xyz="0.000000 0.000000 -1.000000" />
+    <limit lower="-0.523599" upper="1.570796" effort="120" velocity="7.854" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Knee_R" type="revolute">
+    <parent link="r_thigh" />
+    <child link="r_shank_foot" />
+    <origin xyz="-0.000020 0.000000 -0.286200" rpy="0 0 0" />
+    <axis xyz="-1.000000 0.000000 0.000000" />
+    <limit lower="-1.745329" upper="0.000000" effort="222" velocity="3.6652" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Ankle_P_R" type="revolute">
+    <parent link="r_shank_foot" />
+    <child link="r_ankle_cross" />
+    <origin xyz="0.008320 0.000000 -0.393620" rpy="0 0 0" />
+    <axis xyz="1.000000 0.000000 0.000000" />
+    <limit lower="-0.523599" upper="0.872665" effort="72" velocity="10.262" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+  <joint name="Ankle_R_R" type="revolute">
+    <parent link="r_ankle_cross" />
+    <child link="r_foot" />
+    <origin xyz="0.000000 0.000000 -0.017960" rpy="0 0 0" />
+    <axis xyz="0.000000 -1.000000 0.000000" />
+    <limit lower="-0.261799" upper="0.261799" effort="72" velocity="10.262" />
+    <dynamics damping="0.1" friction="0" />
+  </joint>
+</robot>
