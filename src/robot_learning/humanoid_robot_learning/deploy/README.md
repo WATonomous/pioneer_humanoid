@@ -14,27 +14,34 @@ python3 -m humanoid_robot_learning.deploy.rehearse --out /tmp/rehearsal         
 python3 -m humanoid_robot_learning.deploy.rehearse --out /tmp/rehearsal2 --scenario drop-motor   # also: ctrl-c, sudden-release
 ```
 
-With `--scene` it uses the arm rig in a task scene instead, with its cameras and an invented gripper config. `--policy` takes a checkpoint, or
-`expert`: the scene's scripted demo, played back blind.
+With `--scene` the humanoid stands at a task scene's table, with its wrist camera and an invented gripper config. Its shoulders are 15 cm
+higher than the old rig's, so the table is on a 15 cm riser. `--policy` takes a checkpoint trained on this robot, or `expert`: the scene's
+scripted demo, played back blind.
 
 ```bash
 export PYTHONPATH=src/simulation/mujoco_scenes:$PYTHONPATH   # and scipy, for `expert`
-python3 -m humanoid_robot_learning.deploy.rehearse --out /tmp/rehearsal3 --scene peg_insert --seed 5 --policy expert --gravity-ff \
-    --max-s 16 --max-speed 120 --box 0
+python3 -m humanoid_robot_learning.deploy.rehearse --out /tmp/rehearsal3 --scene peg_insert --seed 6 --policy expert --gravity-ff \
+    --max-s 17 --max-speed 120 --box 0
 ```
 
-Scripted demos through `joint_command`, left arm, one run each. Every one solves its task in plain sim:
+Scripted demos through `joint_command`, v2's left arm, one run each. Each solves its task in plain sim:
 
 | Gains | Scene, seed | Result |
 |---|---|---|
-| Shipped | peg_insert 0 | Runaway fault 0.9 s into the motion |
-| `--gravity-ff` | peg_insert 5, 8 | **Solved** |
-| `--gravity-ff` | peg_insert 0 | No fault; picks the peg up, misses the hole |
-| `--gravity-ff` | peg_insert 0, 1 at 0.4x speed | No fault, not solved |
-| `--gravity-ff` | drawer_stow 1000 | Runaway fault after 6 s |
-| `--gravity-ff` | duplo 0 | Tracking fault (over the 6° it allows) |
+| Shipped | peg_insert 6 | Runaway fault within a second |
+| Shipped | drawer_stow 5 | Runaway fault within a second |
+| `--gravity-ff` | peg_insert 6 | **Solved** |
+| `--gravity-ff` | drawer_stow 5 | Runaway fault after 8 s |
 
-`--gravity-ff` is the best case: the simulated arm weighs exactly what `joint_command`'s model says. No trained policy has been rehearsed yet.
+- **Seeds are picked:** the demos were written for the old sliding gripper. On v2's turning jaws they solve few layouts even in plain sim (peg_insert
+  1 of 44, drawer_stow 2 of 7). The jaws are parallel only when closed, so they hold the 4 cm peg by an edge.
+- `joint_command`'s gravity model is still the old arm's. In sim it is at most 0.6 N.m off v2's estimated masses.
+- Calibrate the gripper's `lower_limit` a little below 0. At exactly 0, an open gripper reading -0.0 deg is outside its limits, and
+  `joint_command` leaves it out for the whole run. The runner now refuses to start then.
+- v2 has no head camera position yet, so policies that need `ego` can't be rehearsed on it.
+- Cameras need a GPU: on a CPU, rendering slows the simulation below real time and `joint_command` faults.
+
+No trained policy has been rehearsed yet. Demos to train one: `synthetic_teleop.py --robot v2`; plain-sim score: `sim/evaluate.py --robot v2`.
 
 The motors, calibration and masses in it are made up, so it tests the software, not the arm.
 

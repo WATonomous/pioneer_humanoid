@@ -28,10 +28,9 @@ ACTION_DIM = 8  # the left arm's action: 7 joint targets + the gripper command
 
 
 class SceneEnv:
-    def __init__(self, scene: str, cameras: dict[str, tuple[int, int]]):
+    def __init__(self, scene: str, cameras: dict[str, tuple[int, int]], robot: str = "8dof"):
         from humanoid_mujoco_scenes import make_model, scene_progress, scene_reset, scene_step, scene_success
-        from pioneer_humanoid.arm_8dof_params import (LEFT_ARM_JOINTS, LEFT_GRIPPER_CLOSED, LEFT_GRIPPER_JOINTS,
-                                                      LEFT_GRIPPER_OPEN)
+        from pioneer_humanoid.arm_8dof_params import LEFT_ARM_JOINTS, LEFT_GRIPPER_JOINTS
         from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
 
         self.set_home, self.n_arm = set_home, len(LEFT_ARM_JOINTS)
@@ -40,15 +39,15 @@ class SceneEnv:
         if self.success is None:
             raise SystemExit(f"scene {scene!r} registers neither success nor progress: nothing to evaluate")
         self.randomise, self.hook, self.progress = scene_reset(scene), scene_step(scene), scene_progress(scene)
-        self.model = model = make_model(scene, cameras=cameras)
+        self.model = model = make_model(scene, cameras=cameras, robot=robot)
         self.data = mujoco.MjData(model)
         self.arm_acts = [model.actuator(j).id for j in LEFT_ARM_JOINTS]
         self.arm_qpos = [model.joint(j).qposadr[0] for j in LEFT_ARM_JOINTS]
         self.arm_lo, self.arm_hi = model.jnt_range[[model.joint(j).id for j in LEFT_ARM_JOINTS]].T
         self.grip_acts = [model.actuator(j).id for j in LEFT_GRIPPER_JOINTS]
         self.grip_qpos = [model.joint(j).qposadr[0] for j in LEFT_GRIPPER_JOINTS]
-        self.grip_open = np.array([LEFT_GRIPPER_OPEN[j] for j in LEFT_GRIPPER_JOINTS])
-        self.grip_closed = np.array([LEFT_GRIPPER_CLOSED[j] for j in LEFT_GRIPPER_JOINTS])
+        self.grip_open = np.array([model.joint(j).range[0] for j in LEFT_GRIPPER_JOINTS])
+        self.grip_closed = np.array([model.joint(j).range[1] for j in LEFT_GRIPPER_JOINTS])
         self.substeps = max(1, round(CONTROL_DT / model.opt.timestep))
         self.cameras = cameras
         self.renderers = {size: mujoco.Renderer(model, *size) for size in set(cameras.values())}
@@ -204,6 +203,7 @@ def main() -> None:
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--scene", required=True)
+    p.add_argument("--robot", choices=["8dof", "v2"], default="8dof", help="must be the one the policy was trained on")
     p.add_argument("--policy", required=True, help="pretrained_model directory of a LeRobot checkpoint")
     p.add_argument("--episodes", type=int, default=40)
     p.add_argument("--seed", type=int, default=1000, help="layout seed of the first episode")
@@ -222,7 +222,7 @@ def main() -> None:
     action_dim = int(policy.config.output_features["action"].shape[0])
     if action_dim != ACTION_DIM:
         p.error(f"the policy outputs {action_dim} actions; the 8dof left arm takes {ACTION_DIM} (7 joints + gripper)")
-    env = SceneEnv(args.scene, cameras)
+    env = SceneEnv(args.scene, cameras, args.robot)
     task = args.task or training_task(args.policy)
     if task is None and env.progress is None:
         p.error("pass --task: the scene has no step instructions and the training dataset's task was not found")

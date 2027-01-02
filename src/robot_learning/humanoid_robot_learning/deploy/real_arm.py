@@ -171,7 +171,7 @@ class RealArmRunner:
         return None
 
     def _not_driven(self) -> str | None:
-        idle = [n for n, sp, a in zip(self.state.names, self.state.setpoints(), self.state.active) if a and not np.isfinite(sp)]
+        idle = self.state.undriven()
         return f"joint_command is not driving {', '.join(idle)} (faulted or left out: see its log)" if idle else None
 
     def _policy_loop(self, max_s: float) -> str:

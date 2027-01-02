@@ -211,6 +211,44 @@ def test_lens():
     assert "48 deg" in lens_failures("wrist_left", 723.0, 640)[0]
 
 
+def test_gripper_left_out_by_joint_command(tmp_path):
+    """joint_command leaves a joint out when it starts outside its limits; an open gripper at -0.0 deg with lower_limit 0 is."""
+    def state(lower):
+        calibration, actuators = write_overlay(tmp_path / f"o{len(list(tmp_path.iterdir()))}", "left", gripper=True)
+        cal = yaml.safe_load(calibration.read_text())
+        cal["left"]["gripper"]["open_close"]["lower_limit"] = lower
+        calibration.write_text(yaml.safe_dump(cal))
+        s = ArmState(calibration, actuators, "left", clock=Clock())
+        s.on_feedback(NS(motor_id=s.gripper["motor_id"], position=cmd_to_motor_deg(s.gripper, -0.01)))
+        return s
+    assert "gripper" in state(0.0).limit_failures(HOME)[0] and state(-2.0).limit_failures(HOME) == []
+    s = state(-2.0)
+    assert s.undriven()[-1] == GRIPPER
+    s.on_motor_cmd(NS(motor_id=s.gripper["motor_id"], control_type=MIT_CONTROL, kp=9.0, position=0.0))
+    assert GRIPPER not in s.undriven()
+
+
+def test_v2_scene_robot_is_the_v2_model():
+    """mujoco_pioneer_v2 renames and re-zeroes the joints; every link must still be where pioneer_v2_humanoid puts it."""
+    mujoco = pytest.importorskip("mujoco")
+    from pioneer_humanoid import mujoco_pioneer_v2 as rig, pioneer_v2_arms as v2
+    model, original = rig.arm_spec(visuals=False).compile(), v2.humanoid_spec().compile()
+    d, o = mujoco.MjData(model), mujoco.MjData(original)
+    mujoco.mj_resetDataKeyframe(original, o, original.key("stand").id)
+    rng = np.random.default_rng(0)
+    for _ in range(10):
+        for side in ("left", "right"):
+            names = [f"{side}_{j}" for j in rig.ARM_JOINT_SUFFIXES]
+            q = np.array([rng.uniform(*model.joint(n).range) for n in names])
+            for n, m, a, b in zip(names, v2.joint_names(side), q, v2.command_to_v2(q)):
+                d.joint(n).qpos[0], o.joint(m).qpos[0] = a, b
+        mujoco.mj_forward(model, d)
+        mujoco.mj_forward(original, o)
+        for b in range(1, original.nbody):
+            want = rig._R @ o.xpos[b] + [rig.RIG_SHOULDER[0], 0.0, -rig.GROUND_BELOW_BASE]
+            assert np.allclose(d.body(original.body(b).name).xpos, want, atol=1e-9)
+
+
 def test_replay_policy(tmp_path):
     actions = np.arange(16.0).reshape(2, 8)
     np.savez(tmp_path / "a.npz", actions=actions, cameras=np.array(["ego"]), sizes=np.array([[4, 6]]))

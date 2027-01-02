@@ -105,6 +105,13 @@ class ArmState:
         fresh = self._fresh(self._setpoint, SETPOINT_STALE_S)
         return np.array([fresh.get(j["motor_id"], np.nan) for j in self.joints])
 
+    def undriven(self) -> list[str]:
+        """Active joints, and the gripper, that joint_command isn't driving."""
+        idle = [n for n, sp, a in zip(self.names, self.setpoints(), self.active) if a and not np.isfinite(sp)]
+        if self.gripper and self.gripper_driven and self.gripper["motor_id"] not in self._fresh(self._setpoint, SETPOINT_STALE_S):
+            idle.append(GRIPPER)
+        return idle
+
     def config_failures(self, live: bool) -> list[str]:
         """What in the two config files rules out a run."""
         out = [f"{j['name']} (motor {j['motor_id']}) is not calibrated: run calibrate_actuators.py" for j in self._watched if not j["calibrated"]]
@@ -118,5 +125,11 @@ class ArmState:
 
     def limit_failures(self, q_deg: np.ndarray) -> list[str]:
         """Joints measured outside their limits: stale calibration, and joint_command would leave them out."""
-        return [f"{n} is at {q:+.1f} deg, outside its limits [{lo:g}, {hi:g}]: recalibrate"
-                for n, q, lo, hi in zip(self.names, q_deg, self.lower, self.upper) if not lo <= q <= hi]
+        out = [f"{n} is at {q:+.1f} deg, outside its limits [{lo:g}, {hi:g}]: recalibrate"
+               for n, q, lo, hi in zip(self.names, q_deg, self.lower, self.upper) if not lo <= q <= hi]
+        g = self.gripper
+        q = self._fresh(self._measured, self._stale_s).get(g["motor_id"]) if g else None
+        if q is not None and g["limit_range"] and not g["lower"] <= q <= g["upper"]:
+            out.append(f"the gripper is at {q:+.2f} deg, outside its limits [{g['lower']:g}, {g['upper']:g}]: "
+                       "open must be a little inside them (lower_limit -2, say, not 0)")
+        return out

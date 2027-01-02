@@ -1,9 +1,9 @@
-"""Rehearse real_arm.py with no robot: the real joint_command node drives the whole humanoid in MuJoCo, or a task scene.
+"""Rehearse real_arm.py with no robot: the real joint_command node drives the whole humanoid in MuJoCo.
 
     python3 -m humanoid_robot_learning.deploy.rehearse --out /tmp/r1                       # seed, home, a small wave, hold
     python3 -m humanoid_robot_learning.deploy.rehearse --out /tmp/r2 --scenario <...>
 
-A trained policy, in the scene it was trained on (left arm on its stand, with the cameras and the gripper):
+A trained policy, in the scene it was trained on (--robot v2: this humanoid, its wrist camera and gripper):
 
     python3 -m humanoid_robot_learning.deploy.rehearse --out /tmp/r3 --scene peg_insert --policy <...>/pretrained_model \\
         --task "insert the peg into the hole" --max-s 30 --max-speed 90 --box 0
@@ -13,8 +13,8 @@ the task at the sim's gains, but it is played blind, so it can't correct the err
 adds cameras to it. Without a GPU, --no-shadows renders about 6x faster; a checkpoint then sees images it wasn't trained on.
 
 Options this script doesn't know go to real_arm.py. --gravity-ff turns on joint_command's gravity feed-forward (off in the
-shipped config) with a tighter tracking fault, to see what it would buy; its model and the simulated arm share the same masses,
-so that is the best case.
+shipped config) with a tighter tracking fault, to see what it would buy. Its gravity model is still the
+old 8dof arm's, up to 0.6 N.m off the simulated v2 arm.
 
 Scenarios: `drop-motor` (one motor goes silent mid-run), `ctrl-c`, `sudden-release` (whoever supports the arm lets go at once
 instead of easing it down: joint_command's watchdog can take the drop for a runaway and limp the arm; not every time).
@@ -44,8 +44,8 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from pioneer_humanoid import pioneer_v2_arms as v2
-from pioneer_humanoid.arm_8dof_params import ARM_ARMATURE, ARM_JOINT_SUFFIXES, DEFAULT_JOINT_POS, GRIPPER_STROKE
+from pioneer_humanoid.arm_8dof_params import ARM_JOINT_SUFFIXES, DEFAULT_JOINT_POS
+from pioneer_humanoid.pioneer_v2_arms import JAW_CLOSED
 
 from humanoid_robot_learning.deploy.arm_state import N_ARM, load_joint_map
 from humanoid_robot_learning.deploy.real_arm import MAX_SPEED_DPS, REPO, sim_focal_px
@@ -61,12 +61,10 @@ POSE_PATHS = ARM_POSE_JOINTS
 SCHEMA = REPO / "src/robot_learning/config/pioneer_8dof_dataset_schema.yaml"
 
 
-# The gripper has no config to copy. Invented: 60 deg of motor for the whole stroke, and the AK40-10's peak
-# torque (4.1 N.m): at its rated 1.3 it can't overcome the sim gripper's 25 N of (estimated) friction.
-GRIPPER_TRAVEL_DEG = 60.0
-GRIPPER_R = GRIPPER_STROKE / np.radians(GRIPPER_TRAVEL_DEG)  # m of finger per rad of motor
+# The gripper has no config to copy. Invented: the motor turns with the jaw (22.5 deg, pioneer_v2_humanoid), at its guessed 4.1 N.m peak.
+GRIPPER_TRAVEL_DEG = float(np.degrees(JAW_CLOSED))
 GRIPPER_BLOCK = dict(active=True, control_type=0, mit_family="ak",
-                     mit_kp=3.7, mit_kd=0.1, mit_max_torque=4.0, mit_max_track_err=61.0, mit_fault_kd=0.5)
+                     mit_kp=9.0, mit_kd=0.2, mit_max_torque=4.0, mit_max_track_err=25.0, mit_fault_kd=0.5)
 FF_TRACK_ERR_DEG = 6.0  # with --gravity-ff: leaves room under the rated torque for the feed-forward (joint_command's stall rule)
 
 
@@ -89,7 +87,8 @@ def write_overlay(folder: Path, side: str, seed: int = 0, gripper: bool = False,
             stall = 1.02 * block["mit_kp"] * np.radians(FF_TRACK_ERR_DEG)  # 2 %: the drive rounds kp
             block.update(mit_max_track_err=FF_TRACK_ERR_DEG, gravity_ff_scale=1.0, gravity_ff_max_torque=float(block["mit_max_torque"] - stall))
     if gripper:
-        calibration[side]["gripper"]["open_close"].update(direction=-1, zero_offset=12.0, upper_limit=GRIPPER_TRAVEL_DEG, limit_range=True)
+        calibration[side]["gripper"]["open_close"].update(direction=-1, zero_offset=12.0, lower_limit=-2.0,
+                                                         upper_limit=GRIPPER_TRAVEL_DEG, limit_range=True)
         actuators["safety"][side]["gripper"] = {"open_close": dict(GRIPPER_BLOCK)}
     (config / "arm_calibration.yaml").write_text(yaml.safe_dump(calibration))
     (config / "arm_actuators.yaml").write_text(yaml.safe_dump(actuators))
@@ -102,7 +101,8 @@ def record_expert(scene: str, seed: int, cameras: dict[str, tuple[int, int]], pa
     from synthetic_teleop import run_episode  # adds its own paths
 
     actions: list[np.ndarray] = []
-    ok, seconds, notes, _ = run_episode(scene, seed, lambda action, *_: actions.append(action), record_every=4)  # 100 Hz / 4 = the schema's 25
+    ok, seconds, notes, _ = run_episode(scene, seed, lambda action, *_: actions.append(action),
+                                        record_every=4, robot="v2")  # 100 / 4 = the schema's 25 Hz
     if not ok:
         raise SystemExit(f"the scripted demo itself fails on seed {seed} ({'; '.join(notes)}): pick another --seed")
     np.savez(path, actions=np.array(actions), cameras=np.array(list(cameras)), sizes=np.array(list(cameras.values())).reshape(-1, 2))
@@ -110,35 +110,35 @@ def record_expert(scene: str, seed: int, cameras: dict[str, tuple[int, int]], pa
 
 
 class SimArm:
-    """One arm behind ideal MIT drives, in the motor frame of a calibration: the whole humanoid's (the rest of it holds still),
-    or with `scene` the 8dof rig's in that scene, gripper included."""
+    """One arm of the whole humanoid (pioneer_humanoid.mujoco_pioneer_v2) behind ideal MIT drives, in the motor frame of a
+    calibration. The rest of the robot holds still. `scene`: in that task scene, gripper included."""
 
     def __init__(self, calibration: Path, side: str, support_s: float = SUPPORT_S, scene: str | None = None,
                  cameras: dict[str, tuple[int, int]] | None = None, seed: int = 0) -> None:
         import mujoco
+        from pioneer_humanoid import mujoco_pioneer_v2
+        from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
 
         self._mj = mujoco
         joints = {info["slot"]: dict(info, motor_id=i) for i, info in load_joint_map(calibration, side).items()}
         self.joints = [joints[i] for i in range(N_ARM)]
+        names = [f"{side}_{j}" for j in ARM_JOINT_SUFFIXES]
         self._hook = self._success = self._hold_until = self.succeeded_at = None
-        # model coordinate = scale * command (rad) + offset
         if scene is None:
-            self.model, names = self._humanoid(side), v2.joint_names(side)
-            self.scale, self.offset, start = v2.SIGN, v2.OFFSET, START_DEG
+            spec = mujoco_pioneer_v2.arm_spec(visuals=False)
+            spec.option.timestep = 0.001
+            self.model, start = spec.compile(), START_DEG
         else:
             from humanoid_mujoco_scenes import make_model, scene_step, scene_success
-            self.model, names = make_model(scene, cameras=cameras), [f"{side}_{j}" for j in (*ARM_JOINT_SUFFIXES, "gripper")]
+            self.model = make_model(scene, cameras=cameras, robot="v2", visuals=bool(cameras))
             self._hook, self._success = scene_step(scene), scene_success(scene)
+            start = np.append(np.degrees([DEFAULT_JOINT_POS[n] for n in names]), 0.0)
+            names.append(f"{side}_gripper")
             self.joints.append(joints[None])
-            self.scale, self.offset = np.append(np.ones(N_ARM), GRIPPER_R), np.zeros(N_ARM + 1)
-            start = np.append(np.degrees([DEFAULT_JOINT_POS[n] for n in names[:N_ARM]]), 0.0)
         self.data = mujoco.MjData(self.model)
-        if scene is None:
-            mujoco.mj_resetDataKeyframe(self.model, self.data, self.model.key("stand").id)
-        else:
+        set_home(self.model, self.data)
+        if scene is not None:
             from humanoid_mujoco_scenes import scene_reset
-            from pioneer_humanoid.mujoco_bimanual_arm_8dof import set_home
-            set_home(self.model, self.data)
             if scene_reset(scene) is not None:
                 scene_reset(scene)(self.model, self.data, np.random.default_rng([seed, 0]))  # the layout sim/evaluate.py gives this seed
         self.qadr = [self.model.joint(n).qposadr[0] for n in names]
@@ -146,7 +146,7 @@ class SimArm:
         self.dof = [self.model.joint(n).dofadr[0] for n in names]
         # Someone holds the arm until joint_command drives it, then eases off: a stiff joint spring and damper (the model's own gains)
         # that fade. MuJoCo integrates joint damping implicitly, so they can't go unstable.
-        self._held = self.scale * np.radians(start) + self.offset
+        self._held = np.radians(start)
         self._support_gains = self.model.actuator_gainprm[self.act, 0].copy(), -self.model.actuator_biasprm[self.act, 2].copy()
         self._support_s, self._driven_at = support_s, None
         self._free = self.model.dof_damping[self.dof].copy()
@@ -160,32 +160,16 @@ class SimArm:
         self._steps = 0
         mujoco.mj_forward(self.model, self.data)
 
-    @staticmethod
-    def _humanoid(side: str):
-        import mujoco
-
-        spec = v2.humanoid_spec()
-        for geom in [g for g in spec.geoms if not (g.contype or g.conaffinity) and g.type == mujoco.mjtGeom.mjGEOM_MESH]:
-            spec.delete(geom)  # the visual meshes: about 1 GB that physics doesn't use (each link's mass is written in the .xml)
-        used = {g.meshname for g in spec.geoms}
-        for mesh in [m for m in spec.meshes if m.name not in used]:
-            spec.delete(mesh)
-        for name in v2.joint_names(side):
-            spec.joint(name).armature = ARM_ARMATURE
-        spec.option.timestep = 0.001
-        return spec.compile()
-
     def command(self, motor_id: int, position_rad: float, kp: float, kd: float, torque: float) -> None:
         slot = next((i for i, j in enumerate(self.joints) if j["motor_id"] == motor_id), None)
         if slot is None:
             return
         if kp > 0 and self._driven_at is None:
             self._driven_at = self.data.time
-        a, joint, scale = self.act[slot], self.joints[slot], self.scale[slot]
-        # kp, kd and torque are per rad of motor; the gripper's model coordinate is m of finger.
-        self.data.ctrl[a] = scale * np.radians(motor_to_cmd_deg(joint, np.degrees(position_rad))) + self.offset[slot]
-        self.model.actuator_gainprm[a, 0] = kp / scale**2
-        self.model.actuator_biasprm[a, :3] = [torque * joint["direction"] / scale, -kp / scale**2, -kd / scale**2]
+        a, joint = self.act[slot], self.joints[slot]
+        self.data.ctrl[a] = np.radians(motor_to_cmd_deg(joint, np.degrees(position_rad)))
+        self.model.actuator_gainprm[a, 0] = kp
+        self.model.actuator_biasprm[a, :3] = [torque * joint["direction"], -kp, -kd]
 
     def step(self) -> None:
         if self._hook is not None and self._steps % self._hook_every == 0:
@@ -206,8 +190,8 @@ class SimArm:
 
     def feedback(self) -> list[tuple[int, float, float]]:
         """(motor id, deg, N.m) in the motor frame."""
-        q = np.degrees((self.data.qpos[self.qadr] - self.offset) / self.scale)
-        tau = self.data.actuator_force[self.act] * self.scale
+        q = np.degrees(self.data.qpos[self.qadr])
+        tau = self.data.actuator_force[self.act]
         return [(j["motor_id"], cmd_to_motor_deg(j, q[i]), tau[i] * j["direction"]) for i, j in enumerate(self.joints)]
 
 
@@ -301,7 +285,7 @@ def main() -> None:
     p.add_argument("--side", choices=["left", "right"], default="left")
     p.add_argument("--scenario", choices=["normal", "drop-motor", "ctrl-c", "sudden-release"], default="normal")
     p.add_argument("--policy", default="wave", help="as for real_arm.py, or `expert` with --scene")
-    p.add_argument("--scene", default=None, help="a humanoid_mujoco_scenes scene, instead of the whole humanoid")
+    p.add_argument("--scene", default=None, help="a humanoid_mujoco_scenes task scene to put the humanoid in")
     p.add_argument("--seed", type=int, default=1000, help="the scene's layout, as in sim/evaluate.py")
     p.add_argument("--cameras", default="", help="with --policy expert: cameras to run too, e.g. ego,wrist_left")
     p.add_argument("--no-shadows", action="store_true", help="faster, less faithful camera images")
